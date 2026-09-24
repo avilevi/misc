@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         Warden — parental supervision. One APK, two roles.
+
+         The permissions below are declared for BOTH roles because it is a single
+         APK. The parent flow never *requests* the child-only ones: PermissionLadder
+         selects its step list by role, so a parent install asks only for
+         POST_NOTIFICATIONS and INTERNET.
+         ═══════════════════════════════════════════════════════════════════════ -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Required on 13+ or the foreground-service notification — and the "Restore
+         listening" action on it — are invisible. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- ── Location ──────────────────────────────────────────────────────────── -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- On API 30+ this is NOT granted by the runtime dialog; the user must pick
+         "Allow all the time" on a separate settings page. Without it the boot-time
+         location foreground service is not legal. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
+    <!-- ── Microphone (listen-in) ────────────────────────────────────────────── -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- ── Foreground service ────────────────────────────────────────────────── -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Declared from M2 even though listen-in lands in M4: the service starts holding
+         the union of every type it will ever need, because the type set is validated
+         at startForeground() and cannot be widened later. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- specialUse is the only relevant type with no time cap — dataSync is limited to
+         6h/24h on Android 15+. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- ── Restart after reboot ──────────────────────────────────────────────── -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- ── Remote ringer and volume (M3) ─────────────────────────────────────── -->
+    <!-- Silent <-> normal is a SecurityException without Notification Policy Access,
+         and no device-owner API can grant it — the user must toggle it in Settings. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- Exempting from Doze is what keeps the WebSocket alive; without it commands
+         can be delayed indefinitely. Play restricts the direct-request intent to
+         safety apps, and this is one. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Self-update install (M5). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         Package visibility (API 30+).
+
+         Needed so the OEM-autostart and settings deep links can be probed with
+         resolveActivity() before being launched. QUERY_ALL_PACKAGES is deliberately
+         NOT used — these targeted entries are all that is required.
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <queries>
+        <intent>
+            <action android:name="android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.APPLICATION_DETAILS_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS" />
+        </intent>
+
+        <!-- OEM autostart managers. Each is probed at runtime and skipped if absent;
+             these are declarations for visibility only, not a claim that any exist. -->
+        <package android:name="com.miui.securitycenter" />
+        <package android:name="com.samsung.android.lool" />
+        <package android:name="com.samsung.android.sm" />
+        <package android:name="com.coloros.safecenter" />
+        <package android:name="com.oppo.safe" />
+        <package android:name="com.vivo.permissionmanager" />
+        <package android:name="com.iqoo.secure" />
+        <package android:name="com.huawei.systemmanager" />
+        <package android:name="com.oneplus.security" />
+        <package android:name="com.asus.mobilemanager" />
+        <package android:name="com.evenwell.powersaving.g3" />
+    </queries>
+
+    <application
+        android:name=".WardenApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        tools:targetApi="34">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustNothing">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             The monitoring foreground service.
+
+             Three attributes here are load-bearing, and removing any of them
+             silently costs remote microphone capability until someone next opens
+             the app on the child's phone:
+
+             stopWithTask="false"  — swiping the app from Recents must not kill it.
+             foregroundServiceType  — must be the full union. The type set is
+               validated at startForeground() and cannot be widened later, only
+               narrowed, so microphone is declared from the start even though
+               listen-in ships in M4.
+             PROPERTY_SPECIAL_USE_FGS_SUBTYPE — required for the specialUse type,
+               which is the only one with no time cap.
+             ═══════════════════════════════════════════════════════════════════ -->
+        <service
+            android:name=".service.MonitorService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="location|microphone|specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Continuous parental supervision of a minor's device, enabled by the device's owner." />
+        </service>
+
+        <!-- Restarts a DEGRADED service after reboot. It may NOT start the microphone
+             type: Android bars boot receivers from launching mic-typed services on
+             targetSdk 34+, which is why listen-in needs a tap after a reboot. -->
+        <receiver
+            android:name=".service.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"
+                    tools:ignore="ProtectedPermissions" />
+            </intent-filter>
+        </receiver>
+
+        <!-- An app update kills the process. This restarts DEGRADED so location keeps
+             flowing, and raises the re-arm notification for the microphone. -->
+        <receiver
+            android:name=".service.PackageReplacedReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- "Restore listening" from the notification.
+
+             This is an Activity rather than a BroadcastReceiver on purpose. The
+             while-in-use exemption covers "the service starts by interacting with a
+             notification", and a notification-launched Activity is unambiguously a
+             visible-context start. Routing the tap through a receiver first would
+             depend on that exemption surviving an extra hop, and if it didn't, the
+             re-arm would fail silently — the exact failure this whole mechanism exists
+             to prevent.
+
+             It is transparent and finishes immediately, so the tap is one tap. -->
+        <activity
+            android:name=".service.RearmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Invisible" />
+
+    </application>
+</manifest>

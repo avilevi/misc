@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Platform theme rather than Material Components: the UI is entirely Compose, so
+         this only needs to get the window background and system bars right before the
+         first frame. Matching NovaLife. -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorBackground">#FF0B1121</item>
+        <item name="android:statusBarColor">#FF0B1121</item>
+        <item name="android:navigationBarColor">#FF0B1121</item>
+        <item name="android:windowBackground">#FF0B1121</item>
+    </style>
+
+    <!-- RearmActivity: no UI at all. It exists only to give the microphone re-arm a
+         visible context, so it must not flash a window or animate. -->
+    <style name="Theme.Invisible" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

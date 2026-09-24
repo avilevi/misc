@@ -68,6 +68,25 @@ docker compose up -d --build
 curl -s http://127.0.0.1:8090/readyz
 ```
 
+## Building the app
+
+```bash
+cd android/warden
+./build-and-publish.sh
+```
+
+That builds a release APK, verifies its signature and manifest, and publishes it to
+`server/downloads/`, where the server serves it. There is no CI and no GitHub Release:
+the phone updates from whichever server it is pointed at, checking
+`<serverUrl>/downloads/version.json` against its own `versionCode`.
+
+Signing credentials live in `~/.android-keys/` — deliberately **not** in this repo. A
+leaked key here is not like a leaked key for a chat app: it would let someone sign an
+update that the child's phone accepts as genuine, inheriting a persistent
+microphone-capable service and the trust of the existing "Warden is active"
+notification. Back up `~/.android-keys/warden-release.jks` somewhere else; losing it
+means the app can no longer be updated in place, only uninstalled and re-paired.
+
 ## Testing without a phone
 
 Two CLI harnesses speak the real protocol, so the server can be exercised end to end
@@ -92,11 +111,24 @@ later runs reconnect without re-pairing.
 | Milestone | State |
 |---|---|
 | **M1** server, Docker, auth, pairing, WebSocket hub | **done** |
-| M2 child location → parent live map | not started |
-| M3 remote ringer and volume | not started |
-| M4 listen-in audio | not started |
-| M5 hardening (OEM battery, watchdog, self-update) | not started |
-| M6 web parent dashboard | not started |
+| **M2** child location → parent live map | **done** |
+| **M3** remote ringer and volume | not started |
+| **M4** listen-in audio | not started |
+| **M5** hardening (OEM battery, watchdog, self-update) | not started |
+| **M6** web parent dashboard | not started |
+
+M2 shipped: the Android app in both roles, device pairing, the permission ladder,
+`MonitorService` with its FULL/DEGRADED type state machine, the location outbox, and the
+parent's device list and osmdroid map. Command dispatch is wired end to end on the server
+and returns `not implemented yet` from the device — that is M3's work, and a parent
+seeing an honest failure is better than one seeing a false success.
+
+**Not yet exercised on a real device.** The APK builds, signs and installs, and its
+manifest has been verified at the artifact level (`foregroundServiceType=0x40000088`,
+`stopWithTask=false`), but nothing here has run on a phone. In particular the assumption
+M4 rests on — that holding the microphone FGS type without an active `AudioRecord` does
+not light the privacy indicator — is still unverified. It is the first task of M4 for
+exactly that reason.
 
 The plan of record is the approved plan document; `docs/PROTOCOL.md` is the normative
 protocol reference and `server/src/websocket/protocol.js` is its source of truth.

@@ -63,6 +63,19 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
   `set -euo pipefail` style scripts must be invoked explicitly.
 - The tuned **ping interval is not cosmetic** — idle sockets through OkHttp/cloudflared
   die at ~15–20s of silence. Don't raise `wsPingIntervalMs` without measuring.
+- **osmdroid must have its cache pointed at app-private storage** in `WardenApp.onCreate`.
+  Left to auto-detect it writes to shared external storage, which scoped storage blocks
+  on API 29+, and the map dies with "Unable to start the sqlite tile writer". This is the
+  single most common osmdroid deployment failure.
+- **`LocalLifecycleOwner` is at `androidx.compose.ui.platform`, not
+  `androidx.lifecycle.compose`.** The latter only exists from lifecycle 2.8; this app
+  pins 2.7.0 to stay on the Kotlin 1.9.23 / Compose 1.5.11 pairing.
+- **`getBackgroundPermissionOptionLabel()` does not exist on `LocationManager`** in the
+  android-36 platform jar. The plan called for using the OS's own wording for the
+  background-location prompt; that helper was removed. If you want the localised label
+  later, find the correct API first rather than assuming.
+- **Compose cannot smart-cast a delegated property.** `state.label` inside a null check
+  fails with "smart cast is impossible" — capture it into a local first.
 
 ## Testing
 
@@ -89,6 +102,16 @@ protocol change. `fake_child.js` caches its token in `.fake-child.json` (gitigno
   `command_result`, and the row ends `acked` with a timestamp in the DB.
 - Sockets must survive **past a 20s ping tick** with live connections — that is the
   window the M1 crash lived in.
+- **Verify the FGS type union in the built artifact, not just the source.** After a
+  release build:
+  ```bash
+  $ANDROID_HOME/build-tools/36.0.0/aapt2 dump xmltree \
+    --file AndroidManifest.xml app/build/outputs/apk/release/app-release.apk \
+    | grep foregroundServiceType
+  ```
+  It must be `0x40000088` — SPECIAL_USE | MICROPHONE | LOCATION. Anything less means the
+  service cannot hold the microphone type, and there is no way to add it back at runtime.
+  `build-and-publish.sh` prints this automatically.
 
 ## Deployment
 

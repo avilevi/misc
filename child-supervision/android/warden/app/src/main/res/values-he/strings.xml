@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Warden</string>
+
+    <string name="monitor_channel_name">ניטור</string>
+    <string name="monitor_channel_description">מציג ש‑Warden פועל</string>
+    <string name="monitor_title">Warden פעיל</string>
+    <string name="monitor_text_full">מיקום והאזנה מוכנים</string>
+    <string name="monitor_text_degraded">המיקום פעיל. הקש כדי להחזיר את ההאזנה.</string>
+    <string name="monitor_action_rearm">החזר האזנה</string>
+    <string name="monitor_action_stop">עצור</string>
+
+    <string name="rearm_channel_name">החזרת האזנה</string>
+    <string name="rearm_channel_description">מבקש את ההקשה שמחזירה את ההאזנה</string>
+    <string name="rearm_title">הקשה אחת להחזרת ההאזנה</string>
+    <string name="rearm_text">אנדרואיד דורש פתיחה של האפליקציה לפני שהיא יכולה להאזין שוב לאחר הפעלה מחדש.</string>
+
+    <string name="alert_channel_name">התראות</string>
+    <string name="alert_channel_description">אירועים חשובים במכשיר הזה</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Most user-facing text lives in Kotlin via ui/I18n.kt's hebrew(he, en) helper,
+         matching NovaLife. These are the platform surfaces that require a resource:
+         the app label and the foreground-service notification. -->
+    <string name="app_name">Warden</string>
+
+    <!-- Foreground service notification. The child sees this permanently — it is
+         mandatory and the app does not pretend otherwise. -->
+    <string name="monitor_channel_name">Monitoring</string>
+    <string name="monitor_channel_description">Shows that Warden is running</string>
+    <string name="monitor_title">Warden is active</string>
+    <string name="monitor_text_full">Location and listening are ready</string>
+    <string name="monitor_text_degraded">Location is on. Tap to restore listening.</string>
+    <string name="monitor_action_rearm">Restore listening</string>
+    <string name="monitor_action_stop">Stop</string>
+
+    <!-- Raised after a reboot or an update, when the microphone type was lost and only
+         a tap can restore it. Deliberately prominent: the alternative is a parent
+         silently unable to hear anything. -->
+    <string name="rearm_channel_name">Restore listening</string>
+    <string name="rearm_channel_description">Asks for the tap that restores listening</string>
+    <string name="rearm_title">One tap to restore listening</string>
+    <string name="rearm_text">Android requires the app to be opened before it can listen again after a restart.</string>
+
+    <string name="alert_channel_name">Alerts</string>
+    <string name="alert_channel_description">Important events about this device</string>
+</resources>
