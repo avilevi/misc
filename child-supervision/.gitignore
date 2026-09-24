@@ -1,0 +1,36 @@
+# ── Node ──────────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+
+# ── Secrets and local config ──────────────────────────────────────────────────
+# The server .env holds the DB password and the JWT signing secret. Rotating the
+# JWT secret invalidates every issued token, so it must never be in git.
+server/.env
+server/.fake-child.json
+*.pem
+*.key
+
+# ── Android signing ───────────────────────────────────────────────────────────
+# The Warden release keystore lives in ~/.android-keys/ and is deliberately NOT in
+# this repo: it is the only thing proving an APK update is really ours, and a forged
+# Warden update would inherit a persistent mic-capable service on the child's phone.
+*.jks
+*.keystore
+android/warden/local.properties
+android/warden/.gradle/
+android/warden/build/
+android/warden/app/build/
+android/warden/.idea/
+android/warden/captures/
+*.iml
+
+# ── Build output published by build-and-publish.sh ────────────────────────────
+server/downloads/*.apk
+server/downloads/version.json
+
+# ── Prisma ────────────────────────────────────────────────────────────────────
+server/prisma/*.db
+
+# ── Editor / OS ───────────────────────────────────────────────────────────────
+.DS_Store
+*.swp

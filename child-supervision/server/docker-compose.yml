@@ -1,0 +1,47 @@
+name: warden
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: warden
+      POSTGRES_USER: warden
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in server/.env}
+    volumes:
+      - warden-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U warden -d warden']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # No `ports:` on purpose — Postgres is reachable only on the compose network.
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      # Loopback only. cloudflared is the sole ingress, so the API is never exposed
+      # directly to the LAN or the internet.
+      - '127.0.0.1:8090:8000'
+    volumes:
+      # Bind-mounted read-only so `build-and-publish.sh` dropping a new APK in here is
+      # picked up immediately, with no image rebuild or restart.
+      - ./downloads:/app/downloads:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('http').get('http://127.0.0.1:8000/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  warden-pgdata:

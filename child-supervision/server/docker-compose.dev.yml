@@ -1,0 +1,21 @@
+# Dev override — source is bind-mounted so schema/migration changes take effect without
+# rebuilding the image.
+#
+# Used for authoring migrations, which must be written to the host so they can be
+# committed. The container runs `prisma migrate deploy` on start; this is the only way
+# to run `migrate dev` with the schema reaching the repo.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml \
+#     run --rm api npx prisma migrate dev --name <name>
+#
+# For normal running, plain `docker compose up -d` is all you need.
+
+name: warden
+
+services:
+  api:
+    volumes:
+      - ./prisma:/app/prisma
+      - ./src:/app/src
+    environment:
+      LOG_LEVEL: debug

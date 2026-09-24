@@ -1,0 +1,223 @@
+// Warden — parental supervision server schema.
+//
+// Design notes that aren't obvious from the field names:
+//
+//   * `Account` is parents only. A child has NO account and cannot log in — a child
+//     is a `Device` with an opaque device token. That way there are no credentials a
+//     child could type into another device, and nothing to refresh forever.
+//
+//   * `Location` has a unique constraint on (deviceId, capturedAt). This is load-bearing:
+//     the child's outbox replays its queue on every reconnect, and this makes a replayed
+//     batch a no-op instead of filling the table with duplicate points.
+//
+//   * `Device` carries denormalised last-known state (lastLat/lastLon/battery/micReady/…)
+//     so the parent's device list is one indexed read instead of a scan of the time series.
+
+generator client {
+  provider      = "prisma-client-js"
+  // musl target is required because the server image is node:22-alpine.
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Accounts (parents) ──────────────────────────────────────────────────────
+
+model Account {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  displayName  String?
+  createdAt    DateTime @default(now())
+
+  devices       Device[]
+  pairingCodes  PairingCode[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+}
+
+// ── Devices (both roles) ────────────────────────────────────────────────────
+// role = 'child'  → has tokenHash, reports location, receives commands
+// role = 'parent' → belongs to a logged-in Account, sends commands, watches
+
+model Device {
+  id        String  @id @default(uuid())
+  accountId Int
+  role      String
+  label     String
+  // sha256 hex of the opaque device token. Child devices only; parents authenticate
+  // as an Account via JWT instead.
+  tokenHash String? @unique
+
+  // Stable per-install uuid generated once by the app and kept in DataStore. Parent
+  // phones log in repeatedly; without this, every login would mint another Device row
+  // and the child list would fill with duplicates.
+  installId String?
+
+  platform   String?
+  appVersion String?
+  sdkInt     Int?
+  model      String?
+
+  // last-known state, reported by the child in `hello` and on every `state` message
+  // micReady        true when the foreground service currently holds the microphone type.
+  //                 False after a reboot until someone taps "Restore listening" — the
+  //                 platform forbids restoring it unattended. The parent UI must never
+  //                 imply audio is available when this is false.
+  micReady   Boolean   @default(false)
+  fgsTypes   Int?
+  batteryPct Int?
+  isCharging Boolean?
+  screenOn   Boolean?
+  lastSeenAt DateTime?
+
+  // denormalised latest fix, for the parent device list
+  lastLat   Float?
+  lastLon   Float?
+  lastLocAt DateTime?
+
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+
+  account     Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  locations   Location[]
+  commands    Command[]     @relation("CommandTarget")
+  issued      Command[]     @relation("CommandIssuer")
+  audioAsChild AudioSession[]  @relation("AudioChild")
+  audioStarted AudioSession[]  @relation("AudioStarter")
+  settings    DeviceSetting?
+
+  @@unique([accountId, installId])
+  @@index([accountId, role])
+  @@index([role, lastSeenAt])
+}
+
+// ── Pairing ─────────────────────────────────────────────────────────────────
+
+model PairingCode {
+  code                String    @id // 8 chars, Crockford base32, shown as "XXXX-XXXX"
+  accountId           Int
+  createdByDeviceId   String?
+  labelHint           String?
+  expiresAt           DateTime
+  redeemedAt          DateTime?
+  redeemedByDeviceId  String?
+  failedAttempts      Int       @default(0)
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId, expiresAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  accountId Int
+  deviceId  String?
+  tokenHash String    @unique // sha256 hex; the raw token is never stored
+  issuedAt  DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId])
+}
+
+// ── Location time series ────────────────────────────────────────────────────
+
+model Location {
+  id         BigInt   @id @default(autoincrement())
+  deviceId   String
+  capturedAt DateTime
+  receivedAt DateTime @default(now())
+
+  lat        Float
+  lon        Float
+  accuracyM  Float?
+  altitudeM  Float?
+  speedMps   Float?
+  bearingDeg Float?
+  provider   String?
+  batteryPct Int?
+  isCharging Boolean?
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, capturedAt]) // ingest dedupe — see file header
+  @@index([deviceId, capturedAt(sort: Desc)])
+}
+
+// ── Commands: parent → child ────────────────────────────────────────────────
+
+model Command {
+  id        String   @id @default(uuid())
+  deviceId  String // the CHILD device
+  issuedBy  String? // the PARENT device, when known
+  type      String
+  args      Json     @default("{}")
+  status    String   @default("pending") // pending|sent|acked|failed|expired|cancelled
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  sentAt    DateTime?
+  ackedAt   DateTime?
+  result    Json?
+  error     String?
+
+  device Device  @relation("CommandTarget", fields: [deviceId], references: [id], onDelete: Cascade)
+  issuer Device? @relation("CommandIssuer", fields: [issuedBy], references: [id], onDelete: SetNull)
+
+  @@index([deviceId, status, createdAt(sort: Desc)])
+  @@index([expiresAt])
+}
+
+// ── Audio sessions (metadata only — no audio is ever stored) ────────────────
+
+model AudioSession {
+  id            String    @id @default(uuid())
+  shortId       Int       @unique // uint32, the id used on the wire
+  childDeviceId String
+  startedBy     String?
+  codec         String // 'aac_adts' | 'opus' | 'pcm_s16le'
+  sampleRate    Int
+  startedAt     DateTime  @default(now())
+  endedAt       DateTime?
+  endReason     String?
+  framesUplink  BigInt    @default(0)
+  bytesUplink   BigInt    @default(0)
+
+  childDevice Device  @relation("AudioChild", fields: [childDeviceId], references: [id], onDelete: Cascade)
+  starter     Device? @relation("AudioStarter", fields: [startedBy], references: [id], onDelete: SetNull)
+
+  @@index([childDeviceId, startedAt(sort: Desc)])
+}
+
+// ── Server-authoritative child policy ───────────────────────────────────────
+// Kept server-side so reporting rate and the audio cap are tunable without an app update.
+
+model DeviceSetting {
+  deviceId             String   @id
+  locationIntervalSec  Int      @default(30)
+  locationMinDistanceM Int      @default(25)
+  audioAllowed         Boolean  @default(true)
+  audioMaxSessionSec   Int      @default(300)
+  updatedAt            DateTime @updatedAt
+
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+}
+
+// ── Audit log — append-only, every remote action ────────────────────────────
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  accountId Int?
+  deviceId  String?
+  actor     String // 'parent:<uuid>' | 'child:<uuid>' | 'server'
+  action    String // 'device.paired' | 'command.ringer_set_mode' | 'audio.start' | …
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  @@index([accountId, createdAt(sort: Desc)])
+}
