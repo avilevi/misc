@@ -87,21 +87,18 @@ class LocationPipeline(
     // ── Fix handling ──────────────────────────────────────────────────────────
 
     private fun onFix(location: Location) {
-        // A fix with no accuracy is not something to filter on — it can't be compared.
-        val accuracy = location.accuracy.takeIf { it > 0 } ?: return
-
-        // Android treats a zeroed fix as valid; sending one would put the child at
-        // (0,0) off the coast of Africa on the parent's map.
-        if (location.latitude == 0.0 && location.longitude == 0.0) return
-
-        if (!shouldAccept(location)) return
+        if (!LocationFilter.shouldAccept(lastAccepted, location, settings.locationMinDistanceM.toFloat())) {
+            return
+        }
         lastAccepted = location
 
         val point = LocationPointDto(
             capturedAt = location.time.takeIf { it > 0 } ?: System.currentTimeMillis(),
             lat = location.latitude,
             lon = location.longitude,
-            accuracyM = accuracy.toDouble(),
+            // Guaranteed positive: LocationFilter rejects a fix without a usable
+            // accuracy before we get here.
+            accuracyM = location.accuracy.toDouble(),
             speedMps = if (location.hasSpeed()) location.speed.toDouble() else null,
             bearingDeg = if (location.hasBearing()) location.bearing.toDouble() else null,
             batteryPct = batteryPercent(),
@@ -110,33 +107,6 @@ class LocationPipeline(
 
         outbox.enqueue(point)
         scheduleFlush()
-    }
-
-    /**
-     * Suppress noise when the phone hasn't moved.
-     *
-     * A stationary phone at a 30s interval would otherwise write ~2900 identical rows a
-     * day and push every one of them to the parent. The timeout exists so a phone that
-     * sits still for an hour still reports in — "no movement" and "no signal" must not
-     * look the same on the parent's screen.
-     */
-    private fun shouldAccept(location: Location): Boolean {
-        val previous = lastAccepted ?: return true
-
-        val elapsed = location.time - previous.time
-        if (elapsed >= STATIONARY_REPORT_MS) return true
-
-        val distance = FloatArray(1)
-        Location.distanceBetween(
-            previous.latitude, previous.longitude,
-            location.latitude, location.longitude,
-            distance,
-        )
-
-        // Compare against the accuracy floor too: a fix "50m away" with 80m accuracy
-        // hasn't moved, it's just noise.
-        val threshold = maxOf(settings.locationMinDistanceM.toFloat(), previous.accuracy * 0.5f, location.accuracy * 0.5f)
-        return distance[0] >= threshold
     }
 
     // ── Flushing ──────────────────────────────────────────────────────────────
@@ -198,8 +168,5 @@ class LocationPipeline(
 
         /** Well under the server's 500-per-frame cap, to keep frames small on mobile data. */
         private const val FLUSH_BATCH = 200
-
-        /** Report at least this often even with no movement. */
-        private const val STATIONARY_REPORT_MS = 5 * 60 * 1000L
     }
 }

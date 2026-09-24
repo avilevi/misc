@@ -8,8 +8,6 @@ const audit = require('./audit');
 
 const log = logger('pairing');
 
-const MAX_FAILED_ATTEMPTS = 5;
-
 /**
  * Mint a single-use enrolment code. The parent reads this off their own screen and
  * types it into the child's phone — which is the actual ceremony, since the parent is
@@ -39,10 +37,7 @@ async function status(code, accountId) {
   const normalized = normalizePairingCode(code);
   if (!normalized) return { status: 'invalid' };
 
-  const row = await prisma.pairingCode.findUnique({
-    where: { code: normalized },
-    include: { redeemedBy: false },
-  });
+  const row = await prisma.pairingCode.findUnique({ where: { code: normalized } });
   if (!row || row.accountId !== accountId) return { status: 'invalid' };
   if (row.redeemedAt) {
     const device = row.redeemedByDeviceId
@@ -80,9 +75,8 @@ async function redeem({ code, device = {} }) {
   if (row.expiresAt < new Date()) {
     throw Object.assign(new Error('That code has expired. Ask for a new one.'), { status: 410 });
   }
-  if (row.failedAttempts >= MAX_FAILED_ATTEMPTS) {
-    throw Object.assign(new Error('Too many attempts. Ask for a new code.'), { status: 429 });
-  }
+  // Repeated guessing is throttled by the rate limiter on the route, not here — see the
+  // note in routes/pairing.js for why a per-code counter cannot do the job.
 
   const rawToken = mintDeviceToken();
 
@@ -124,15 +118,4 @@ async function redeem({ code, device = {} }) {
   return { device: deviceRow, token: rawToken };
 }
 
-/** Record a failed lookup so a code can't be brute-forced within its 15-minute window. */
-async function noteFailedAttempt(code) {
-  const normalized = normalizePairingCode(code);
-  if (!normalized) return;
-  await prisma.pairingCode
-    .update({ where: { code: normalized }, data: { failedAttempts: { increment: 1 } } })
-    .catch(() => {
-      /* code doesn't exist — nothing to increment */
-    });
-}
-
-module.exports = { createCode, status, redeem, noteFailedAttempt, MAX_FAILED_ATTEMPTS };
+module.exports = { createCode, status, redeem };

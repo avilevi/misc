@@ -129,17 +129,23 @@ const envelopeSchema = z.object({
 // open, so a newer client talking to an older server degrades instead of dying.
 
 const childSchemas = {
+  // `.nullish()` throughout, not `.optional()`. The Android client builds its hello from
+  // a capability snapshot whose values can legitimately be null — a battery read that
+  // fails returns null, not a missing key — and it writes them as explicit JSON nulls.
+  // With `.optional()` that would fail validation and close the socket with a 4401,
+  // which is the worst possible failure mode: a phone that cannot connect at all
+  // because it could not read its own battery level.
   [C2S.HELLO]: z.object({
     token: z.string().min(16),
     role: z.literal('child'),
-    app_version: z.string().max(32).optional(),
-    sdk_int: z.number().int().min(1).max(100).optional(),
-    model: z.string().max(64).optional(),
-    fgs_types: z.number().int().optional(),
-    mic_ready: z.boolean().optional(),
-    battery_pct: z.number().int().min(0).max(100).optional(),
-    is_charging: z.boolean().optional(),
-    screen_on: z.boolean().optional(),
+    app_version: z.string().max(32).nullish(),
+    sdk_int: z.number().int().min(1).max(100).nullish(),
+    model: z.string().max(64).nullish(),
+    fgs_types: z.number().int().nullish(),
+    mic_ready: z.boolean().nullish(),
+    battery_pct: z.number().int().min(0).max(100).nullish(),
+    is_charging: z.boolean().nullish(),
+    screen_on: z.boolean().nullish(),
   }),
 
   [C2S.PING]: z.object({ ts: tsSchema.optional() }).optional().default({}),
@@ -151,17 +157,24 @@ const childSchemas = {
     points: z.array(locationPointSchema).min(1).max(500),
   }),
 
+  // Nullish for the same reason as hello: the client reports whatever it can read, and
+  // "could not read the battery" is a null rather than an omitted key.
   [C2S.STATE]: z
     .object({
-      fgs_types: z.number().int().optional(),
-      mic_ready: z.boolean().optional(),
-      battery_pct: z.number().int().min(0).max(100).optional(),
-      is_charging: z.boolean().optional(),
-      screen_on: z.boolean().optional(),
-      location_enabled: z.boolean().optional(),
-      audio_allowed: z.boolean().optional(),
+      fgs_types: z.number().int().nullish(),
+      mic_ready: z.boolean().nullish(),
+      battery_pct: z.number().int().min(0).max(100).nullish(),
+      is_charging: z.boolean().nullish(),
+      screen_on: z.boolean().nullish(),
+      location_enabled: z.boolean().nullish(),
+      audio_allowed: z.boolean().nullish(),
     })
-    .refine((o) => Object.keys(o).length > 0, 'state update must carry at least one field'),
+    .refine(
+      // A null value is still "present" for this purpose — the guard is against a frame
+      // that carries no information, not against one carrying a null reading.
+      (o) => Object.values(o).some((v) => v !== undefined),
+      'state update must carry at least one field'
+    ),
 
   [C2S.COMMAND_ACK]: z.object({
     command_id: z.string().min(1).max(64),
@@ -201,10 +214,10 @@ const parentSchemas = {
     role: z.literal('parent'),
     // Stable per-install id so reconnecting on the same phone reuses its Device row
     // instead of creating a duplicate in the family's device list.
-    install_id: z.string().min(8).max(64).optional(),
-    app_version: z.string().max(32).optional(),
-    sdk_int: z.number().int().min(1).max(100).optional(),
-    model: z.string().max(64).optional(),
+    install_id: z.string().min(8).max(64).nullish(),
+    app_version: z.string().max(32).nullish(),
+    sdk_int: z.number().int().min(1).max(100).nullish(),
+    model: z.string().max(64).nullish(),
   }),
 
   [C2S.PING]: z.object({ ts: tsSchema.optional() }).optional().default({}),

@@ -43,6 +43,19 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
 
 ## Gotchas that have already bitten
 
+- **Tests run against source; the deployment runs an image. A green suite does not mean
+  the fix is live.** `docker compose up -d --build api` is required after any change under
+  `server/src`. This has already bitten once: a pairing-status bug was fixed and the whole
+  suite went green while the running container still returned 500 from the old image.
+  When a fix matters, rebuild and re-check the real endpoint, not just the tests.
+- **`docker compose up` without the dev override drops the test database port.** Always
+  go through `./test.sh`, which passes both compose files. Symptom: "Can't reach database
+  server at 127.0.0.1:5433".
+- **The container runs as uid 1000 and so should anything bind-mounted.** `prisma/` is
+  bind-mounted for authoring migrations; if the container ever runs as root, every
+  generated migration lands on the host root-owned and the next run fails with a
+  permission error that has nothing to do with the migration. This already happened once.
+
 - **A throwing timer kills the whole process.** `setupWebSocket` runs its periodic work
   through the `every()` helper, which isolates each tick, and `server.js` installs an
   `uncaughtException` handler. Without both, one bad callback drops every connected
@@ -80,15 +93,92 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
 ## Testing
 
 ```bash
+./test.sh                # everything — run this before committing
+./test.sh server         # server only
+./test.sh server:unit    # fast, no database
+./test.sh android        # Android JVM unit tests
+```
+
+`test.sh` owns the database lifecycle on purpose. Postgres needs the dev compose override
+to publish its loopback port, and bringing the stack up **without** it silently drops that
+mapping — the tests then fail with "can't reach database server", which reads like a code
+problem and is not one. The script always passes both compose files so that cannot happen.
+
+The suite is ~230 tests. `test.sh` is the only entry point worth remembering.
+
+### Layout
+
+```
+server/test/
+├── helpers/     env (points DATABASE_URL at warden_test), db, server, api, ws
+├── unit/        pure logic — tokens, protocol validation
+└── integration/ auth, pairing, devices, locations, commands, websocket
+android/warden/app/src/test/kotlin/com/warden/
+├── service/FgsTypesTest          the foreground-service type union
+├── child/LocationFilterTest      the fix filter
+├── child/OutboxStoreTest         the durable queue (Robolectric)
+├── child/PermissionLadderTest    step order and the optional/required split
+└── models/ModelsTest             DTO parsing and null tolerance
+```
+
+### Conventions
+
+- **`node:test`, not Jest.** Built into Node 22, zero dependencies, no config — it fits
+  this repo's style. Assertions are `node:assert/strict`.
+- **Integration tests use a real server on an ephemeral port and a real database.** The
+  things most worth testing here — the socket handshake, presence fan-out, the offline
+  command queue, location deduplication — only exist once there is a socket and a
+  constraint to violate. A mocked version would prove nothing about them.
+- **`test/helpers/env.js` must load first.** It is wired in via `--require` in the npm
+  script because `src/lib/prisma.js` reads `DATABASE_URL` at construction. Setting it
+  later would silently point the tests at the real database.
+- **One server per test file.** The connection hub is a module-level singleton, so two
+  servers in one process would share a registry and tests would see each other's devices.
+- **Reset limiters between tests.** `resetAllLimiters()` in `beforeEach`. Rate limiters
+  are per-process, so a test that exhausts a bucket would otherwise 429 every test after
+  it in the same file.
+- **Assert the failure cases.** Most of these tests assert on 400/401/404/409/429 and on
+  cross-family isolation, because that is where the interesting behaviour is.
+- **Comments explain why the assertion matters,** not what it does. A test that only
+  restates the code is not worth keeping.
+
+### Adding tests as features land
+
+- New server route → an integration file under `test/integration/`, using `api.family()`
+  to get a paired family in one call.
+- New WebSocket message type → add it to `protocol.js` and cover it in
+  `websocket.test.js`; both the accepted shape and the rejected one.
+- New command type → `COMMANDS` is whitelisted in the schema, so add it there and the
+  `the whitelist covers every documented command` test will pick it up automatically.
+- New Android logic → extract the decision into a small pure object (the way
+  `LocationFilter` was pulled out of `LocationPipeline`) and unit test that. Anything
+  that needs a device to exercise belongs in the M5 soak test, not here.
+
+### Android testing notes
+
+- JVM unit tests only — no instrumentation, so the suite runs without a connected
+  device. That matters: the phone that would need plugging in is the child's.
+- **Robolectric is pinned to API 34** in `app/src/test/resources/robolectric.properties`.
+  It refuses to build an SDK 36 sandbox on Java 17 (it wants Java 21, which this machine
+  does not have). Everything currently under test — SQLite, `Location`, permission
+  checks — behaves identically at 34 and 36. If a future test genuinely needs newer
+  platform behaviour, install JDK 21 and drop the pin rather than working around it.
+- `FgsTypesTest` asserts `FgsTypes.FULL == 0x40000088`, which is what
+  `aapt2 dump xmltree` reports for the built APK. That deliberately couples the Kotlin
+  constant to the manifest: change one without the other and the test fails, which is
+  much better than `startForeground` throwing on a child's phone.
+
+### Still driving the server by hand
+
+The fake clients remain useful for exploring behaviour the tests do not cover:
+
+```bash
 cd server
-npm install
-docker compose exec -T postgres psql -U warden -d warden -c '\dt'   # sanity
 node src/tools/fake_parent.js --email x@y.z --password hunter2two --register --new-code
 node src/tools/fake_child.js --code XXXX-XXXX --mic-ready
 ```
 
-Always drive the server with the fake clients before building Android code on top of a
-protocol change. `fake_child.js` caches its token in `.fake-child.json` (gitignored).
+`fake_child.js` caches its token in `.fake-child.json` (gitignored).
 
 ## Verification before calling a milestone done
 

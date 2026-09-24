@@ -68,6 +68,18 @@ docker compose up -d --build
 curl -s http://127.0.0.1:8090/readyz
 ```
 
+## Tests
+
+```bash
+./test.sh
+```
+
+Around 230 tests: the server's auth, pairing, device, location, command and WebSocket
+behaviour against a real PostgreSQL; and JVM unit tests for the Android logic that can be
+tested without a phone. `./test.sh server:unit` runs the fast subset with no database.
+
+See `CLAUDE.md` for the layout and the conventions for adding to it.
+
 ## Building the app
 
 ```bash

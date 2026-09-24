@@ -73,6 +73,16 @@ android {
         jvmTarget = "17"
     }
 
+    testOptions {
+        unitTests {
+            // Robolectric needs the merged resources to inflate anything, and the
+            // default-value fallback keeps an incidental platform call from failing a
+            // test that is not about that call.
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
+        }
+    }
+
     packaging {
         resources.excludes += setOf(
             "META-INF/{AL2.0,LGPL2.1}",
@@ -125,4 +135,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // ── Tests ─────────────────────────────────────────────────────────────────
+    // JVM unit tests only — no instrumentation, so the suite runs without a connected
+    // device. That matters here: the phone that would have to be plugged in is the
+    // child's.
+    testImplementation("junit:junit:4.13.2")
+    // Robolectric provides a real Android runtime on the JVM, which is what makes the
+    // SQLite outbox and the Context-dependent permission checks testable at all.
+    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation("androidx.test:core:1.6.1")
 }

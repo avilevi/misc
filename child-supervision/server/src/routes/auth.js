@@ -4,24 +4,44 @@ const express = require('express');
 const { z } = require('zod');
 const { asyncHandler, validateBody } = require('../lib/http');
 const { requireAuth } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 const accounts = require('../services/accounts');
 
 const router = express.Router();
 
+/**
+ * Credential endpoints get the same treatment as pairing.
+ *
+ * bcrypt at 12 rounds is deliberately expensive, which also makes login a cheap way to
+ * burn server CPU. Throttling is the control for both problems at once.
+ */
+const credentialLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Too many attempts. Wait a few minutes and try again.',
+});
+
 // Device descriptors are optional on every auth call. When present, the server records
 // (or reuses) a Device row for this phone so the family's device list is accurate.
+//
+// Fields use `.nullish()` rather than `.optional()` throughout: a client that
+// serialises an absent field as an explicit `null` is making a reasonable choice, and
+// answering it with a 400 turns a cosmetic difference in JSON encoding into an
+// authentication failure. Moshi omits nulls so the Android client would not hit this,
+// but a browser or curl client easily would.
 const deviceSchema = z
   .object({
     install_id: z.string().min(8).max(64),
-    label: z.string().max(64).optional(),
-    model: z.string().max(64).optional(),
-    platform: z.string().max(32).optional(),
-    app_version: z.string().max(32).optional(),
-    sdk_int: z.number().int().min(1).max(100).optional(),
-    user_agent: z.string().max(200).optional(),
+    label: z.string().max(64).nullish(),
+    model: z.string().max(64).nullish(),
+    platform: z.string().max(32).nullish(),
+    app_version: z.string().max(32).nullish(),
+    sdk_int: z.number().int().min(1).max(100).nullish(),
+    user_agent: z.string().max(200).nullish(),
   })
   .partial({ install_id: true })
-  .optional();
+  .nullish()
+  .transform((v) => v ?? undefined);
 
 const credentials = z.object({
   email: z.string().email().max(200),
@@ -30,10 +50,11 @@ const credentials = z.object({
 
 router.post(
   '/register',
+  credentialLimiter,
   asyncHandler(async (req, res) => {
     const body = validateBody(
       credentials.extend({
-        display_name: z.string().max(80).optional(),
+        display_name: z.string().max(80).nullish(),
         device: deviceSchema,
       }),
       req.body
@@ -51,6 +72,7 @@ router.post(
 
 router.post(
   '/login',
+  credentialLimiter,
   asyncHandler(async (req, res) => {
     const body = validateBody(credentials.extend({ device: deviceSchema }), req.body);
     const session = await accounts.login({

@@ -15,6 +15,20 @@ RUN npm install
 
 COPY src ./src
 
+# Run as an unprivileged user.
+#
+# The node images already ship a `node` user at uid/gid 1000, which is exactly the host
+# user on the machine this runs on. That coincidence is what makes the dev workflow
+# work: authoring a migration bind-mounts ./prisma into the container, so running as
+# root there means every generated migration lands on the host owned by root and the
+# next run fails with a permission error that has nothing to do with the migration.
+#
+# It also matters on its own terms. This process will eventually relay a child's
+# microphone audio; it should not be doing that as root inside its container.
+# The COPY steps above ran as root, so the chown has to happen before dropping.
+RUN chown -R node:node /app
+USER node
+
 ENV NODE_ENV=production
 EXPOSE 8000
 

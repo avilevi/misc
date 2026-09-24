@@ -1,0 +1,195 @@
+'use strict';
+
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { startServer } = require('../helpers/server');
+const { resetDatabase, disconnect } = require('../helpers/db');
+const { Api } = require('../helpers/api');
+
+let server;
+let api;
+
+before(async () => {
+  server = await startServer();
+  api = new Api(server.url);
+});
+
+after(async () => {
+  await server.close();
+  await disconnect();
+});
+
+beforeEach(async () => {
+  await resetDatabase();
+});
+
+const EMAIL = 'parent@test.local';
+const PASSWORD = 'correct-horse-battery';
+
+test('registration', async (t) => {
+  await t.test('creates an account, a session and a parent device', async () => {
+    const { status, body } = await api.post('/auth/register', {
+      email: EMAIL,
+      password: PASSWORD,
+      display_name: 'Test Parent',
+      device: { install_id: 'install-abc12345', label: 'Pixel', model: 'Pixel 8' },
+    });
+
+    assert.equal(status, 201);
+    assert.ok(body.access_token, 'an access token is returned');
+    assert.ok(body.refresh_token, 'a refresh token is returned');
+    assert.equal(body.account.email, EMAIL);
+    assert.equal(body.account.display_name, 'Test Parent');
+    assert.ok(body.device_id, 'the parent phone gets a device row');
+  });
+
+  await t.test('refuses a duplicate email with a 409', async () => {
+    await api.registerParent({ email: EMAIL });
+    const { status, body } = await api.post('/auth/register', { email: EMAIL, password: PASSWORD });
+
+    assert.equal(status, 409);
+    assert.match(body.error, /already exists/i);
+  });
+
+  await t.test('treats email as case-insensitive', async () => {
+    await api.registerParent({ email: 'Mixed@Test.Local' });
+
+    const { status } = await api.post('/auth/register', {
+      email: 'mixed@test.local',
+      password: PASSWORD,
+    });
+    assert.equal(status, 409, 'the same address in different case is the same account');
+
+    // And the original casing still logs in.
+    const login = await api.post('/auth/login', { email: 'MIXED@TEST.LOCAL', password: PASSWORD });
+    assert.equal(login.status, 200);
+  });
+
+  await t.test('rejects a password under the minimum length', async () => {
+    const { status } = await api.post('/auth/register', { email: EMAIL, password: 'short' });
+    assert.equal(status, 400);
+  });
+
+  await t.test('rejects a malformed email', async () => {
+    const { status } = await api.post('/auth/register', {
+      email: 'not-an-email',
+      password: PASSWORD,
+    });
+    assert.equal(status, 400);
+  });
+
+  await t.test('reusing an install id does not create a second device', async () => {
+    // This is what keeps a parent's device list from filling with duplicates every
+    // time they log in again on the same phone.
+    const first = await api.registerParent({ email: 'a@test.local', installId: 'same-install-id' });
+    const second = await api.post('/auth/login', {
+      email: 'a@test.local',
+      password: PASSWORD,
+      device: { install_id: 'same-install-id', model: 'Pixel 8' },
+    });
+
+    assert.equal(second.status, 200);
+    assert.equal(second.body.device_id, first.device_id, 'the same phone, the same row');
+
+    const devices = await api.get('/devices', { token: second.body.access_token });
+    const parents = devices.body.devices.filter((d) => d.role === 'parent');
+    assert.equal(parents.length, 1);
+  });
+});
+
+test('login', async (t) => {
+  await t.test('succeeds with the right password', async () => {
+    await api.registerParent({ email: EMAIL });
+    const { status, body } = await api.post('/auth/login', { email: EMAIL, password: PASSWORD });
+
+    assert.equal(status, 200);
+    assert.ok(body.access_token);
+  });
+
+  await t.test('gives the same message for a wrong password and an unknown email', async () => {
+    // Anything else turns this endpoint into an account-enumeration oracle.
+    await api.registerParent({ email: EMAIL });
+
+    const wrongPassword = await api.post('/auth/login', { email: EMAIL, password: 'wrong-password' });
+    const unknownEmail = await api.post('/auth/login', {
+      email: 'nobody@test.local',
+      password: PASSWORD,
+    });
+
+    assert.equal(wrongPassword.status, 401);
+    assert.equal(unknownEmail.status, 401);
+    assert.equal(
+      wrongPassword.body.error,
+      unknownEmail.body.error,
+      'the two failures must be indistinguishable'
+    );
+  });
+});
+
+test('refresh tokens', async (t) => {
+  await t.test('rotate, and the old one stops working', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+
+    const first = await api.post('/auth/refresh', { refresh_token: parent.refresh_token });
+    assert.equal(first.status, 200);
+    assert.ok(first.body.access_token);
+    assert.notEqual(first.body.refresh_token, parent.refresh_token, 'a new token is issued');
+
+    // Replaying the consumed token must fail, or a stolen token stays useful forever.
+    const replay = await api.post('/auth/refresh', { refresh_token: parent.refresh_token });
+    assert.equal(replay.status, 401);
+
+    // And the rotated one still works.
+    const second = await api.post('/auth/refresh', { refresh_token: first.body.refresh_token });
+    assert.equal(second.status, 200);
+  });
+
+  await t.test('rejects a made-up token', async () => {
+    const { status } = await api.post('/auth/refresh', { refresh_token: 'x'.repeat(40) });
+    assert.equal(status, 401);
+  });
+
+  await t.test('logout revokes the token', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+
+    const loggedOut = await api.post('/auth/logout', { refresh_token: parent.refresh_token });
+    assert.equal(loggedOut.status, 204);
+
+    const { status } = await api.post('/auth/refresh', { refresh_token: parent.refresh_token });
+    assert.equal(status, 401);
+  });
+});
+
+test('access control', async (t) => {
+  await t.test('/me requires a token', async () => {
+    assert.equal((await api.get('/auth/me')).status, 401);
+    assert.equal((await api.get('/auth/me', { token: 'garbage' })).status, 401);
+  });
+
+  await t.test('/me returns the signed-in account', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+    const { status, body } = await api.get('/auth/me', { token: parent.access_token });
+
+    assert.equal(status, 200);
+    assert.equal(body.email, EMAIL);
+    assert.equal(body.account_id, parent.account.account_id);
+  });
+
+  await t.test('a token signed with the wrong secret is rejected', async () => {
+    // Guards the one thing that matters about JWT handling: the signature is checked.
+    const jwt = require('jsonwebtoken');
+    const forged = jwt.sign({ sub: '1', typ: 'access' }, 'not-the-real-secret', {
+      expiresIn: '1h',
+    });
+    assert.equal((await api.get('/auth/me', { token: forged })).status, 401);
+  });
+});
+
+test('health', async (t) => {
+  await t.test('/readyz reports the database is reachable', async () => {
+    const body = await api.health();
+    assert.equal(body.ok, true);
+    assert.equal(body.db, 'up');
+  });
+});

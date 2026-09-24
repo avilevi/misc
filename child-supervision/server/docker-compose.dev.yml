@@ -13,6 +13,16 @@
 name: warden
 
 services:
+  postgres:
+    # Published on loopback ONLY, and only here — the production compose deliberately
+    # keeps Postgres unreachable from the host. This exists so the test suite can run
+    # against a real PostgreSQL on the host rather than mocking the database.
+    #
+    # 5433 rather than 5432 so it cannot collide with a Postgres already running on the
+    # machine. The test suite derives its URL from server/.env by swapping host and port.
+    ports:
+      - '127.0.0.1:5433:5432'
+
   api:
     volumes:
       - ./prisma:/app/prisma

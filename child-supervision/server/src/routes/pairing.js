@@ -2,11 +2,28 @@
 
 const express = require('express');
 const { z } = require('zod');
-const { asyncHandler, validateBody, httpError } = require('../lib/http');
+const { asyncHandler, validateBody } = require('../lib/http');
 const { requireAuth } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/rateLimit');
 const pairing = require('../services/pairing');
 
 const router = express.Router();
+
+/**
+ * Redeeming is the one unauthenticated endpoint that changes state, so it is the one
+ * worth throttling.
+ *
+ * A per-code attempt counter cannot defend this endpoint: a wrong guess names a code
+ * that does not exist, so there is no row to charge the attempt to. Limiting the caller
+ * is the only control that actually applies. (In fairness the codes are 40 bits with a
+ * 15-minute life, so guessing is not the realistic threat — a leaked code is. This is
+ * here to stop a script and to keep the endpoint from being a free write primitive.)
+ */
+const redeemLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: 'Too many pairing attempts. Wait a few minutes and try again.',
+});
 
 /**
  * Mint an enrolment code. The parent reads it off their own screen and types it into
@@ -18,8 +35,9 @@ router.post(
   asyncHandler(async (req, res) => {
     const body = validateBody(
       z.object({
-        label_hint: z.string().max(64).optional(),
-        created_by_device_id: z.string().uuid().optional(),
+        // nullish, not optional — see the note on deviceSchema in routes/auth.js.
+        label_hint: z.string().max(64).nullish(),
+        created_by_device_id: z.string().uuid().nullish(),
       }),
       req.body ?? {}
     );
@@ -56,31 +74,26 @@ router.get(
  */
 router.post(
   '/redeem',
+  redeemLimiter,
   asyncHandler(async (req, res) => {
     const body = validateBody(
       z.object({
         code: z.string().min(4).max(16),
         device: z
           .object({
-            label: z.string().max(64).optional(),
-            model: z.string().max(64).optional(),
-            platform: z.string().max(32).optional(),
-            app_version: z.string().max(32).optional(),
-            sdk_int: z.number().int().min(1).max(100).optional(),
+            label: z.string().max(64).nullish(),
+            model: z.string().max(64).nullish(),
+            platform: z.string().max(32).nullish(),
+            app_version: z.string().max(32).nullish(),
+            sdk_int: z.number().int().min(1).max(100).nullish(),
           })
-          .optional(),
+          .nullish()
+          .transform((v) => v ?? undefined),
       }),
       req.body
     );
 
-    let result;
-    try {
-      result = await pairing.redeem({ code: body.code, device: body.device ?? {} });
-    } catch (e) {
-      // Count the failure before rethrowing so repeated guesses burn the code.
-      if (e.status === 404) await pairing.noteFailedAttempt(body.code);
-      throw e;
-    }
+    const result = await pairing.redeem({ code: body.code, device: body.device ?? {} });
 
     res.status(201).json({
       device_id: result.device.id,

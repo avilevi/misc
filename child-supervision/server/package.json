@@ -10,7 +10,10 @@
     "generate": "prisma generate",
     "postinstall": "prisma generate",
     "fake:child": "node src/tools/fake_child.js",
-    "fake:parent": "node src/tools/fake_parent.js"
+    "fake:parent": "node src/tools/fake_parent.js",
+    "test": "node --test --test-concurrency=1 --require ./test/helpers/env.js \"test/**/*.test.js\"",
+    "test:unit": "node --test --test-concurrency=1 --require ./test/helpers/env.js \"test/unit/**/*.test.js\"",
+    "test:integration": "node --test --test-concurrency=1 --require ./test/helpers/env.js \"test/integration/**/*.test.js\""
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

@@ -22,7 +22,14 @@ import com.warden.models.LocationPointDto
  * coherent trail rather than a gap. The server dedupes replayed points on
  * `(deviceId, capturedAt)`, so a flush that partially succeeded is harmless.
  */
-class OutboxStore(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, NAME, null, VERSION) {
+class OutboxStore(
+    ctx: Context,
+    /**
+     * Injectable so tests can exercise pruning with a handful of rows rather than
+     * twenty thousand. Production always uses the default.
+     */
+    private val maxRows: Int = MAX_ROWS,
+) : SQLiteOpenHelper(ctx.applicationContext, NAME, null, VERSION) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -119,11 +126,12 @@ class OutboxStore(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, NAME,
      */
     private fun pruneIfNeeded() {
         val total = count()
-        if (total <= MAX_ROWS) return
+        if (total <= maxRows) return
         try {
+            // Oldest first: past the cap, the newest fixes are the ones worth keeping.
             writableDatabase.execSQL(
                 "DELETE FROM $TABLE WHERE id IN " +
-                    "(SELECT id FROM $TABLE ORDER BY captured_at ASC LIMIT ${total - MAX_ROWS})"
+                    "(SELECT id FROM $TABLE ORDER BY captured_at ASC LIMIT ${total - maxRows})"
             )
         } catch (e: Exception) {
             Log.w(TAG, "prune failed: ${e.message}")

@@ -98,14 +98,19 @@ model Device {
 // ── Pairing ─────────────────────────────────────────────────────────────────
 
 model PairingCode {
-  code                String    @id // 8 chars, Crockford base32, shown as "XXXX-XXXX"
-  accountId           Int
-  createdByDeviceId   String?
-  labelHint           String?
-  expiresAt           DateTime
-  redeemedAt          DateTime?
-  redeemedByDeviceId  String?
-  failedAttempts      Int       @default(0)
+  code               String    @id // 8 chars, Crockford base32, shown as "XXXX-XXXX"
+  accountId          Int
+  createdByDeviceId  String?
+  labelHint          String?
+  expiresAt          DateTime
+  redeemedAt         DateTime?
+  redeemedByDeviceId String?
+
+  // There is deliberately no attempt counter here. A wrong guess names a code that does
+  // not exist, so there would be no row to charge the attempt to — an attempt counter
+  // on this table cannot work, and one that silently never increments is worse than
+  // none because it looks like protection. Throttling lives in the rate limiter on the
+  // redeem route instead.
 
   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
   @@index([accountId, expiresAt])
