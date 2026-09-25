@@ -3,13 +3,14 @@ package com.warden.api
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
 import com.warden.BuildConfig
 import com.warden.Prefs
 import com.warden.models.DeviceDto
 import com.warden.models.LocationPointDto
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,8 +33,6 @@ import okhttp3.WebSocketListener
 import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import kotlin.math.min
-import kotlin.random.Random
 
 /** Connection state, surfaced to the UI so a parent can tell "offline" from "broken". */
 sealed interface LinkState {
@@ -42,8 +41,12 @@ sealed interface LinkState {
     data class Connected(val rttMs: Long? = null) : LinkState
     data class Backoff(val attempt: Int, val retryInMs: Long) : LinkState
 
-    /** Terminal — the token is bad or the device was revoked. Reconnecting won't help. */
-    data class Fatal(val reason: String) : LinkState
+    /**
+     * Terminal until someone acts. [needsSignIn] distinguishes "your session ended"
+     * from "this device was removed", because they need different responses from the
+     * person holding the phone.
+     */
+    data class Fatal(val reason: String, val needsSignIn: Boolean = false) : LinkState
 }
 
 /** Everything the server can push, parsed into types the app can act on. */
@@ -97,30 +100,41 @@ data class ServerSettings(
 /**
  * The Warden WebSocket client.
  *
- * Owned by [com.warden.service.MonitorService] on the child (so the socket's lifetime is
- * exactly the monitoring lifetime) and by the application scope on the parent. It is not
- * itself a service — that would be a second lifecycle to reason about for no benefit.
+ * Owned by [com.warden.service.MonitorService] on the child — so the socket's lifetime is
+ * exactly the monitoring lifetime — and by [com.warden.ParentSession] on the parent. It
+ * is not itself a service; that would be a second lifecycle to reason about for nothing.
  *
- * Two heartbeats, and both matter:
+ * ## Credentials
  *
- *  * [OkHttpClient.pingInterval] sends RFC-6455 PING frames, which is what actually stops
- *    OkHttp, cloudflared and Cloudflare from dropping an "idle" socket. NovaLife's code
- *    records sockets dying with close code 1006 after ~15-20s of silence without it.
+ * [tokenProvider] is a suspend function rather than a Prefs read, and that is the whole
+ * point. A parent's access token lasts 30 minutes, so a socket that reconnects hours
+ * later is holding a dead credential. The original version read Prefs directly, which
+ * meant it bypassed [ApiClient]'s refresh entirely — the interceptor only covers REST —
+ * and every reconnect after the first half hour failed permanently.
+ *
+ * [onAuthRejected] is the other half: when the server refuses the credential anyway, the
+ * provider gets one more chance to obtain a fresh one before the client gives up.
+ *
+ * ## Heartbeats
+ *
+ * Two, and both matter:
+ *
+ *  * [OkHttpClient.pingInterval] sends RFC-6455 PING frames, which is what stops OkHttp,
+ *    cloudflared and Cloudflare from dropping an "idle" socket.
  *  * The app-level `ping` JSON every 25s is separate, and exists so the client can
- *    measure RTT and the server can reap dead peers without waiting for a TCP FIN that
- *    may never arrive.
+ *    measure RTT and the server can reap dead peers without waiting for a TCP FIN.
  */
 class WebSocketManager(
     private val ctx: Context,
     private val role: String,
+    /** Supplies the handshake credential. May refresh before returning. */
+    private val tokenProvider: suspend () -> String?,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val client = OkHttpClient.Builder()
-        // Must stay well under the ~15-20s idle window across OkHttp/cloudflared.
         .pingInterval(20, TimeUnit.SECONDS)
         .connectTimeout(15, TimeUnit.SECONDS)
-        // No read timeout: a long-lived socket legitimately goes quiet between pings.
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .retryOnConnectionFailure(true)
         .build()
@@ -131,7 +145,22 @@ class WebSocketManager(
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private var attempt = 0
+    private var authAttempts = 0
     private var lastPingSentAt = 0L
+
+    @Volatile
+    private var lastCloseCode: Int = 0
+
+    /**
+     * When the server last said anything at all.
+     *
+     * Needed because a socket that died while the app was backgrounded still *looks*
+     * connected until the loop notices — the OS may not have delivered the close yet.
+     * Returning to the app and finding `Connected` would otherwise mean reusing a dead
+     * socket and waiting out the backoff.
+     */
+    @Volatile
+    private var lastServerMessageAt: Long = 0
 
     private val _link = MutableStateFlow<LinkState>(LinkState.Idle)
     val link: StateFlow<LinkState> = _link.asStateFlow()
@@ -143,6 +172,15 @@ class WebSocketManager(
     )
     val events: SharedFlow<WsMessage> = _events.asSharedFlow()
 
+    /**
+     * Called on an authentication rejection, before giving up. Returning true means a
+     * fresh credential was obtained and a retry is worth attempting.
+     *
+     * Left null for child devices, whose token does not expire — a rejection there is
+     * genuine and retrying would not help.
+     */
+    var onAuthRejected: (suspend () -> Boolean)? = null
+
     /** Set by the service so it can report the child's capability set in `hello`. */
     var helloExtras: (() -> Map<String, Any?>) = { emptyMap() }
 
@@ -151,6 +189,22 @@ class WebSocketManager(
     fun start() {
         if (connectJob?.isActive == true) return
         registerNetworkCallback()
+        connectJob = scope.launch { runLoop() }
+    }
+
+    /**
+     * Restart the loop if it has stopped for a reason that might no longer apply.
+     *
+     * The parent's socket dies every time the app is backgrounded — there is no
+     * foreground service on a parent's phone, deliberately — so "is the loop still
+     * running" and "is this manager still alive" are different questions. Without this,
+     * returning to the app reuses a dead manager and never reconnects.
+     */
+    fun ensureRunning() {
+        if (connectJob?.isActive == true) return
+        if (_link.value is LinkState.Fatal) return // retrying cannot help; a person must act
+        Log.i(TAG, "restarting the connection loop")
+        attempt = 0
         connectJob = scope.launch { runLoop() }
     }
 
@@ -168,46 +222,81 @@ class WebSocketManager(
         scope.cancel()
     }
 
+    /**
+     * 4401 and 4403 are terminal for the *socket* — but only 4403 is terminal for the
+     * app, because an expired access token is recoverable and a revoked device is not.
+     */
     private suspend fun runLoop() {
         while (true) {
-            val state = _link.value
-            if (state is LinkState.Fatal) {
-                Log.w(TAG, "not reconnecting: ${state.reason}")
-                return
+            authAttempts = 0
+            val code = connectOnce()
+
+            when (code) {
+                ReconnectPolicy.CLOSE_REVOKED -> {
+                    setFatal(ReconnectPolicy.afterRevocation())
+                    return
+                }
+
+                ReconnectPolicy.CLOSE_AUTH_FAILED -> {
+                    val refreshed = runCatching { onAuthRejected?.invoke() ?: false }
+                        .getOrDefault(false)
+
+                    // Plain ifs rather than a `when` over the sealed type: the branches
+                    // need `continue` and `return` out of the enclosing loop, and
+                    // spelling that out reads better than nesting them in a subject
+                    // expression.
+                    val decision = ReconnectPolicy.afterAuthRejection(role, refreshed, authAttempts)
+                    if (decision is ReconnectPolicy.Decision.RetryNow) {
+                        authAttempts++
+                        Log.i(TAG, "credential refreshed — retrying immediately")
+                        continue
+                    }
+                    if (decision is ReconnectPolicy.Decision.GiveUp) {
+                        setFatal(decision)
+                        return
+                    }
+                }
+
+                else -> Unit // ordinary drop; fall through to backoff
             }
 
-            connectOnce()
-
-            // connectOnce returns when the socket closes. Back off before retrying,
-            // unless something (network callback, stop) already reset us.
-            val wait = backoffMillis(attempt)
+            val wait = ReconnectPolicy.backoffMillis(attempt)
             attempt++
             _link.value = LinkState.Backoff(attempt, wait)
-            Log.d(TAG, "reconnecting in ${wait}ms (attempt $attempt)")
+            Log.d(TAG, "reconnecting in ${wait}ms (attempt $attempt, close=$code)")
             delay(wait)
         }
     }
 
-    /**
-     * 1s, 2s, 4s … capped at 60s, with ±20% jitter.
-     *
-     * Jitter matters more than it looks: without it, every device that dropped during a
-     * server restart reconnects at exactly the same instant and stampedes it.
-     */
-    private fun backoffMillis(n: Int): Long {
-        val base = min(60_000L, 1_000L shl min(n, 6))
-        val jitter = (base * 0.2).toLong()
-        return base + Random.nextLong(-jitter, jitter + 1)
+    private fun setFatal(decision: ReconnectPolicy.Decision.GiveUp) {
+        Log.w(TAG, "giving up: ${decision.reason}")
+        heartbeatJob?.cancel()
+        _link.value = LinkState.Fatal(decision.reason, decision.needsSignIn)
     }
 
-    private suspend fun connectOnce() {
-        val token = runCatching {
-            if (role == Prefs.ROLE_CHILD) Prefs.getDeviceToken(ctx) else Prefs.getAccessToken(ctx)
-        }.getOrNull()
+    /**
+     * Open one socket and wait for it to finish, returning the close code (or 0 if it
+     * simply failed without one).
+     */
+    private suspend fun connectOnce(): Int {
+        val token = runCatching { tokenProvider() }.getOrNull()
 
         if (token.isNullOrBlank()) {
-            _link.value = LinkState.Fatal("not signed in")
-            return
+            // No credential at all means signed out or never paired — retrying is a busy
+            // loop, so stop and let the UI say so.
+            _link.value = LinkState.Fatal("not signed in", needsSignIn = true)
+            return 0
+        }
+
+        // A parent's device row is keyed on (accountId, installId), and login already
+        // created one under the app's real install id. The handshake has to send the
+        // same value or the server falls back to a model-derived id it invents, fails to
+        // match, and creates a SECOND device row for the same phone — which is exactly
+        // what showed up on the admin page.
+        val installId = if (role == Prefs.ROLE_PARENT) {
+            runCatching { Prefs.getInstallId(ctx) }.getOrNull()
+        } else {
+            null
         }
 
         val serverUrl = Prefs.getServerUrl(ctx)
@@ -218,13 +307,13 @@ class WebSocketManager(
         _link.value = LinkState.Connecting
         Log.d(TAG, "connecting to $wsUrl as $role")
 
-        val latch = kotlinx.coroutines.CompletableDeferred<Unit>()
+        lastCloseCode = 0
+        val latch = CompletableDeferred<Unit>()
         val request = Request.Builder().url(wsUrl).build()
 
         socket = client.newWebSocket(request, object : WebSocketListener() {
 
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                // hello must be the first frame or the server closes us with 4408.
                 val extras = runCatching { helloExtras() }.getOrDefault(emptyMap())
                 val payload = JSONObject().apply {
                     put("token", token)
@@ -232,6 +321,7 @@ class WebSocketManager(
                     put("app_version", BuildConfig.VERSION_NAME)
                     put("sdk_int", Build.VERSION.SDK_INT)
                     put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
+                    installId?.let { put("install_id", it) }
                     extras.forEach { (k, v) -> put(k, v ?: JSONObject.NULL) }
                 }
                 webSocket.send(envelope("hello", payload))
@@ -242,8 +332,6 @@ class WebSocketManager(
             }
 
             override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
-                // Audio arrives on its own socket from M4; a binary frame here is
-                // unexpected but must not kill the connection.
                 Log.w(TAG, "unexpected binary frame (${bytes.size} bytes)")
             }
 
@@ -255,38 +343,34 @@ class WebSocketManager(
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 Log.i(TAG, "socket closed $code $reason")
+                lastCloseCode = code
                 heartbeatJob?.cancel()
-                handleCloseCode(code, reason)
                 if (!latch.isCompleted) latch.complete(Unit)
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                // OkHttp reports the peer's code to onClosed as well, so recording it
+                // here is belt-and-braces rather than load-bearing.
+                lastCloseCode = code
                 webSocket.close(1000, null)
             }
         })
 
-        latch.await()
+        try {
+            latch.await()
+        } catch (e: CancellationException) {
+            socket?.cancel()
+            throw e
+        }
         socket = null
-    }
-
-    /**
-     * 4401 and 4403 are terminal. Retrying a revoked device or a bad token forever would
-     * burn the child's battery and fill the log with noise that hides a real problem.
-     */
-    private fun handleCloseCode(code: Int, reason: String) {
-        when (code) {
-            CLOSE_AUTH_FAILED -> _link.value = LinkState.Fatal("authentication failed")
-            CLOSE_REVOKED -> _link.value = LinkState.Fatal("device revoked")
-            else -> Unit // ordinary drop; the run loop will back off and retry
-        }
-        if (code == CLOSE_AUTH_FAILED || code == CLOSE_REVOKED) {
-            Log.w(TAG, "terminal close $code: $reason")
-        }
+        return lastCloseCode
     }
 
     // ── Frame handling ────────────────────────────────────────────────────────
 
     private fun handleFrame(text: String) {
+        lastServerMessageAt = System.currentTimeMillis()
+
         val msg = try {
             JSONObject(text)
         } catch (e: Exception) {
@@ -299,7 +383,9 @@ class WebSocketManager(
 
         val parsed: WsMessage? = when (type) {
             "hello_ack" -> {
-                attempt = 0 // reset only on a successful handshake, not on socket open
+                // Reset only on a complete handshake, not on socket open: a server that
+                // accepts and immediately rejects would otherwise spin at full speed.
+                attempt = 0
                 _link.value = LinkState.Connected()
                 startHeartbeat()
                 WsMessage.Ready(
@@ -514,9 +600,7 @@ class WebSocketManager(
 
     /**
      * Without this, a phone coming out of a tunnel or a dead zone waits out the full
-     * backoff — up to 60 seconds — before noticing the network is back. Cancelling the
-     * pending delay and reconnecting immediately is a visible difference to a parent
-     * who just asked for a location.
+     * backoff — up to 60 seconds — before noticing the network is back.
      */
     private fun registerNetworkCallback() {
         if (networkCallback != null) return
@@ -540,7 +624,20 @@ class WebSocketManager(
         networkCallback = null
     }
 
-    /** Restart the connect loop immediately, skipping any pending backoff delay. */
+    /**
+     * True when the connection should be assumed dead.
+     *
+     * Silence for longer than a couple of heartbeat intervals means the socket is gone
+     * whether or not the close has been reported yet — which is the normal state of
+     * affairs for a parent's phone that has been in a pocket for an hour.
+     */
+    fun isStale(now: Long = System.currentTimeMillis()): Boolean {
+        if (_link.value is LinkState.Fatal) return false
+        if (_link.value !is LinkState.Connected) return true
+        return now - lastServerMessageAt > STALE_AFTER_MS
+    }
+
+    /** Restart the loop immediately, skipping any pending backoff delay. */
     fun reconnectNow() {
         if (_link.value is LinkState.Fatal) return
         attempt = 0
@@ -553,8 +650,7 @@ class WebSocketManager(
         private const val TAG = "WebSocketManager"
         private const val HEARTBEAT_MS = 25_000L
 
-        // Must match CLOSE in the server's protocol.js.
-        const val CLOSE_AUTH_FAILED = 4401
-        const val CLOSE_REVOKED = 4403
+        /** ~3 missed heartbeats. Long enough not to trip on a slow mobile network. */
+        private const val STALE_AFTER_MS = 70_000L
     }
 }

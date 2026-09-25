@@ -43,6 +43,27 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
 
 ## Gotchas that have already bitten
 
+- **A parent's access token lasts 30 minutes, and the WebSocket does not go through
+  `ApiClient`'s 401 interceptor.** That interceptor only covers REST. A socket that
+  reconnects with a stale token is refused by the server before any interceptor sees it.
+  `WebSocketManager` therefore takes a `tokenProvider` (which may refresh) plus an
+  `onAuthRejected` hook, and both are load-bearing — without them a parent app cannot
+  reconnect after being backgrounded for more than half an hour, which is to say,
+  essentially ever. See `ReconnectPolicy`, which owns the decision and is unit tested
+  because this bug was invisible in the running app.
+- **A parent's socket is *expected* to die whenever the app is backgrounded.** There is
+  deliberately no foreground service on a parent's phone. So `ParentSession.onResume`
+  has to actively rebuild the connection; treating "already started" as "still working"
+  is how the app sat on "reconnecting" forever.
+- **The WebSocket handshake must send `install_id`.** A parent's device row is keyed on
+  `(accountId, installId)`. Login sends the app's real install id; if the handshake omits
+  it, the server invents a model-derived one, fails to match, and creates a *second*
+  device row for the same phone. This showed up on the admin page as an S23 listed twice.
+- **Pre-auth WebSocket closes bypass the hub, so they logged nothing.** A reconnecting
+  client being refused with 4401, over and over, left no trace — the only evidence was an
+  absence of log lines, which is indistinguishable from the client not trying. `safeClose`
+  logs now.
+
 - **Tests run against source; the deployment runs an image. A green suite does not mean
   the fix is live.** `docker compose up -d --build api` is required after any change under
   `server/src`. This has already bitten once: a pairing-status bug was fixed and the whole

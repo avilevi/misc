@@ -76,7 +76,14 @@ class MonitorService : LifecycleService() {
 
         ServiceState.setArmed(this, true)
 
-        ws = WebSocketManager(this, Prefs.ROLE_CHILD).apply {
+        ws = WebSocketManager(
+            this,
+            Prefs.ROLE_CHILD,
+            // A child's credential is an opaque device token that never expires, so
+            // there is nothing to refresh — a rejection here means the device was
+            // revoked or the install was wiped, and only re-pairing fixes it.
+            tokenProvider = { Prefs.getDeviceToken(this) },
+        ).apply {
             helloExtras = { capabilitySnapshot() }
         }
         observeSocket()

@@ -68,6 +68,12 @@ function createApp() {
     })
   );
 
+  // ── Admin ─────────────────────────────────────────────────────────────────
+  // Behind HTTP Basic auth over TLS, and disabled entirely unless ADMIN_USER and
+  // ADMIN_PASSWORD are set — see the note in routes/admin.js for why it fails closed.
+  // Mounted before the API so the two can't shadow each other.
+  app.use('/admin', require('./routes/admin'));
+
   // ── API ───────────────────────────────────────────────────────────────────
   app.use('/api/v1', apiRoutes);
 

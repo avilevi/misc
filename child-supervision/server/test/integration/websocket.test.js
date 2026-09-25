@@ -65,6 +65,35 @@ test('the handshake', async (t) => {
     child.close();
   });
 
+  await t.test('a parent reuses the device row its login created', async () => {
+    // Both halves send the same install_id, so the handshake must attach to the row
+    // REST registration already made.
+    //
+    // This was a real bug: the Android client sent no install_id in `hello`, so the
+    // server fell back to a model-derived id, failed to match, and minted a second
+    // device row for the same phone. It showed up on the admin page as a parent whose
+    // S23 appeared twice — and the only reason it was visible at all is that the page
+    // lists devices per family.
+    const installId = 'stable-install-abc123';
+    const parent = await api.registerParent({ email: 'dup@test.local', installId });
+
+    const socket = await TestSocket.open(server.wsUrl);
+    const ack = await socket.hello(parent.access_token, 'parent', { install_id: installId });
+
+    assert.equal(
+      ack.device_id,
+      parent.device_id,
+      'the handshake reused the login device row instead of creating a new one'
+    );
+
+    const devices = await prisma.device.findMany({
+      where: { accountId: parent.account.account_id, role: 'parent' },
+    });
+    assert.equal(devices.length, 1, `expected one parent device, found ${devices.length}`);
+
+    socket.close();
+  });
+
   await t.test('a parent gets the family snapshot', async () => {
     const family = await api.family();
     const parent = await TestSocket.open(server.wsUrl);
@@ -125,6 +154,48 @@ test('authentication failures', async (t) => {
   await t.test('a garbage parent token is rejected', async () => {
     const socket = await TestSocket.open(server.wsUrl);
     socket.send('hello', { token: 'not-a-jwt', role: 'parent' });
+
+    const closed = await socket.waitForClose();
+    assert.equal(closed.code, CLOSE.AUTH_FAILED);
+  });
+
+  await t.test('an EXPIRED parent token is rejected with 4401', async () => {
+    // The single most likely rejection in normal use. A parent's access token lasts 30
+    // minutes, so every reconnect after a night away presents an expired one.
+    //
+    // This pins the server half of a contract the Android client depends on: 4401 means
+    // "refresh and try again", and getting a different code would send the app down the
+    // wrong branch — which is exactly how it ended up retrying a dead credential
+    // forever instead of refreshing.
+    const jwt = require('jsonwebtoken');
+    const config = require('../../src/config');
+
+    const expired = jwt.sign(
+      { sub: '1', typ: 'access', email: 'parent@test.local' },
+      config.jwtSecret,
+      { expiresIn: '-1h' }
+    );
+
+    const socket = await TestSocket.open(server.wsUrl);
+    socket.send('hello', { token: expired, role: 'parent' });
+
+    const closed = await socket.waitForClose();
+    assert.equal(closed.code, CLOSE.AUTH_FAILED);
+    assert.match(closed.reason, /expired|invalid/i);
+  });
+
+  await t.test('a token signed for the wrong purpose is rejected', async () => {
+    // `typ` is checked, so a token minted for something else cannot be replayed as an
+    // access token.
+    const jwt = require('jsonwebtoken');
+    const config = require('../../src/config');
+
+    const wrongType = jwt.sign({ sub: '1', typ: 'refresh' }, config.jwtSecret, {
+      expiresIn: '1h',
+    });
+
+    const socket = await TestSocket.open(server.wsUrl);
+    socket.send('hello', { token: wrongType, role: 'parent' });
 
     const closed = await socket.waitForClose();
     assert.equal(closed.code, CLOSE.AUTH_FAILED);

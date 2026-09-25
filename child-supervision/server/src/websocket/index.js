@@ -165,6 +165,7 @@ async function onPreAuthMessage(ws, state, data, helloTimer) {
     if (claimedRole === 'child') {
       const device = await authenticateChild(payload);
       if (!device) {
+        log.warn('child handshake refused: invalid device token');
         await audit.write({
           actor: 'server',
           action: 'device.auth_failed',
@@ -175,7 +176,12 @@ async function onPreAuthMessage(ws, state, data, helloTimer) {
       await completeHandshake({ ws, state, device, role: 'child', hello: payload, helloTimer });
     } else {
       const accountId = authenticateParent(payload);
-      if (!accountId) return safeClose(ws, CLOSE.AUTH_FAILED, 'invalid or expired token');
+      if (!accountId) {
+        // The single most likely cause in normal use: the parent's access token expired
+        // after 30 minutes and the app tried to reconnect with the stale one.
+        log.warn('parent handshake refused: invalid or expired access token');
+        return safeClose(ws, CLOSE.AUTH_FAILED, 'invalid or expired token');
+      }
       const device = await devices.upsertParentDevice(accountId, payload);
       await completeHandshake({ ws, state, device, role: 'parent', hello: payload, helloTimer, accountId });
     }
@@ -436,6 +442,14 @@ function onBinaryFrame(state, data) {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function safeClose(ws, code, reason) {
+  // Logged, because these are the closes that happen BEFORE a connection is registered
+  // and therefore never reach the hub's connect/disconnect logging.
+  //
+  // That gap made a real bug invisible: a parent app reconnecting with an expired access
+  // token was being refused with 4401 on every attempt, over and over, and the server
+  // showed absolutely nothing — the only evidence was an absence of log lines, which
+  // looks identical to the client not trying at all.
+  log.info(`closing socket: ${code} ${reason}`);
   try {
     ws.close(code, reason);
   } catch {

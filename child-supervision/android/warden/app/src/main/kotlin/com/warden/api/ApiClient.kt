@@ -92,28 +92,45 @@ class ApiClient(private val ctx: Context) {
 
     suspend fun me(): AccountDto = get("/auth/me", AccountDto::class.java)
 
-    private fun refreshBlocking(): String? = runBlocking {
-        refreshMutex.withLock {
-            try {
-                val stored = Prefs.getRefreshToken(ctx) ?: return@withLock null
-                val response = post("/auth/refresh", RefreshRequest(stored), SessionResponse::class.java)
-                val access = response.accessToken ?: return@withLock null
-                val refresh = response.refreshToken ?: return@withLock null
-                Prefs.saveParentSession(
-                    ctx,
-                    accessToken = access,
-                    refreshToken = refresh,
-                    email = response.account?.email ?: Prefs.getAccountEmail(ctx).orEmpty(),
-                    displayName = response.account?.displayName,
-                    deviceId = response.deviceId,
-                )
-                access
-            } catch (e: Exception) {
-                Log.w(TAG, "token refresh failed: ${e.message}")
-                null
-            }
+    private fun refreshBlocking(): String? = runBlocking { refreshSessionOrNull() }
+
+    /**
+     * Rotate the session and persist the new tokens.
+     *
+     * Exposed because the WebSocket needs it too. The 401 interceptor below only covers
+     * REST calls; a socket that reconnects with a stale token is refused by the server
+     * before any interceptor could see it, which is exactly how a parent app ends up
+     * unable to reconnect after its 30-minute access token expires.
+     *
+     * Returns the new access token, or null if the session is genuinely over.
+     */
+    suspend fun refreshSessionOrNull(): String? = refreshMutex.withLock {
+        try {
+            val stored = Prefs.getRefreshToken(ctx) ?: return@withLock null
+            val response = post("/auth/refresh", RefreshRequest(stored), SessionResponse::class.java)
+            val access = response.accessToken ?: return@withLock null
+            val refresh = response.refreshToken ?: return@withLock null
+
+            Prefs.saveParentSession(
+                ctx,
+                accessToken = access,
+                refreshToken = refresh,
+                email = response.account?.email ?: Prefs.getAccountEmail(ctx).orEmpty(),
+                displayName = response.account?.displayName,
+                deviceId = response.deviceId,
+            )
+            Log.i(TAG, "session refreshed")
+            access
+        } catch (e: Exception) {
+            // A 401 here means the refresh token itself is dead — the only case that
+            // genuinely requires the user to sign in again.
+            Log.w(TAG, "token refresh failed: ${e.message}")
+            null
         }
     }
+
+    /** True when the session was successfully rotated. */
+    suspend fun refreshSession(): Boolean = refreshSessionOrNull() != null
 
     // ── Pairing ───────────────────────────────────────────────────────────────
 

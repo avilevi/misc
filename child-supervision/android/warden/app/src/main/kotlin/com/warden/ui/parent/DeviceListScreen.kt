@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +30,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.warden.ParentSession
 import com.warden.api.LinkState
 import com.warden.models.DeviceDto
 import com.warden.ui.components.Card
@@ -39,6 +41,7 @@ import com.warden.ui.components.VSpace
 import com.warden.ui.components.WarningBanner
 import com.warden.ui.hebrew
 import com.warden.ui.theme.Dimens
+import com.warden.ui.theme.WardenDanger
 import com.warden.ui.theme.WardenTeal
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
@@ -60,10 +63,15 @@ fun DeviceListScreen(
     val vm: DeviceListViewModel = viewModel()
     val state by vm.state.collectAsState()
 
+    val ctx = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                // A parent's socket is expected to be dead after any real absence — no
+                // foreground service on a parent's phone, deliberately — so coming back
+                // has to actively rebuild it rather than assume it survived.
+                ParentSession.onResume(ctx)
                 vm.refresh()
                 vm.watchChildren()
             }
@@ -105,6 +113,25 @@ fun DeviceListScreen(
 
         VSpace(8)
         LinkIndicator(state.link)
+
+        // A terminal failure needs to look terminal. Showing it as just another status
+        // line is how "reconnecting" ends up meaning "will never reconnect" — the app
+        // was previously retrying a dead credential forever and saying nothing useful.
+        val fatal = state.link
+        if (fatal is LinkState.Fatal) {
+            VSpace(12)
+            WarningBanner(
+                text = fatal.reason,
+                color = WardenDanger,
+            )
+            if (fatal.needsSignIn) {
+                VSpace(8)
+                PrimaryButton(
+                    text = hebrew("התחברות מחדש", "Sign in again"),
+                    onClick = onSignOut,
+                )
+            }
+        }
 
         VSpace(16)
 
@@ -162,7 +189,8 @@ private fun LinkIndicator(link: LinkState) {
         is LinkState.Connected -> hebrew("מחובר", "Connected") to true
         is LinkState.Connecting -> hebrew("מתחבר…", "Connecting…") to false
         is LinkState.Backoff -> hebrew("מתחבר מחדש…", "Reconnecting…") to false
-        is LinkState.Fatal -> hebrew("החיבור נדחה — יש להתחבר מחדש", "Connection refused — sign in again") to false
+        // The reason is shown in the banner below; this is just the status chip.
+        is LinkState.Fatal -> hebrew("החיבור נעצר", "Stopped") to false
         LinkState.Idle -> hebrew("לא מחובר", "Not connected") to false
     }
 

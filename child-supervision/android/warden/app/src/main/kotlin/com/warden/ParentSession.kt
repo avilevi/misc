@@ -2,6 +2,8 @@ package com.warden
 
 import android.content.Context
 import android.util.Log
+import com.warden.api.ApiClient
+import com.warden.api.JwtExpiry
 import com.warden.api.LinkState
 import com.warden.api.WsMessage
 import com.warden.api.WebSocketManager
@@ -50,9 +52,35 @@ object ParentSession {
         val app = ctx.applicationContext
         appContext = app
 
-        if (ws != null) return
+        ws?.let { existing ->
+            // Not just "already started". The parent's socket dies every time the app is
+            // backgrounded — there is deliberately no foreground service on a parent's
+            // phone — so returning to a dead manager and doing nothing is how the app
+            // ends up stuck on "reconnecting" forever.
+            existing.ensureRunning()
+            return
+        }
 
-        val socket = WebSocketManager(app, Prefs.ROLE_PARENT)
+        val socket = WebSocketManager(app, Prefs.ROLE_PARENT) {
+            // Called before every connect attempt, including reconnects.
+            //
+            // Access tokens last 30 minutes, so this is the difference between a socket
+            // that recovers after a night in a pocket and one that retries a dead
+            // credential until the heat death of the phone.
+            val stored = Prefs.getAccessToken(app)
+            if (stored != null && !JwtExpiry.isExpired(stored)) {
+                stored
+            } else {
+                ApiClient(app).refreshSessionOrNull() ?: stored
+            }
+        }
+
+        socket.onAuthRejected = {
+            // The server refused us, so the token is definitively bad regardless of what
+            // its expiry claim says. Force a refresh and let the policy decide.
+            ApiClient(app).refreshSession()
+        }
+
         ws = socket
 
         scope.launch {
@@ -92,6 +120,27 @@ object ParentSession {
         ws?.shutdown()
         ws = null
         _link.value = LinkState.Idle
+    }
+
+    /**
+     * Called when a parent screen comes back to the foreground.
+     *
+     * A parent's socket is expected to be dead after any real absence, so this is the
+     * normal path, not an error path: refresh the credential, then reconnect. Doing the
+     * refresh first means the reconnect succeeds on its first attempt instead of
+     * spending a round trip being refused.
+     */
+    fun onResume(ctx: Context) {
+        val socket = ws ?: return
+        if (socket.link.value is LinkState.Fatal) return
+        if (!socket.isStale()) return
+
+        Log.i(TAG, "resumed with a stale connection — refreshing and reconnecting")
+        scope.launch {
+            runCatching { ApiClient(ctx.applicationContext).refreshSession() }
+                .onFailure { Log.w(TAG, "refresh on resume failed: ${it.message}") }
+            socket.reconnectNow()
+        }
     }
 
     /** Ask the server for a device's stream. Idempotent. */

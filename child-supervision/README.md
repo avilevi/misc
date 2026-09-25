@@ -68,6 +68,16 @@ docker compose up -d --build
 curl -s http://127.0.0.1:8090/readyz
 ```
 
+## Admin page
+
+`https://child.nvlf.uk/admin` — every family, every device, who is connected, whether
+each child can actually be listened to right now, recent audio sessions and recent
+activity. Plus `/admin/api/stats` for the same thing as JSON.
+
+HTTP Basic auth, credentials in `server/.env`. **Leave `ADMIN_USER`/`ADMIN_PASSWORD`
+unset and the page is disabled entirely** — it is the most sensitive view in the system,
+so a missing password means nobody can see it rather than everybody can.
+
 ## Tests
 
 ```bash
