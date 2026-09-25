@@ -23,6 +23,7 @@ import com.warden.ui.components.Card
 import com.warden.ui.components.KeyValueRow
 import com.warden.ui.components.PrimaryButton
 import com.warden.ui.components.SectionTitle
+import com.warden.ui.components.UpdatePrompt
 import com.warden.ui.components.VSpace
 import com.warden.ui.components.WarningBanner
 import com.warden.ui.hebrew
@@ -176,6 +177,11 @@ fun ChildStatusScreen(
 
         VSpace(28)
     }
+
+    // Also on the child's phone. An out-of-date client there is one whose monitoring
+    // behaviour is not the behaviour being tested — and this is the screen a child opens
+    // when something already looks wrong, so it is a good place to catch it.
+    UpdatePrompt()
 }
 
 private fun yesNo(value: Boolean): String = if (value) "✓" else "—"

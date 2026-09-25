@@ -37,6 +37,7 @@ import com.warden.ui.components.Card
 import com.warden.ui.components.EmptyState
 import com.warden.ui.components.PrimaryButton
 import com.warden.ui.components.StatusDot
+import com.warden.ui.components.UpdatePrompt
 import com.warden.ui.components.VSpace
 import com.warden.ui.components.WarningBanner
 import com.warden.ui.hebrew
@@ -177,6 +178,9 @@ fun DeviceListScreen(
             }
         }
     }
+    // Checks on launch, silently when there is nothing new. Reached on every cold start
+    // of the parent app, which is the natural cadence for a self-hosted update.
+    UpdatePrompt()
 }
 
 /**

@@ -142,6 +142,23 @@ data class LocationUploadAck(
     val received: Int = 0,
 )
 
+// ── Updates ───────────────────────────────────────────────────────────────────
+
+/**
+ * What `<serverUrl>/downloads/version.json` contains.
+ *
+ * Served by the Warden server itself rather than GitHub Releases, so an install updates
+ * from whichever instance it is pointed at — and the private-repo token the GitHub
+ * approach would need never exists.
+ */
+data class VersionInfo(
+    val versionCode: Int = 0,
+    val versionName: String = "",
+    val buildDate: String = "",
+) {
+    val isValid: Boolean get() = versionCode > 0
+}
+
 // ── Errors ────────────────────────────────────────────────────────────────────
 
 data class ApiError(val error: String? = null, val code: String? = null)

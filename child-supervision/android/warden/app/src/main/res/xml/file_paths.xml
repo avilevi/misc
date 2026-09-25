@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- The downloaded APK is staged in the app's cache before being handed to the
+         package installer. It has to be exposed through a FileProvider because the
+         installer is a different app and cannot read our private storage.
+
+         Only this one subdirectory is shared — a broader path would let anything that
+         gets a URI from us read more of the cache than it should. -->
+    <cache-path name="apk_download" path="apk_download/" />
+</paths>

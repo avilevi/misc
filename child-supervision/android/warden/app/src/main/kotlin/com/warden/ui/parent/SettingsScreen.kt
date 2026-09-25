@@ -10,6 +10,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.warden.AppShare
 import com.warden.BuildConfig
 import com.warden.Prefs
 import com.warden.ui.components.Card
@@ -24,6 +26,7 @@ import com.warden.ui.components.KeyValueRow
 import com.warden.ui.components.PrimaryButton
 import com.warden.ui.components.SecondaryButton
 import com.warden.ui.components.SectionTitle
+import com.warden.ui.components.UpdatePrompt
 import com.warden.ui.components.VSpace
 import com.warden.ui.hebrew
 import com.warden.ui.onboarding.WardenField
@@ -45,6 +48,9 @@ fun SettingsScreen(
     var serverUrl by remember {
         mutableStateOf(runCatching { runBlocking { Prefs.getServerUrl(ctx) } }.getOrDefault(""))
     }
+
+    // Incremented by the button below; UpdatePrompt re-checks whenever it changes.
+    var manualCheck by remember { mutableIntStateOf(0) }
 
     Column(
         modifier = modifier
@@ -68,6 +74,37 @@ fun SettingsScreen(
                 KeyValueRow(hebrew("אימייל", "Email"), email ?: "—")
                 VSpace(8)
                 KeyValueRow(hebrew("גרסה", "Version"), BuildConfig.VERSION_NAME)
+                VSpace(12)
+                SecondaryButton(
+                    text = hebrew("בדיקת עדכונים", "Check for updates"),
+                    onClick = { manualCheck++ },
+                )
+            }
+        }
+
+        VSpace(20)
+        SectionTitle(hebrew("האפליקציה", "The app"))
+        VSpace(10)
+        Card {
+            Column {
+                Text(
+                    hebrew(
+                        "שליחת קישור ההורדה לטלפון נוסף — של ההורה השני, או של הילד.",
+                        "Send the download link to another phone — the other parent's, or the child's.",
+                    ),
+                    color = WardenTextSecondary,
+                    fontSize = 13.sp,
+                )
+                VSpace(12)
+                PrimaryButton(
+                    text = hebrew("שיתוף קישור ההורדה", "Share the download link"),
+                    onClick = { AppShare.share(ctx) },
+                )
+                VSpace(8)
+                SecondaryButton(
+                    text = hebrew("העתקה ללוח", "Copy to clipboard"),
+                    onClick = { AppShare.copyLink(ctx) },
+                )
             }
         }
 
@@ -132,4 +169,8 @@ fun SettingsScreen(
 
         VSpace(28)
     }
+
+    // Checking here as well as on launch, so a parent can pull an update deliberately
+    // rather than waiting to be offered one.
+    UpdatePrompt(manualCheckKey = manualCheck)
 }

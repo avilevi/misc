@@ -59,6 +59,16 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
   `(accountId, installId)`. Login sends the app's real install id; if the handshake omits
   it, the server invents a model-derived one, fails to match, and creates a *second*
   device row for the same phone. This showed up on the admin page as an S23 listed twice.
+- **Installing an update kills the process, and on a child's phone the service comes
+  back DEGRADED — no microphone.** `UpdateChecker.downloadAndInstall` therefore raises the
+  re-arm prompt *before* handing the APK to the installer, so it is already on screen
+  when the phone comes back. Without that, updating the app would silently end a parent's
+  ability to listen until the child next opened Warden by hand. This is easy to
+  "simplify" away; don't.
+- **The APK URL carries `?v=<versionCode>` and the server sends `no-store`.** Both are
+  required. Cloudflare caches by extension, so a republished `app-release.apk` stays
+  invisible at the plain URL until the cache expires — NovaLife lost a release to this for
+  hours. Verified live: `cf-cache-status: BYPASS` on the version-scoped URL.
 - **Pre-auth WebSocket closes bypass the hub, so they logged nothing.** A reconnecting
   client being refused with 4401, over and over, left no trace — the only evidence was an
   absence of log lines, which is indistinguishable from the client not trying. `safeClose`

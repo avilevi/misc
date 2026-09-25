@@ -170,6 +170,23 @@
             </intent-filter>
         </receiver>
 
+        <!-- The downloaded update APK is handed to the package installer through a
+             FileProvider: the installer is a different app and cannot read our private
+             cache. Only the one staging directory is exposed — see res/xml/file_paths.xml.
+
+             The authority uses ${applicationId} rather than a literal so the debug build
+             (which has an .debug suffix) does not collide with the release build when
+             both are installed side by side. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- "Restore listening" from the notification.
 
              This is an Activity rather than a BroadcastReceiver on purpose. The

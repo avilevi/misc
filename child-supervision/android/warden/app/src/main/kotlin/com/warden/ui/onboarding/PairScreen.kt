@@ -16,11 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.warden.AppShare
 import com.warden.ui.components.Card
 import com.warden.ui.components.ErrorText
 import com.warden.ui.components.KeyValueRow
@@ -46,6 +48,7 @@ fun ParentPairScreen(
     onPaired: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val ctx = LocalContext.current
     val vm: ParentPairViewModel = viewModel()
     val state by vm.state.collectAsState()
 
@@ -138,7 +141,19 @@ fun ParentPairScreen(
             }
         }
 
-        VSpace(24)
+        // Offered here rather than only in Settings because this is the screen where the
+        // problem actually appears: the parent is holding a code and now has to get the
+        // app onto another phone. Sending the link and the code together means the other
+        // end needs nothing else.
+        if (state.code != null) {
+            VSpace(16)
+            PrimaryButton(
+                text = hebrew("שלח קישור וקוד", "Send link and code"),
+                onClick = { AppShare.share(ctx, state.code) },
+            )
+        }
+
+        VSpace(12)
         SecondaryButton(
             text = hebrew("קוד חדש", "Generate a new code"),
             onClick = { vm.createCode() },

@@ -130,6 +130,12 @@ later runs reconnect without re-pairing.
 
 ## Status
 
+The app updates itself: it checks `<serverUrl>/downloads/version.json` against its own
+`versionCode` on launch and offers a newer build, downloading and installing it in place.
+There is no store in the loop. Settings also has a manual *Check for updates*, and a
+*Share the download link* button for getting the app onto another phone — the add-a-device
+screen sends the link and the pairing code together.
+
 | Milestone | State |
 |---|---|
 | **M1** server, Docker, auth, pairing, WebSocket hub | **done** |
