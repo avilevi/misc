@@ -32,31 +32,42 @@ start (`prisma migrate deploy`), after Postgres reports healthy.
 
 ## Cloudflared ingress
 
-The running tunnel is the **systemd** `cloudflared.service`, and it reads
-`/etc/cloudflared/config.yml` — **not** `~/.cloudflared/config.yml`. Editing the wrong
-file is the classic mistake here; the hostname will simply never resolve.
-
-Add this **above** the catch-all `http_status:404` rule:
-
-```yaml
-  - hostname: child.nvlf.uk
-    service: http://localhost:8090
+```bash
+./scripts/setup-tunnel.sh --check   # show what would change, touch nothing
+./scripts/setup-tunnel.sh           # do it
 ```
 
-Then:
+The script backs up the config, adds the hostname, validates before restarting, creates
+the DNS record, and verifies the result. It is idempotent — re-running it after a partial
+failure is safe.
+
+It needs sudo for two things: writing `/etc/cloudflared/config.yml` and restarting the
+service. Everything else runs as you.
+
+Two things it exists to get right, both of which have bitten before:
+
+- **The running tunnel reads `/etc/cloudflared/config.yml`, not `~/.cloudflared/config.yml`.**
+  Editing the wrong one is the classic mistake; the hostname simply never resolves.
+  The home-directory copy on this machine even has an extra `api2.nvlf.uk` entry that the
+  service has never seen.
+- **The new hostname must sit above the `http_status:404` catch-all.** Tunnel ingress is
+  first-match-wins, so anything below the catch-all is unreachable.
+
+Doing it by hand instead, if you ever need to:
 
 ```bash
+sudo cp /etc/cloudflared/config.yml /etc/cloudflared/config.yml.bak
+# add the hostname above the catch-all, then:
 sudo cloudflared tunnel ingress validate
-cloudflared tunnel route dns 24344751-1d6a-4c98-abec-42433528a33e child.nvlf.uk
 sudo systemctl restart cloudflared
 sudo journalctl -u cloudflared -n 50 --no-pager
 ```
 
-Verify:
+Verify once it is up:
 
 ```bash
 curl -s https://child.nvlf.uk/readyz
-# A socket with no hello should be accepted, then closed with 4408 after 5s.
+# A socket with no hello is accepted, then closed with 4408 after 5s.
 # That close is correct behaviour, not a failure.
 npx wscat -c wss://child.nvlf.uk/ws
 ```
