@@ -145,4 +145,8 @@ dependencies {
     // SQLite outbox and the Context-dependent permission checks testable at all.
     testImplementation("org.robolectric:robolectric:4.17")
     testImplementation("androidx.test:core:1.6.1")
+    // A real HTTP server in-process, so the client's actual request behaviour can be
+    // asserted — which headers it sends, and whether it retries. The bug this exists to
+    // prevent was in exactly that layer and was invisible to unit tests of the parsing.
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }

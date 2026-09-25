@@ -43,6 +43,15 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
 
 ## Gotchas that have already bitten
 
+- **`ApiClient` has exactly one OkHttp client.** An earlier version had two and picked
+  per request, branching on whether the request already carried an `Authorization`
+  header — which is the header the *interceptor* adds. Nothing ever arrived carrying it,
+  so every call took the bare client, **no request ever sent a token**, and the refresh
+  path never ran. Every authenticated endpoint returned 401.
+  Tests of parsing could not see it, and the app looked healthy because the device list
+  comes from the WebSocket handshake rather than `GET /devices`. Adding a device was the
+  first thing that exposed it. `ApiClientTest` now asserts on what actually goes over the
+  wire, using MockWebServer — keep that property if you touch the client.
 - **A parent's access token lasts 30 minutes, and the WebSocket does not go through
   `ApiClient`'s 401 interceptor.** That interceptor only covers REST. A socket that
   reconnects with a stale token is refused by the server before any interceptor sees it.

@@ -39,11 +39,35 @@ import java.util.concurrent.TimeUnit
 /**
  * REST client for the Warden server.
  *
- * Two OkHttp clients, matching NovaLife's reasoning: [authClient] carries no 401
- * interceptor, so the refresh call cannot recurse into itself when the credentials are
- * the thing that's broken.
+ * One interceptor, on one client, handling both halves of being authenticated: it adds
+ * the bearer token, and on a 401 it rotates the session once and replays.
+ *
+ * Requests that are *about* credentials rather than authorised by them — login, register,
+ * refresh itself — are tagged [CredentialEndpoint]: they carry no bearer token, and a 401
+ * from them is reported rather than retried.
+ *
+ * An earlier version tried to express that by keeping a second client with no
+ * interceptor and picking between the two per request. That silently sent **no** token
+ * on any request at all, because the header it branched on was the one the interceptor
+ * adds — so nothing ever arrived carrying it. Tagging says what is meant, instead of
+ * inferring it from state that does not exist yet.
  */
 class ApiClient(private val ctx: Context) {
+
+    /**
+     * Marks a request that is about credentials rather than authorised by them — login,
+     * register, and the refresh call itself.
+     *
+     * Two consequences, and the second is the less obvious one:
+     *
+     *  * No bearer token is attached. A login carrying the *previous* session's token is
+     *    at best meaningless and at worst misleading.
+     *  * A 401 is reported, not retried. It means the password is wrong or the refresh
+     *    token is dead, and refreshing to try again would either loop or replace a clear
+     *    error with a confusing one.
+     */
+    private object CredentialEndpoint
+
 
     private val moshi: Moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -56,7 +80,9 @@ class ApiClient(private val ctx: Context) {
     private val httpClient = authClient.newBuilder()
         .addInterceptor { chain ->
             val original = chain.request()
-            val token = Prefs.accessTokenBlocking(ctx)
+            val isCredentialCall = original.tag(CredentialEndpoint::class.java) != null
+
+            val token = if (isCredentialCall) null else Prefs.accessTokenBlocking(ctx)
             val request = if (token != null) {
                 original.newBuilder().header("Authorization", "Bearer $token").build()
             } else {
@@ -64,13 +90,17 @@ class ApiClient(private val ctx: Context) {
             }
 
             val response = chain.proceed(request)
-            if (response.code != 401) return@addInterceptor response
+            if (response.code != 401 || isCredentialCall) return@addInterceptor response
 
             // Access tokens last 30 minutes. Rather than surfacing a sign-out to the
-            // user, rotate once and replay; if that also fails, the refresh token is
-            // genuinely dead and the caller sees the 401.
+            // user, rotate once and replay.
+            //
+            // The refresh is attempted *before* the original response is closed, so that
+            // a failed refresh can simply return it. Closing first would mean a second
+            // round trip to fetch a 401 we already have in hand.
+            val refreshed = refreshBlocking() ?: return@addInterceptor response
+
             response.close()
-            val refreshed = refreshBlocking() ?: return@addInterceptor chain.proceed(request)
             chain.proceed(
                 original.newBuilder().header("Authorization", "Bearer $refreshed").build()
             )
@@ -85,10 +115,10 @@ class ApiClient(private val ctx: Context) {
     // ── Session ───────────────────────────────────────────────────────────────
 
     suspend fun register(email: String, password: String, displayName: String?): SessionResponse =
-        post("/auth/register", RegisterRequest(email, password, displayName, deviceInfo()), SessionResponse::class.java)
+        post("/auth/register", RegisterRequest(email, password, displayName, deviceInfo()), SessionResponse::class.java, credentialEndpoint = true)
 
     suspend fun login(email: String, password: String): SessionResponse =
-        post("/auth/login", LoginRequest(email, password, deviceInfo()), SessionResponse::class.java)
+        post("/auth/login", LoginRequest(email, password, deviceInfo()), SessionResponse::class.java, credentialEndpoint = true)
 
     suspend fun me(): AccountDto = get("/auth/me", AccountDto::class.java)
 
@@ -107,7 +137,7 @@ class ApiClient(private val ctx: Context) {
     suspend fun refreshSessionOrNull(): String? = refreshMutex.withLock {
         try {
             val stored = Prefs.getRefreshToken(ctx) ?: return@withLock null
-            val response = post("/auth/refresh", RefreshRequest(stored), SessionResponse::class.java)
+            val response = post("/auth/refresh", RefreshRequest(stored), SessionResponse::class.java, credentialEndpoint = true)
             val access = response.accessToken ?: return@withLock null
             val refresh = response.refreshToken ?: return@withLock null
 
@@ -207,15 +237,21 @@ class ApiClient(private val ctx: Context) {
     private suspend fun <T> get(path: String, type: Class<T>): T =
         execute(Request.Builder().url("${baseUrl()}$path").get().build(), type)
 
-    private suspend fun <T> post(path: String, body: Any, type: Class<T>): T {
+    private suspend fun <T> post(
+        path: String,
+        body: Any,
+        type: Class<T>,
+        /** True for the credential endpoints, where a 401 must be reported, not retried. */
+        credentialEndpoint: Boolean = false,
+    ): T {
         val json = moshi.adapter(body.javaClass).toJson(body)
-        return execute(
-            Request.Builder()
-                .url("${baseUrl()}$path")
-                .post(json.toRequestBody(jsonMediaType))
-                .build(),
-            type,
-        )
+        val builder = Request.Builder()
+            .url("${baseUrl()}$path")
+            .post(json.toRequestBody(jsonMediaType))
+
+        if (credentialEndpoint) builder.tag(CredentialEndpoint::class.java, CredentialEndpoint)
+
+        return execute(builder.build(), type)
     }
 
     private suspend fun <T> patch(path: String, body: Any, type: Class<T>): T {
@@ -237,8 +273,19 @@ class ApiClient(private val ctx: Context) {
     }
 
     private suspend fun <T> execute(request: Request, type: Class<T>): T = withContext(Dispatchers.IO) {
-        val client = if (request.header("Authorization") != null) httpClient else authClient
-        client.newCall(request).execute().use { response ->
+        // ALWAYS httpClient — the one carrying the auth interceptor.
+        //
+        // This used to branch on `request.header("Authorization") != null`, which was
+        // wrong in a way that stayed invisible: the header is added *inside* that
+        // interceptor, so no request ever arrived carrying it, every call took the
+        // bare-client branch, and no request ever sent a token at all. The refresh path
+        // never ran either.
+        //
+        // It went unnoticed because the parent's device list is populated from the
+        // WebSocket handshake rather than from GET /devices, so the app looked healthy
+        // while every authenticated REST call was returning 401 — adding a device was
+        // simply the first thing that made it visible.
+        httpClient.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
 
             if (!response.isSuccessful) {
