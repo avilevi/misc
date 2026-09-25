@@ -41,6 +41,18 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
 - The server is **single-process by design** — the connection hub is in-memory. Running
   more than one worker silently breaks routing.
 
+## Milestone state, so the UI isn't mistaken for working software
+
+M1 (server) and M2 (location) are done. **M3 ringer/volume, M4 listen-in, M5 hardening and
+M6 web dashboard are not built.**
+
+The UI talks about listening: the parent screen warns that listening is unavailable, and
+the child's notification offers to restore it. That is M2 truthfully reporting whether the
+*microphone foreground-service type* is held — it is not evidence that audio capture
+exists. Tapping that notification will not produce sound, because the capture and
+streaming code is M4. Worth stating plainly to anyone testing, because the message reads
+as "one tap and it will work".
+
 ## Gotchas that have already bitten
 
 - **`ApiClient` has exactly one OkHttp client.** An earlier version had two and picked
