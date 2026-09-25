@@ -159,11 +159,33 @@ fi
 # ── Verify ───────────────────────────────────────────────────────────────────
 step "Verifying end to end"
 
+# Resolve through a public resolver and pin it with --resolve, rather than letting curl
+# use this machine's resolver.
+#
+# The local resolver — and the LAN router behind it — will still hold the NXDOMAIN they
+# cached before the record existed, for as long as their negative TTL. That says nothing
+# about whether the deployment works, and a check that fails while the thing it verifies
+# is healthy is worse than no check: it teaches you to ignore it. This already happened
+# once on this machine.
+PUBLIC_IP="$(dig @1.1.1.1 +short "$HOSTNAME_TO_ROUTE" 2>/dev/null | grep -E '^[0-9.]+$' | head -1)"
+
+if [ -z "$PUBLIC_IP" ]; then
+  warn "no public DNS record for $HOSTNAME_TO_ROUTE yet"
+  cat <<EOF
+
+    Either the CNAME was not created, or it has not propagated. Check:
+      dig @1.1.1.1 +short $HOSTNAME_TO_ROUTE
+EOF
+  if $_WARDEN_SOURCED; then return 1; else exit 1; fi
+fi
+
 VERIFIED=false
 for attempt in $(seq 1 10); do
-  response="$(curl -fsS --max-time 10 "https://${HOSTNAME_TO_ROUTE}/readyz" 2>/dev/null || true)"
+  response="$(curl -fsS --max-time 10 \
+    --resolve "${HOSTNAME_TO_ROUTE}:443:${PUBLIC_IP}" \
+    "https://${HOSTNAME_TO_ROUTE}/readyz" 2>/dev/null || true)"
   if printf '%s' "$response" | grep -q '"ok":true'; then
-    ok "https://${HOSTNAME_TO_ROUTE}/readyz -> $response"
+    ok "https://${HOSTNAME_TO_ROUTE}/readyz -> $response  (via $PUBLIC_IP)"
     VERIFIED=true
     break
   fi
@@ -171,22 +193,36 @@ for attempt in $(seq 1 10); do
 done
 
 if ! $VERIFIED; then
-  warn "no healthy response yet"
+  warn "no healthy response"
   cat <<EOF
 
-    Common causes, cheapest first:
-      1. DNS has not propagated. Check: dig @1.1.1.1 +short $HOSTNAME_TO_ROUTE
-      2. The API is not running.  Check: curl -s http://127.0.0.1:${API_PORT}/readyz
-      3. The tunnel did not pick up the config.
-         Check: sudo journalctl -u cloudflared -n 40 --no-pager
-      4. This machine's resolver is caching an old NXDOMAIN. Harmless — the phone
-         will be fine, use dig @1.1.1.1 to confirm.
+    The record resolves publicly, so the problem is behind it. Cheapest first:
+      1. The API is not running.  Check: curl -s http://127.0.0.1:${API_PORT}/readyz
+      2. The tunnel did not pick up the config, or the hostname sits below the
+         http_status:404 catch-all.  Check: sudo journalctl -u cloudflared -n 40 --no-pager
+      3. Cloudflare's edge is still serving a cached error. Usually clears in a minute.
 EOF
   if $_WARDEN_SOURCED; then return 1; else exit 1; fi
 fi
 
+# Separately: can THIS machine resolve it? Worth reporting, because a stale negative
+# cache on the router also affects phones on the same wifi — but it is a cache problem
+# with a wait-shaped fix, not a deployment failure.
+if dig +short "$HOSTNAME_TO_ROUTE" 2>/dev/null | grep -q .; then
+  ok "this machine resolves it normally too"
+else
+  warn "this machine still cannot resolve it — the local resolver is holding the old"
+  warn "NXDOMAIN. The deployment is fine; the cache will expire on its own."
+  cat <<EOF
+
+    Note: phones on the same wifi use the same route and will hit the same cache.
+    To test immediately, either use mobile data, or set Android's
+    Settings -> Network -> Private DNS to  1.1.1.1
+EOF
+fi
+
 printf '\n'
-green "Done. The app can now reach https://${HOSTNAME_TO_ROUTE}"
+green "Done. The app can reach https://${HOSTNAME_TO_ROUTE}"
 printf '\n'
 cat <<EOF
    Install on a phone:
