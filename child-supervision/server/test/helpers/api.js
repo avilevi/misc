@@ -97,13 +97,23 @@ class Api {
     return { deviceId: body.device_id, deviceToken: body.device_token };
   }
 
-  /** Full setup: a family with one parent and one paired child. */
+  /**
+   * Full setup: a family with one parent and one paired child.
+   *
+   * Returns `installId` too, so a test can open a WebSocket as the same parent *phone*
+   * rather than an invented second one. The app sends the same install id on login and
+   * on the handshake, and the device row is keyed on it — a fixture that omits it
+   * silently creates a second parent device, which then shows up in assertions about
+   * "the device that did this".
+   */
   async family({ email = `parent-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.local` } = {}) {
-    const parent = await this.registerParent({ email });
+    const installId = `install-${Math.random().toString(36).slice(2, 12)}`;
+    const parent = await this.registerParent({ email, installId });
     const code = await this.createCode(parent.access_token, 'Test child');
     const child = await this.pairChild(code.code);
     return {
       email,
+      installId,
       token: parent.access_token,
       refreshToken: parent.refresh_token,
       accountId: parent.account.account_id,

@@ -316,6 +316,9 @@ const out = {
   command: (data) => make(S2C.COMMAND, data),
   commandCancel: (data) => make(S2C.COMMAND_CANCEL, data),
   audioRequest: (data) => make(S2C.AUDIO_REQUEST, data),
+  // Sent to a parent both when a session starts (with the codec still `pending`) and
+  // again once the child reports the encoder it settled on.
+  audioReady: (data, replyTo = null) => make(S2C.AUDIO_READY, data, replyTo),
   audioStop: (data) => make(S2C.AUDIO_STOP, data),
   config: (data) => make(S2C.CONFIG, data),
   rearmRequest: (data) => make(S2C.REARM_REQUEST, data),

@@ -21,8 +21,14 @@ class TestSocket {
     this.waiters = [];
     this.closeInfo = null;
     this.closeWaiters = [];
+    /** Binary frames are audio, and are kept apart from the JSON control stream. */
+    this.binary = [];
+    this.binaryWaiters = [];
 
-    ws.on('message', (data) => this.#onMessage(JSON.parse(data.toString())));
+    ws.on('message', (data, isBinary) => {
+      if (isBinary) return this.#onBinary(Buffer.from(data));
+      this.#onMessage(JSON.parse(data.toString()));
+    });
     ws.on('close', (code, reason) => {
       this.closeInfo = { code, reason: reason?.toString() ?? '' };
       for (const w of this.waiters.splice(0)) {
@@ -61,6 +67,40 @@ class TestSocket {
       return;
     }
     this.buffer.push(message);
+  }
+
+  #onBinary(buf) {
+    const [waiter] = this.binaryWaiters.splice(0, 1);
+    if (waiter) {
+      clearTimeout(waiter.timer);
+      waiter.resolve(buf);
+      return;
+    }
+    this.binary.push(buf);
+  }
+
+  /** Send a raw binary frame — this is how a child device produces audio. */
+  sendBinary(buf) {
+    this.ws.send(buf, { binary: true });
+  }
+
+  /** Await the next binary frame, or reject with what is buffered. */
+  nextBinary(timeoutMs = 3000) {
+    if (this.binary.length) return Promise.resolve(this.binary.shift());
+
+    return new Promise((resolve, reject) => {
+      const waiter = { resolve, reject, timer: null };
+      waiter.timer = setTimeout(() => {
+        this.binaryWaiters = this.binaryWaiters.filter((w) => w !== waiter);
+        reject(new Error('timed out waiting for a binary frame'));
+      }, timeoutMs);
+      this.binaryWaiters.push(waiter);
+    });
+  }
+
+  /** How many binary frames have arrived and not been consumed. */
+  bufferedBinaryCount() {
+    return this.binary.length;
   }
 
   /** Send a raw frame. Payload is wrapped in the standard envelope. */

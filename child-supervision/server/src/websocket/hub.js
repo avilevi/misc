@@ -4,6 +4,7 @@ const WebSocket = require('ws');
 const config = require('../config');
 const { logger } = require('../lib/log');
 const { CLOSE, out, deviceView } = require('./protocol');
+const audioFrame = require('../lib/audioFrame');
 
 const log = logger('hub');
 
@@ -245,11 +246,22 @@ class Hub {
       log.warn(`audio frame for session ${shortId} from wrong device ${fromDeviceId}`);
       return 0;
     }
+
     session.frames++;
-    session.bytes += buf.length;
+    // Audio bytes, not wire bytes: the 20-byte header is fixed per-frame overhead and
+    // counting it would make "how much was listened to" wrong by 20 bytes a frame — a
+    // 60% error at these frame sizes.
+    session.bytes += Math.max(0, buf.length - audioFrame.HEADER_BYTES);
+
+    // Flip the direction byte on the way out. The payload is untouched — the server has
+    // no codec and must never need one — but the header should describe the frame from
+    // the receiver's point of view, so a listener can tell audio apart from its own
+    // echo if a routing bug ever sends one back.
+    const outbound = audioFrame.withDirection(buf, audioFrame.DIRECTION_DOWNLINK);
+
     let relayed = 0;
     for (const parent of session.subscribers) {
-      if (parent.sendBinary(buf)) relayed++;
+      if (parent.sendBinary(outbound)) relayed++;
     }
     return relayed;
   }
@@ -258,9 +270,16 @@ class Hub {
     const session = this.audioSessions.get(shortId);
     if (!session) return null;
     this.audioSessions.delete(shortId);
+
     const payload = out.audioStop({ session_id: shortId, reason });
     this.sendToDevice(session.childDeviceId, payload);
     for (const parent of session.subscribers) parent.send(payload);
+
+    // Everything that ends a session goes through here — an explicit stop, a timeout,
+    // the child disconnecting, the parent disconnecting — so this is the one place the
+    // database can be told. The service registers it at startup.
+    this.onAudioSessionClosed?.(session, reason);
+
     return session;
   }
 

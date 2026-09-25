@@ -6,9 +6,11 @@ const prisma = require('../lib/prisma');
 const { logger } = require('../lib/log');
 const { sha256 } = require('../lib/tokens');
 const { verifyAccessToken } = require('../lib/jwt');
-const { CLOSE, C2S, S2C, parseInbound, out } = require('./protocol');
+const { CLOSE, C2S, S2C, COMMANDS, parseInbound, out } = require('./protocol');
 const { hub, Connection } = require('./hub');
+const audioFrame = require('../lib/audioFrame');
 const locations = require('../services/locations');
+const audio = require('../services/audio');
 const commands = require('../services/commands');
 const presence = require('../services/presence');
 const devices = require('../services/devices');
@@ -30,6 +32,12 @@ const MAX_PAYLOAD = 256 * 1024;
  * is remote control of a child's phone.
  */
 function setupWebSocket(server) {
+  // Wired here rather than in server.js so that every path which sets up the socket
+  // layer gets it — including the test harness, which builds the app directly. Left in
+  // server.js, sessions ended by a disconnect would silently never be recorded, and the
+  // only symptom would be missing rows in a table nobody reads until they need it.
+  audio.register();
+
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_PAYLOAD });
 
   wss.on('connection', (ws, req) => {
@@ -346,13 +354,33 @@ const childHandlers = {
   },
 
   [C2S.AUDIO_STOP]: async (state, payload) => {
-    hub.closeAudioSession(payload.session_id, payload.reason);
+    // The child saying it stopped (or that it could not start). Ends the session and
+    // tells everyone listening, through the same path a parent's stop takes.
+    audio.endSession(payload.session_id, payload.reason);
   },
 
   [C2S.AUDIO_READY]: async (state, payload) => {
-    const session = hub.audioSessions.get(payload.session_id);
-    if (session) session.codec = payload.codec;
-    hub.broadcastToAccount(state.conn.accountId, out.audioReady({ ...payload }));
+    // The encoder is configured. Record what it settled on and tell the listeners —
+    // only the listeners, not the whole family: a parent who did not ask to listen
+    // should not receive audio events.
+    const session = await audio.markReady(payload.session_id, {
+      codec: payload.codec,
+      sampleRate: payload.sample_rate,
+      channels: payload.channels,
+    });
+
+    if (!session) {
+      log.warn(`audio_ready for unknown session ${payload.session_id}`);
+      return;
+    }
+
+    const ready = out.audioReady({
+      session_id: payload.session_id,
+      codec: payload.codec,
+      sample_rate: payload.sample_rate,
+      channels: payload.channels,
+    });
+    for (const parent of session.subscribers) parent.send(ready);
   },
 
   [C2S.EVENT]: async (state, payload) => {
@@ -403,6 +431,55 @@ const parentHandlers = {
       return;
     }
 
+    // Audio is orchestrated here rather than forwarded as a generic command.
+    //
+    // A listen session is a server-side object with a lifetime, subscribers and a cap —
+    // not something the child can start on its own authority. The child is told to
+    // produce frames only after the server has decided a session exists.
+    if (payload.type === COMMANDS.AUDIO_START) {
+      try {
+        const started = await audio.startSession({
+          childDevice: target,
+          startedByDeviceId: state.device.id,
+          accountId: state.conn.accountId,
+        });
+        audio.subscribe(started.shortId, state.conn);
+
+        state.conn.send(
+          out.audioReady({
+            session_id: started.shortId,
+            codec: started.codec,
+            joining: started.joined,
+          }, env.id ?? null)
+        );
+      } catch (e) {
+        // The service writes these messages for a person — "that phone is not connected
+        // right now", "it needs one tap on the notification there" — so they are passed
+        // through rather than replaced with something generic.
+        state.conn.send(
+          out.error(e.code ?? 'audio_failed', e.message, env.id ?? null, false)
+        );
+      }
+      return;
+    }
+
+    if (payload.type === COMMANDS.AUDIO_STOP) {
+      const stopped = audio.endSession(
+        Number(payload.args?.session_id ?? 0),
+        'parent_stop'
+      );
+      state.conn.send(
+        out.commandResult({
+          command_id: null,
+          device_id: target.id,
+          type: payload.type,
+          status: stopped ? 'acked' : 'failed',
+          error: stopped ? null : 'no such session',
+        }, env.id ?? null)
+      );
+      return;
+    }
+
     const result = await commands.createAndDispatch({
       childDeviceId: payload.device_id,
       issuedByDeviceId: state.device.id,
@@ -430,13 +507,29 @@ const parentHandlers = {
 
 // ── Binary frames (audio) ─────────────────────────────────────────────────────
 
+/**
+ * Binary frames are audio, and only ever uplink from a child.
+ *
+ * A parent sending binary is either confused or probing, and neither is worth a reply.
+ */
 function onBinaryFrame(state, data) {
   if (!state.authed || state.role !== 'child') return;
-  if (data.length < 20) return;
 
-  const shortId = data.readUInt32BE(4);
+  const frame = audioFrame.parse(data);
+  if (!frame.ok) {
+    // Logged but not fatal: a phone on a bad connection can produce a torn frame, and
+    // dropping one frame is better than dropping the session.
+    log.warn(`dropping a bad audio frame from ${state.device.id}: ${frame.reason}`);
+    return;
+  }
+
+  if (frame.header.direction !== audioFrame.DIRECTION_UPLINK) {
+    log.warn(`child ${state.device.id} sent a non-uplink audio frame`);
+    return;
+  }
+
   state.conn.lastPongAt = Date.now();
-  hub.relayAudio(shortId, state.device.id, data);
+  audio.relayFrame(frame.header.sessionId, state.device.id, data);
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
