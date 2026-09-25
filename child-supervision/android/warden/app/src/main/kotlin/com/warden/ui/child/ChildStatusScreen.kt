@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.warden.api.LinkState
 import com.warden.ui.components.Card
 import com.warden.ui.components.KeyValueRow
 import com.warden.ui.components.PrimaryButton
@@ -53,6 +54,7 @@ fun ChildStatusScreen(
 ) {
     val vm: ChildStatusViewModel = viewModel()
     val state by vm.state.collectAsState()
+    val link by vm.link.collectAsState()
     val scope = rememberCoroutineScope()
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -90,17 +92,40 @@ fun ChildStatusScreen(
 
         Card {
             Column {
+                // Both facts, because either alone is misleading: the service can be
+                // running perfectly while nothing reaches the server, and that is
+                // exactly the combination that looked healthy from this screen.
                 Text(
                     when {
-                        state.armed && state.running -> hebrew("הניטור פעיל", "Monitoring is on")
-                        state.armed -> hebrew("הניטור אמור לפעול אך אינו רץ", "Monitoring should be on but is not running")
+                        state.armed && state.running && link is LinkState.Connected ->
+                            hebrew("הניטור פעיל ומחובר", "Monitoring is on and connected")
+                        state.armed && state.running ->
+                            hebrew("הניטור פעיל אך אינו מחובר", "Monitoring is on but not connected")
+                        state.armed ->
+                            hebrew("הניטור אמור לפעול אך אינו רץ", "Monitoring should be on but is not running")
                         else -> hebrew("הניטור כבוי", "Monitoring is off")
                     },
-                    color = if (state.armed && state.running) WardenOnline else WardenTextPrimary,
+                    color = if (state.armed && state.running && link is LinkState.Connected) {
+                        WardenOnline
+                    } else {
+                        WardenTextPrimary
+                    },
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
+
+                if (!state.armed || !state.running || link !is LinkState.Connected) {
+                    VSpace(8)
+                    WarningBanner(
+                        hebrew(
+                            "הטלפון לא מצליח לתקשר עם השרת. מיקום לא יישלח עד שהחיבור יחזור.",
+                            "The phone cannot reach the server. Location will not be sent until the connection returns.",
+                        )
+                    )
+                }
+
                 VSpace(10)
+                KeyValueRow(hebrew("חיבור", "Connection"), describeLink(link))
                 KeyValueRow(
                     hebrew("הרצות פעילות", "Active types"),
                     vm.describeTypes(state.fgsTypes),
@@ -185,3 +210,11 @@ fun ChildStatusScreen(
 }
 
 private fun yesNo(value: Boolean): String = if (value) "✓" else "—"
+
+private fun describeLink(link: LinkState): String = when (link) {
+    is LinkState.Connected -> "✓"
+    LinkState.Connecting -> "מתחבר…"
+    is LinkState.Backoff -> "מנסה שוב…"
+    is LinkState.Fatal -> "נעצר"
+    LinkState.Idle -> "—"
+}

@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -42,20 +43,48 @@ class LocationPipeline(
     private var source: LocationSource? = null
     private var flushJob: Job? = null
     private var eventsJob: Job? = null
+    private var drainJob: Job? = null
 
     /** Newest point handed to the outbox, for the minimum-distance filter. */
     private var lastAccepted: Location? = null
 
     fun start() {
-        if (source?.isRunning() == true) return
-
-        val src = source ?: LocationSource(ctx) { onFix(it) }.also { source = it }
-        src.start(
-            intervalMs = settings.locationIntervalSec * 1000L,
-            minDistanceM = settings.locationMinDistanceM.toFloat(),
-        )
-
+        // Listen for reconnects BEFORE anything else. `ws.events` is a SharedFlow with no
+        // replay, so a collector started after the handshake has already been announced
+        // simply never hears about it — which is how the first flush after a reconnect
+        // was being missed entirely.
         observeReconnects()
+
+        if (source?.isRunning() != true) {
+            val src = source ?: LocationSource(ctx) { onFix(it) }.also { source = it }
+            src.start(
+                intervalMs = settings.locationIntervalSec * 1000L,
+                minDistanceM = settings.locationMinDistanceM.toFloat(),
+            )
+        }
+
+        startDrain()
+    }
+
+    /**
+     * Periodically push whatever is queued.
+     *
+     * The durable half of the design, and the reason a fix can't get stranded: a point
+     * written while the socket was down is retried until it lands, rather than waiting
+     * for a new fix that may never come — which is exactly what happened on the child's
+     * phone, where a single queued fix sat there indefinitely while the screen said
+     * monitoring was fine.
+     *
+     * Cheap when there is nothing to do: one count on a table that is normally empty.
+     */
+    private fun startDrain() {
+        if (drainJob?.isActive == true) return
+        drainJob = scope.launch {
+            while (true) {
+                delay(DRAIN_INTERVAL_MS)
+                if (outbox.count() > 0) flush()
+            }
+        }
     }
 
     fun stop() {
@@ -64,6 +93,8 @@ class LocationPipeline(
         eventsJob = null
         flushJob?.cancel()
         flushJob = null
+        drainJob?.cancel()
+        drainJob = null
     }
 
     fun shutdown() {
@@ -168,5 +199,13 @@ class LocationPipeline(
 
         /** Well under the server's 500-per-frame cap, to keep frames small on mobile data. */
         private const val FLUSH_BATCH = 200
+
+        /**
+         * How often to retry a non-empty outbox.
+         *
+         * Short enough that a fix lands promptly once the socket recovers, long enough
+         * that a phone offline for a day is not doing work for nothing.
+         */
+        private const val DRAIN_INTERVAL_MS = 30_000L
     }
 }

@@ -3,11 +3,13 @@ package com.warden.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.warden.Prefs
+import com.warden.api.LinkState
 import com.warden.child.LocationSource
 import com.warden.child.OutboxStore
 import com.warden.child.PermissionLadder
 import com.warden.service.FgsTypes
 import com.warden.service.MonitorController
+import com.warden.service.MonitorService
 import com.warden.service.ServiceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +34,16 @@ class ChildStatusViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(ChildStatusState())
     val state: StateFlow<ChildStatusState> = _state.asStateFlow()
+
+    /**
+     * Whether the phone can actually reach the server.
+     *
+     * Shown on the status screen because "monitoring is on" is a statement about local
+     * state, and local state being healthy says nothing about whether anything is
+     * arriving. A child's phone spent an afternoon reporting that all was well while
+     * unable to connect and holding a queued location fix.
+     */
+    val link: StateFlow<LinkState> = MonitorService.linkState
 
     suspend fun refresh() = withContext(Dispatchers.IO) {
         val ctx = getApplication<Application>()

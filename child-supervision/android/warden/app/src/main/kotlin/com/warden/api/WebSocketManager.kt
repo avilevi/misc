@@ -152,6 +152,25 @@ class WebSocketManager(
     private var lastCloseCode: Int = 0
 
     /**
+     * The socket that has completed its handshake.
+     *
+     * Data frames are only ever sent on this one. Before it is set, the only thing that
+     * may go out is `hello` itself.
+     *
+     * This exists because of a race that was visible on the wire but nowhere else: the
+     * heartbeat job from a *previous* connection would fire in the window between a new
+     * socket being created and its `hello` being sent, landing a `ping` as the first
+     * frame. The server refuses that (correctly — a client must identify itself first),
+     * closes with 4401, and the connection churns. The observed signature was two
+     * rejected sockets immediately followed by a successful connection, repeating.
+     *
+     * Guarding on "is this socket ready" fixes the whole class, rather than trying to
+     * make the cancellation timing airtight.
+     */
+    @Volatile
+    private var readySocket: WebSocket? = null
+
+    /**
      * When the server last said anything at all.
      *
      * Needed because a socket that died while the app was backgrounded still *looks*
@@ -212,6 +231,7 @@ class WebSocketManager(
         unregisterNetworkCallback()
         heartbeatJob?.cancel()
         connectJob?.cancel()
+        readySocket = null
         socket?.close(1001, "client closing")
         socket = null
         _link.value = LinkState.Idle
@@ -230,6 +250,13 @@ class WebSocketManager(
         while (true) {
             authAttempts = 0
             val code = connectOnce()
+
+            // connectOnce can conclude the situation is terminal on its own — an unpaired
+            // device, most obviously. Without this check the loop would overwrite that
+            // verdict with a Backoff on the very next line and retry a connection that
+            // can never succeed, showing "reconnecting" forever instead of asking to be
+            // paired. Same failure shape as the expired-token loop, one layer down.
+            if (_link.value is LinkState.Fatal) return
 
             when (code) {
                 ReconnectPolicy.CLOSE_REVOKED -> {
@@ -307,6 +334,8 @@ class WebSocketManager(
         _link.value = LinkState.Connecting
         Log.d(TAG, "connecting to $wsUrl as $role")
 
+        // Nothing may be sent on the new socket until it says hello_ack.
+        readySocket = null
         lastCloseCode = 0
         val latch = CompletableDeferred<Unit>()
         val request = Request.Builder().url(wsUrl).build()
@@ -328,7 +357,7 @@ class WebSocketManager(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                handleFrame(text)
+                handleFrame(text, webSocket)
             }
 
             override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
@@ -337,6 +366,7 @@ class WebSocketManager(
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 Log.w(TAG, "socket failure: ${t.message} (http=${response?.code})")
+                if (readySocket === webSocket) readySocket = null
                 heartbeatJob?.cancel()
                 if (!latch.isCompleted) latch.complete(Unit)
             }
@@ -344,6 +374,7 @@ class WebSocketManager(
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 Log.i(TAG, "socket closed $code $reason")
                 lastCloseCode = code
+                if (readySocket === webSocket) readySocket = null
                 heartbeatJob?.cancel()
                 if (!latch.isCompleted) latch.complete(Unit)
             }
@@ -368,7 +399,7 @@ class WebSocketManager(
 
     // ── Frame handling ────────────────────────────────────────────────────────
 
-    private fun handleFrame(text: String) {
+    private fun handleFrame(text: String, from: WebSocket) {
         lastServerMessageAt = System.currentTimeMillis()
 
         val msg = try {
@@ -386,8 +417,11 @@ class WebSocketManager(
                 // Reset only on a complete handshake, not on socket open: a server that
                 // accepts and immediately rejects would otherwise spin at full speed.
                 attempt = 0
+                // Everything else may now be sent on this socket, and nothing may be sent
+                // on any other.
+                readySocket = from
                 _link.value = LinkState.Connected()
-                startHeartbeat()
+                startHeartbeat(from)
                 WsMessage.Ready(
                     deviceId = d.optString("device_id"),
                     accountId = d.optLong("account_id"),
@@ -517,8 +551,21 @@ class WebSocketManager(
         put("d", payload)
     }.toString()
 
+    /**
+     * Send a data frame — but only on a socket that has finished its handshake.
+     *
+     * Anything sent earlier is refused by the server and takes the connection down with
+     * it, so a failed send here is the correct outcome rather than a loss.
+     *
+     * The queueing that matters is the location outbox, which is durable and reflushes;
+     * a dropped status ping is simply information the next one supersedes.
+     */
     private fun send(type: String, payload: JSONObject): Boolean {
         val ws = socket ?: return false
+        if (readySocket !== ws) {
+            Log.d(TAG, "not sending $type — this socket has not completed its handshake")
+            return false
+        }
         return try {
             ws.send(envelope(type, payload))
         } catch (e: Exception) {
@@ -585,11 +632,24 @@ class WebSocketManager(
 
     // ── Heartbeat ─────────────────────────────────────────────────────────────
 
-    private fun startHeartbeat() {
+    /**
+     * Heartbeat for one specific socket.
+     *
+     * Bound to [bound] rather than to the mutable `socket` field, and it stops the moment
+     * that socket is no longer the current one. Without the binding, a heartbeat left
+     * over from a previous connection can fire between a new socket being created and
+     * its hello being sent — which the server rightly refuses, taking the new connection
+     * down with it.
+     */
+    private fun startHeartbeat(bound: WebSocket) {
         heartbeatJob?.cancel()
         heartbeatJob = scope.launch {
             while (true) {
                 delay(HEARTBEAT_MS)
+                if (socket !== bound || readySocket !== bound) {
+                    Log.d(TAG, "heartbeat for a superseded socket — stopping")
+                    return@launch
+                }
                 lastPingSentAt = System.currentTimeMillis()
                 send("ping", JSONObject().put("ts", lastPingSentAt))
             }
@@ -641,6 +701,10 @@ class WebSocketManager(
     fun reconnectNow() {
         if (_link.value is LinkState.Fatal) return
         attempt = 0
+        // The heartbeat goes first. It belongs to the socket being discarded, and
+        // leaving it running is how a stray frame lands on the next one.
+        heartbeatJob?.cancel()
+        readySocket = null
         socket?.cancel()
         connectJob?.cancel()
         connectJob = scope.launch { runLoop() }

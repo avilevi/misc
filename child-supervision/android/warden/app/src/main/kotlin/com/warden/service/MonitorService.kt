@@ -15,9 +15,13 @@ import androidx.core.app.ServiceCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.warden.Prefs
+import com.warden.api.LinkState
 import com.warden.api.WsMessage
 import com.warden.api.WebSocketManager
 import com.warden.child.LocationPipeline
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -87,6 +91,15 @@ class MonitorService : LifecycleService() {
             helloExtras = { capabilitySnapshot() }
         }
         observeSocket()
+
+        // Publish the link state so the status screen can show it. Without this the
+        // screen reports "monitoring is on" from purely local state, which is true and
+        // useless: the phone looked perfectly healthy while it could not reach the
+        // server at all and had a location fix stuck in its outbox.
+        lifecycleScope.launch {
+            ws.link.collect { publishLinkState(it) }
+        }
+
         ws.start()
 
         registerBatteryReceiver()
@@ -225,6 +238,15 @@ class MonitorService : LifecycleService() {
             "connected — interval=${settings.locationIntervalSec}s " +
                 "minDistance=${settings.locationMinDistanceM}m"
         )
+
+        // Re-announce the capability set on every connect.
+        //
+        // `hello` already carries it, but it can go stale in a way that matters: the
+        // service may have been re-armed to FULL *after* connecting, and the state
+        // update that would have said so is dropped if the socket happens to be down at
+        // that moment. The server then believes listening is unavailable while the phone
+        // holds the microphone type — which is exactly what a parent saw.
+        ws.sendState(capabilitySnapshot())
 
         // Commands queued while this device was offline arrive here. The pipeline acks
         // them through the same path a live command would take, so the device never
@@ -386,6 +408,19 @@ class MonitorService : LifecycleService() {
             private set(value) {
                 field = value
             }
+
+        /**
+         * The socket's state, mirrored here so the child's status screen can read it.
+         *
+         * A companion rather than something reachable through the ViewModel, because the
+         * service owns the connection and there is exactly one of it per process.
+         */
+        private val _linkState = MutableStateFlow<LinkState>(LinkState.Idle)
+        val linkState: StateFlow<LinkState> = _linkState.asStateFlow()
+
+        internal fun publishLinkState(state: LinkState) {
+            _linkState.value = state
+        }
 
         /** Used until the server sends its own settings in `hello_ack`. */
         private val ServerIntervalDefaults = com.warden.api.ServerSettings()
