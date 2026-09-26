@@ -129,6 +129,52 @@ test('direction flipping', async (t) => {
   });
 });
 
+test('the shared format with the Android client', async (t) => {
+  // Nothing type-checks this boundary — the phone writes bytes and this server reads
+  // them, and a disagreement produces silence rather than an error anywhere. So the
+  // exact vector the Kotlin `AudioFrameTest` asserts is checked here too.
+  //
+  // Produced by:
+  //   AudioFrame.pack(codec = AAC_ADTS, sessionId = 0x01020304, seq = 5,
+  //                   captureMs = 1_700_000_000_123, payload = [1, 2, 3, 4])
+  // If either side's layout drifts, one of the two tests stops matching.
+  const fromKotlin = Buffer.from([
+    0x01, 0x01, 0x02, 0x00, // kind, direction(uplink), codec(aac_adts), flags
+    0x01, 0x02, 0x03, 0x04, // session_id 0x01020304
+    0x00, 0x00, 0x00, 0x05, // seq 5
+    0x00, 0x00, 0x01, 0x8b, 0xcf, 0xe5, 0x68, 0x7b, // capture_ms
+    0x01, 0x02, 0x03, 0x04, // payload
+  ]);
+
+  await t.test('the server reads exactly what the phone wrote', () => {
+    const result = frame.parse(fromKotlin);
+
+    assert.equal(result.ok, true, result.reason);
+    assert.equal(result.header.direction, frame.DIRECTION_UPLINK);
+    assert.equal(result.header.codecName, 'aac_adts');
+    assert.equal(result.header.sessionId, 0x01020304);
+    assert.equal(result.header.seq, 5);
+    assert.equal(result.header.captureMs, 1_700_000_000_123);
+    assert.deepEqual(result.payload, Buffer.from([1, 2, 3, 4]));
+  });
+
+  await t.test('and the vector is the full frame, header included', () => {
+    // Guards against the vector being quietly shortened to just the payload, which
+    // would make the assertions above pass for the wrong reason.
+    assert.equal(fromKotlin.length, frame.HEADER_BYTES + 4);
+  });
+
+  await t.test('a session id above the signed 16-bit range survives', () => {
+    // The Android side allocates across the whole positive int32 range. A sign slip
+    // anywhere would file frames under a session that does not exist.
+    for (const id of [1, 255, 256, 65535, 65536, 1_073_741_823]) {
+      const buf = Buffer.from(fromKotlin);
+      buf.writeUInt32BE(id, 4);
+      assert.equal(frame.parse(buf).header.sessionId, id);
+    }
+  });
+});
+
 test('sequence continuity', async (t) => {
   await t.test('the first frame is always a continuation', () => {
     assert.equal(frame.continuesFrom(null, 5), true);
