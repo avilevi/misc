@@ -38,8 +38,30 @@ data class ListenState(
     val capSeconds: Int = 300,
     val gaps: Long = 0L,
     val dropped: Long = 0L,
+    /** Frames that arrived, and how many of them produced audio. */
+    val received: Long = 0L,
+    val decoded: Long = 0L,
 ) {
+    /**
+     * Arriving but not producing sound.
+     *
+     * The failure that is hardest to see and the one that happened: frames flowing
+     * perfectly, the screen cheerfully saying it is listening, and the decoder producing
+     * nothing because the stream was framed for a decoder that never saw it that way.
+     */
+    val decodingProblem: Boolean
+        get() = received > MIN_FRAMES_BEFORE_JUDGING && decoded == 0L
     enum class Phase { Idle, Connecting, Listening, Failed }
+
+    companion object {
+        /**
+         * How many frames before "decoded none" means something.
+         *
+         * A couple of frames produce nothing while a decoder primes, so judging on the
+         * first one would cry wolf every session.
+         */
+        const val MIN_FRAMES_BEFORE_JUDGING = 8L
+    }
 
     val isActive: Boolean
         get() = phase == Phase.Connecting || phase == Phase.Listening
@@ -248,6 +270,8 @@ object ParentSession {
                 _listen.value = _listen.value.copy(
                     gaps = built.gaps.get(),
                     dropped = built.droppedFrames.get() + built.decodeFailures.get(),
+                    received = built.receivedFrames.get(),
+                    decoded = built.decodedFrames.get(),
                 )
             }
         }

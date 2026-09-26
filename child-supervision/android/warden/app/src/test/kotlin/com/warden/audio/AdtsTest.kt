@@ -241,6 +241,46 @@ class AdtsTest {
     }
 
     @Test
+    fun `both ways of building the config agree`() {
+        // The parent builds it from the rate and channel count the child reported; the
+        // frame-derived path is what the tests can check against a known vector. If these
+        // ever diverged, the decoder would be configured for something other than the
+        // stream arriving — which decodes to noise, not to an error.
+        for (rate in listOf(8000, 16000, 22050, 32000, 44100, 48000)) {
+            for (channels in 1..2) {
+                val fromParams = Adts.audioSpecificConfig(rate, channels)
+                val fromFrame = Adts.audioSpecificConfig(Adts.frame(ByteArray(4), rate, channels)!!)
+
+                assertArrayEquals(
+                    "config mismatch at $rate Hz / $channels ch",
+                    fromFrame,
+                    fromParams,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `building the config from impossible parameters is refused`() {
+        // A rate AAC cannot express, or a channel layout it cannot describe inline. Better
+        // to refuse than to configure a decoder that plays noise.
+        assertNull(Adts.audioSpecificConfig(12345, 1))
+        assertNull(Adts.audioSpecificConfig(16000, 0))
+        assertNull(Adts.audioSpecificConfig(16000, 9))
+    }
+
+    @Test
+    fun `the config a decoder is given describes the frames it will receive`() {
+        // The property that matters end to end: whatever the child encodes at, the header
+        // on its frames and the config the parent derives agree on rate and channels.
+        val config = Adts.audioSpecificConfig(16000, 1)!!
+        val index = ((config[0].toInt() and 0x07) shl 1) or ((config[1].toInt() and 0x80) shr 7)
+
+        assertEquals(16000, Adts.sampleRateFor(index))
+        assertEquals(8, index)
+    }
+
+    @Test
     fun `packing then stripping is a round trip`() {
         // The two halves of the format have to agree, and they are used on different
         // phones by different code paths.

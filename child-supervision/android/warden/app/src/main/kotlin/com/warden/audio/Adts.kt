@@ -177,4 +177,25 @@ object Adts {
     /** The sampling rate a config's index refers to, for configuring the output track. */
     fun sampleRateFor(index: Int): Int? =
         SAMPLING_INDEX.entries.firstOrNull { it.value == index }?.key
+
+    /**
+     * Build the AudioSpecificConfig from the parameters directly.
+     *
+     * The same bytes [audioSpecificConfig] derives from a frame, for when the parameters
+     * are already known — which they are on the receiving side, where the child reports
+     * its rate and channel count before the first frame arrives. Deriving it from a
+     * synthetic frame would work and would be a strange thing to read.
+     */
+    fun audioSpecificConfig(sampleRate: Int, channels: Int): ByteArray? {
+        val samplingIndex = SAMPLING_INDEX[sampleRate] ?: return null
+        if (channels < 1 || channels > MAX_INLINE_CHANNELS) return null
+
+        // objectType for AAC-LC is 2, and the five-bit field carries it directly.
+        val audioObjectType = 2
+
+        return byteArrayOf(
+            ((audioObjectType shl 3) or (samplingIndex shr 1)).toByte(),
+            (((samplingIndex and 0x01) shl 7) or (channels shl 3)).toByte(),
+        )
+    }
 }

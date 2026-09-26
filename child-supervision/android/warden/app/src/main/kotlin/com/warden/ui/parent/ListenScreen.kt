@@ -293,6 +293,22 @@ private fun ListeningDetails(state: ListenState, nowSeconds: Int) {
                     fontSize = 12.sp,
                 )
             }
+
+            if (state.decodingProblem) {
+                VSpace(12)
+                // The failure that hid for a whole session: frames arriving perfectly, the
+                // screen saying it was listening, and nothing coming out. Saying so turns a
+                // silent mystery into a diagnosis.
+                WarningBanner(
+                    hebrew(
+                        "מתקבלים קטעי שמע אבל אף אחד מהם אינו מפוענח — לא יישמע קול. " +
+                            "זו תקלה בהקודק של המכשיר הזה.",
+                        "Audio is arriving but none of it is decoding, so nothing will be heard. " +
+                            "This is a problem with this phone's decoder.",
+                    ),
+                    color = WardenDanger,
+                )
+            }
         }
     }
 

@@ -54,6 +54,18 @@ class AudioPlayer(
     val decodeFailures = AtomicLong(0)
 
     /**
+     * Frames that produced audio.
+     *
+     * The counter that tells "nothing is arriving" apart from "everything is arriving and
+     * decoding to nothing" — which is what a mis-framed stream looks like, and it looks
+     * exactly like a room with nobody in it.
+     */
+    val decodedFrames = AtomicLong(0)
+
+    /** Frames handed to the player at all. Compared against [decodedFrames]. */
+    val receivedFrames = AtomicLong(0)
+
+    /**
      * Breaks in the sender's sequence.
      *
      * Counted here rather than at the socket because this is where the two causes meet: a
@@ -134,6 +146,7 @@ class AudioPlayer(
      */
     fun offer(frame: AudioFrame.Parsed) {
         if (!running) return
+        receivedFrames.incrementAndGet()
 
         if (!AudioFrame.continuesFrom(lastSeq, frame.seq)) {
             gaps.incrementAndGet()
@@ -195,9 +208,24 @@ class AudioPlayer(
         }
     }
 
-    /** Returns the PCM for a frame, or null if the decoder produced nothing yet. */
+    /**
+     * Decode one received frame into PCM.
+     *
+     * **The ADTS header comes off first.** The child wraps each access unit in ADTS so
+     * the stream is self-describing on the wire, but the decoder wants bare access units:
+     * ADTS is a transmission container and is not part of the codec's input. Feeding it
+     * framed bytes decodes to nothing at all — not an error, just silence, which is the
+     * worst way for it to fail.
+     */
     private fun decode(encoded: ByteArray): ByteArray? {
         val codec = decoder ?: return null
+
+        val accessUnit = Adts.payloadOf(encoded)
+        if (accessUnit == null) {
+            // The frame does not describe itself consistently — the stream has lost sync.
+            decodeFailures.incrementAndGet()
+            return null
+        }
 
         val inputIndex = codec.dequeueInputBuffer(INPUT_TIMEOUT_US)
         if (inputIndex < 0) {
@@ -209,33 +237,45 @@ class AudioPlayer(
 
         codec.getInputBuffer(inputIndex)?.let { buffer ->
             buffer.clear()
-            buffer.put(encoded)
+            buffer.put(accessUnit)
         }
-        codec.queueInputBuffer(inputIndex, 0, encoded.size, 0, 0)
+        codec.queueInputBuffer(inputIndex, 0, accessUnit.size, 0, 0)
 
+        // Drain everything the decoder will give us. An input released does not mean an
+        // output is ready — the codec buffers internally — so this collects whatever has
+        // appeared since the last call rather than assuming one in, one out.
         val info = MediaCodec.BufferInfo()
-        val outputIndex = codec.dequeueOutputBuffer(info, OUTPUT_TIMEOUT_US)
+        var collected: ByteArray? = null
 
-        if (outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER ||
-            outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED ||
-            outputIndex < 0
-        ) {
-            // The decoder buffers internally, so an input released does not always mean
-            // output is ready. The next frame's call will collect it.
-            return null
+        while (true) {
+            val outputIndex = codec.dequeueOutputBuffer(info, 0)
+
+            when {
+                outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER -> break
+                outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> continue
+                outputIndex < 0 -> continue
+            }
+
+            try {
+                if (info.size > 0) {
+                    val buffer = codec.getOutputBuffer(outputIndex)
+                    if (buffer != null) {
+                        val pcm = ByteArray(info.size)
+                        buffer.position(info.offset)
+                        buffer.limit(info.offset + info.size)
+                        buffer.get(pcm)
+
+                        // Concatenate, so several frames' worth in one pass is not lost.
+                        collected = collected?.let { it + pcm } ?: pcm
+                    }
+                }
+            } finally {
+                codec.releaseOutputBuffer(outputIndex, false)
+            }
         }
 
-        return try {
-            if (info.size <= 0) return null
-            val buffer = codec.getOutputBuffer(outputIndex) ?: return null
-            val pcm = ByteArray(info.size)
-            buffer.position(info.offset)
-            buffer.limit(info.offset + info.size)
-            buffer.get(pcm)
-            pcm
-        } finally {
-            codec.releaseOutputBuffer(outputIndex, false)
-        }
+        if (collected != null) decodedFrames.incrementAndGet()
+        return collected
     }
 
     private fun write(pcm: ByteArray) {
@@ -255,16 +295,18 @@ class AudioPlayer(
             MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channels
         )
 
-        // The decoder needs the AudioSpecificConfig up front. It is not sent on the wire —
-        // ADTS carries the same information in every frame, and rebuilding it from the
-        // stream means the decoder is configured from the audio that is actually arriving
-        // rather than from a value passed alongside it that could disagree.
-        val csd = Adts.audioSpecificConfig(
-            Adts.frame(ByteArray(0), sampleRate, channels) ?: ByteArray(0)
-        )
-        if (csd != null) {
-            format.setByteBuffer("csd-0", ByteBuffer.wrap(csd))
+        // The decoder needs an AudioSpecificConfig up front. It is not sent on the wire —
+        // ADTS carries the same information in every frame — so it is built from the rate
+        // and channel count the child reported. A config that disagrees with the stream
+        // decodes to noise rather than failing, which is why it is derived from the same
+        // values the frames are checked against.
+        val csd = Adts.audioSpecificConfig(sampleRate, channels)
+        if (csd == null) {
+            // The child reported a rate AAC cannot express. Failing here is better than
+            // configuring a decoder that will produce noise.
+            throw IllegalArgumentException("cannot configure an AAC decoder for ${sampleRate}Hz")
         }
+        format.setByteBuffer("csd-0", ByteBuffer.wrap(csd))
 
         codec.configure(format, null, null, 0)
         codec.start()
@@ -286,9 +328,17 @@ class AudioPlayer(
         return AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    // Speech, not media: this should route like a voice call rather than
-                    // like music, and duck politely if something else wants the output.
-                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    // MEDIA, not VOICE_COMMUNICATION.
+                    //
+                    // Voice-communication usage routes to the earpiece, because that is
+                    // where a phone call belongs. This is not a phone call: the parent is
+                    // listening to a room, at arm's length, and wants it to come out of
+                    // the speaker at media volume. Routing it to the earpiece is
+                    // indistinguishable from silence unless the phone is held to your ear.
+                    //
+                    // The speech content type is kept — it tells the platform what the
+                    // audio is, which affects tuning but not routing.
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
