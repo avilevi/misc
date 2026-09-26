@@ -43,15 +43,15 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
 
 ## Milestone state, so the UI isn't mistaken for working software
 
-M1 (server) and M2 (location) are done. **M3 ringer/volume, M4 listen-in, M5 hardening and
-M6 web dashboard are not built.**
+M1 (server), M2 (location) and **M4 (listen-in) are done**. **M3 ringer/volume** was
+skipped and is next, then M5 hardening and M6 web dashboard.
 
-The UI talks about listening: the parent screen warns that listening is unavailable, and
-the child's notification offers to restore it. That is M2 truthfully reporting whether the
-*microphone foreground-service type* is held — it is not evidence that audio capture
-exists. Tapping that notification will not produce sound, because the capture and
-streaming code is M4. Worth stating plainly to anyone testing, because the message reads
-as "one tap and it will work".
+Listening has a constraint worth restating to anyone testing it: **the child's phone must
+have been opened since its last reboot.** Android allows a microphone foreground service
+to be started only from a visible Activity, so after a restart the phone holds the
+location service but not the microphone type until someone taps the notification or opens
+the app. The parent's Listen button is hidden while that is the case, and the server
+refuses with the reason rather than starting a session that would never produce audio.
 
 ## Gotchas that have already bitten
 
@@ -96,10 +96,12 @@ as "one tap and it will work".
   logs now.
 
 - **Tests run against source; the deployment runs an image. A green suite does not mean
-  the fix is live.** `docker compose up -d --build api` is required after any change under
-  `server/src`. This has already bitten once: a pairing-status bug was fixed and the whole
-  suite went green while the running container still returned 500 from the old image.
-  When a fix matters, rebuild and re-check the real endpoint, not just the tests.
+  the fix is live.** Run `./scripts/deploy.sh` after any change under `server/src`.
+  **This has now bitten twice** — once serving a 500 from an old image, once serving a
+  server with no audio code at all, which made listening silently do nothing with no error
+  anywhere. Because documenting it was evidently not enough, `./test.sh` now ends by
+  checking whether the running container predates the source and saying so loudly. If it
+  reports STALE, run `./scripts/deploy.sh` before believing anything you tested.
 - **`docker compose up` without the dev override drops the test database port.** Always
   go through `./test.sh`, which passes both compose files. Symptom: "Can't reach database
   server at 127.0.0.1:5433".
@@ -149,6 +151,9 @@ as "one tap and it will work".
 ./test.sh server         # server only
 ./test.sh server:unit    # fast, no database
 ./test.sh android        # Android JVM unit tests
+
+./scripts/deploy.sh        # rebuild + restart the API, and verify it took
+./scripts/deploy.sh --check # is the running server older than the source?
 ```
 
 `test.sh` owns the database lifecycle on purpose. Postgres needs the dev compose override

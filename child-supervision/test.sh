@@ -105,3 +105,17 @@ esac
 
 echo
 green "✓ $WHAT passed"
+
+# ── Is what you just tested what is actually running? ────────────────────────
+#
+# Tests run against source; the deployment runs an image. A green suite says nothing
+# about what is serving requests, and this has twice produced a feature that simply did
+# not happen with no error anywhere. Said loudly at the end of every run, because the
+# moment after the tests pass is exactly when it is worth knowing.
+if [ -x "$ROOT/scripts/deploy.sh" ]; then
+  echo
+  if ! "$ROOT/scripts/deploy.sh" --check; then
+    echo
+    red "The suite passed, but the running server is older than the code you tested."
+  fi
+fi
