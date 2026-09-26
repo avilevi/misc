@@ -20,6 +20,7 @@ import com.warden.ui.onboarding.ParentPairScreen
 import com.warden.ui.onboarding.RolePickScreen
 import com.warden.ui.parent.DeviceDetailScreen
 import com.warden.ui.parent.DeviceListScreen
+import com.warden.ui.parent.ListenScreen
 import com.warden.ui.parent.MapScreen
 import com.warden.ui.parent.SettingsScreen
 import kotlinx.coroutines.runBlocking
@@ -35,9 +36,11 @@ object Routes {
     const val PARENT_MAP = "parentMap"
     const val PARENT_DEVICE = "parentDevice"
     const val PARENT_SETTINGS = "parentSettings"
+    const val PARENT_LISTEN = "parentListen"
 
     fun map(deviceId: String) = "$PARENT_MAP/$deviceId"
     fun device(deviceId: String) = "$PARENT_DEVICE/$deviceId"
+    fun listen(deviceId: String) = "$PARENT_LISTEN/$deviceId"
 }
 
 /**
@@ -176,6 +179,17 @@ fun NavGraph(
                 deviceId = id,
                 onBack = { navController.popBackStack() },
                 onOpenMap = { navController.navigate(Routes.map(id)) },
+                onOpenListen = { navController.navigate(Routes.listen(id)) },
+            )
+        }
+
+        composable(
+            route = "${Routes.PARENT_LISTEN}/{deviceId}",
+            arguments = listOf(navArgument("deviceId") { type = NavType.StringType }),
+        ) { entry ->
+            ListenScreen(
+                deviceId = entry.arguments?.getString("deviceId").orEmpty(),
+                onBack = { navController.popBackStack() },
             )
         }
 

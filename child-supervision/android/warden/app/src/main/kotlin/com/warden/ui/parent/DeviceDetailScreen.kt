@@ -42,6 +42,7 @@ fun DeviceDetailScreen(
     deviceId: String,
     onBack: () -> Unit,
     onOpenMap: () -> Unit,
+    onOpenListen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val vm: DeviceListViewModel = viewModel()
@@ -121,6 +122,17 @@ fun DeviceDetailScreen(
         }
 
         VSpace(24)
+        // Only offered when it would actually work. The server refuses when the phone
+        // cannot hold the microphone, and a button that leads to a refusal is worse than
+        // one that explains itself.
+        if (device.role == "child" && device.micReady) {
+            PrimaryButton(
+                text = hebrew("האזן עכשיו", "Listen now"),
+                onClick = onOpenListen,
+            )
+            VSpace(10)
+        }
+
         PrimaryButton(text = hebrew("הצג במפה", "Show on map"), onClick = onOpenMap)
 
         VSpace(10)

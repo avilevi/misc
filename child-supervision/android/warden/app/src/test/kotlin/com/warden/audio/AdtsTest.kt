@@ -150,4 +150,105 @@ class AdtsTest {
         assertNull(Adts.frameLengthOf(ByteArray(7)))               // zero syncword
         assertNull(Adts.frameLengthOf(byteArrayOf(0xFF.toByte(), 0x00, 0, 0, 0, 0, 0)))
     }
+
+    // ── The decode side ───────────────────────────────────────────────────────
+
+    @Test
+    fun `stripping the header returns exactly the payload`() {
+        // The decoder wants bare access units. Handing it the framed bytes produces an
+        // error at best and noise at worst, depending on how forgiving it is.
+        val payload = ByteArray(48) { (it * 3).toByte() }
+        val framed = Adts.frame(payload, 16000, 1)!!
+
+        assertArrayEquals(payload, Adts.payloadOf(framed))
+    }
+
+    @Test
+    fun `a frame whose declared length disagrees with the buffer is refused`() {
+        // The stream has lost sync. Decoding the wrong bytes is worse than dropping one
+        // frame, so this returns null rather than guessing.
+        val framed = Adts.frame(ByteArray(20), 16000, 1)!!
+
+        assertNull(Adts.payloadOf(framed.copyOf(framed.size - 1)))       // truncated
+        assertNull(Adts.payloadOf(framed + ByteArray(5)))                // trailing junk
+        assertNull(Adts.payloadOf(ByteArray(Adts.HEADER_BYTES)))         // header only
+    }
+
+    @Test
+    fun `the audio specific config matches the well-known values`() {
+        // 0x1210 is the published AudioSpecificConfig for AAC-LC, 44.1 kHz, stereo —
+        // worth checking against because it is the vector every reference uses, and a
+        // wrong config makes a decoder produce noise rather than an error.
+        val stereo = Adts.frame(
+            ByteArray(4), sampleRate = 44100, channels = 2,
+        )!!
+        assertArrayEquals(byteArrayOf(0x12, 0x10), Adts.audioSpecificConfig(stereo))
+
+        // And this project's own case: AAC-LC, 16 kHz, mono.
+        //   objectType 2 -> 5 bits 00010
+        //   index      8 -> 4 bits 1000
+        //   channels   1 -> 4 bits 0001
+        //   GA config  3 bits 000
+        val mono = Adts.frame(ByteArray(4), sampleRate = 16000, channels = 1)!!
+        assertArrayEquals(byteArrayOf(0x14, 0x08), Adts.audioSpecificConfig(mono))
+    }
+
+    @Test
+    fun `the config names the object type, not the profile field`() {
+        // The inverse of the packing mistake: profile 1 means objectType 2, so the top
+        // five bits are 00010. Using 1 directly there names a different profile.
+        val framed = Adts.frame(ByteArray(4), 16000, 1)!!
+        val config = Adts.audioSpecificConfig(framed)!!
+
+        val objectType = (config[0].toInt() and 0xF8) shr 3
+        assertEquals(2, objectType)
+    }
+
+    @Test
+    fun `the config and the header agree on rate and channels`() {
+        // The decoder is configured from the frame, so if these ever disagreed the audio
+        // would be decoded at the wrong speed.
+        for (rate in listOf(8000, 16000, 22050, 44100, 48000)) {
+            for (channels in listOf(1, 2)) {
+                val framed = Adts.frame(ByteArray(4), rate, channels)!!
+                val config = Adts.audioSpecificConfig(framed)!!
+
+                val index = ((config[0].toInt() and 0x07) shl 1) or ((config[1].toInt() and 0x80) shr 7)
+                val chan = (config[1].toInt() and 0x78) shr 3
+
+                assertEquals("rate index for $rate", Adts.samplingIndexFor(rate), index)
+                assertEquals("channels for $channels", channels, chan)
+                assertEquals("rate round-trip", rate, Adts.sampleRateFor(index))
+            }
+        }
+    }
+
+    @Test
+    fun `a header with no channel configuration yields no config`() {
+        // Channel configuration 0 means the layout is described by a program config
+        // element, which this does not parse. Better to refuse than to claim a layout.
+        val header = Adts.frame(ByteArray(4), 16000, 1)!!
+        header[2] = (header[2].toInt() and 0xFE).toByte()   // clear the high channel bit
+        header[3] = (header[3].toInt() and 0x3F).toByte()   // clear the low two
+
+        assertNull(Adts.audioSpecificConfig(header))
+    }
+
+    @Test
+    fun `a config too short to read yields nothing`() {
+        assertNull(Adts.audioSpecificConfig(ByteArray(3)))
+        assertNull(Adts.payloadOf(ByteArray(3)))
+    }
+
+    @Test
+    fun `packing then stripping is a round trip`() {
+        // The two halves of the format have to agree, and they are used on different
+        // phones by different code paths.
+        for (size in listOf(1, 2, 7, 64, 255, 1024)) {
+            val payload = ByteArray(size) { (it % 127).toByte() }
+            val framed = Adts.frame(payload, 16000, 1)!!
+
+            assertArrayEquals("size $size", payload, Adts.payloadOf(framed))
+        }
+    }
 }

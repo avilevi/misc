@@ -117,4 +117,64 @@ object Adts {
         if (header.size < HEADER_BYTES) return null
         return ((header[2].toInt() and 0x01) shl 2) or ((header[3].toInt() and 0xC0) shr 6)
     }
+
+    /** The profile field a header carries, which is the object type minus one. */
+    fun profileIn(header: ByteArray): Int? {
+        if (header.size < HEADER_BYTES) return null
+        return (header[2].toInt() and 0xC0) shr 6
+    }
+
+    /**
+     * Strip the header, returning the raw AAC access unit.
+     *
+     * The decoder wants bare access units; ADTS is a transmission container and is not
+     * part of the codec's input. Feeding a decoder the framed bytes produces either an
+     * error or noise, depending on how forgiving it happens to be.
+     *
+     * Returns null when the frame does not describe itself consistently — a header whose
+     * declared length disagrees with the buffer means the stream has lost sync, and
+     * decoding the wrong bytes is worse than dropping one frame.
+     */
+    fun payloadOf(frame: ByteArray): ByteArray? {
+        if (frame.size <= HEADER_BYTES) return null
+
+        val declared = frameLengthOf(frame) ?: return null
+        if (declared != frame.size) return null
+
+        return frame.copyOfRange(HEADER_BYTES, frame.size)
+    }
+
+    /**
+     * Build the AudioSpecificConfig a decoder needs as `csd-0`.
+     *
+     * Two bytes, laid out as:
+     *
+     *   audioObjectType        5 bits   (the ADTS profile + 1)
+     *   samplingFrequencyIndex 4 bits
+     *   channelConfiguration   4 bits
+     *   GASpecificConfig       3 bits   (all zero: no frame-length flag, no core coder)
+     *
+     * Derived from the frame rather than passed in, so the decoder is configured from the
+     * audio that is actually arriving. A mismatch between what the decoder was told and
+     * what it is fed is the classic route to a stream that plays as noise.
+     */
+    fun audioSpecificConfig(frame: ByteArray): ByteArray? {
+        val profile = profileIn(frame) ?: return null
+        val samplingIndex = samplingIndexIn(frame) ?: return null
+        val channels = channelsIn(frame) ?: return null
+        if (channels == 0) return null
+
+        // The object type is one more than the ADTS profile field.
+        val audioObjectType = profile + 1
+        if (audioObjectType > 31) return null
+
+        return byteArrayOf(
+            ((audioObjectType shl 3) or (samplingIndex shr 1)).toByte(),
+            (((samplingIndex and 0x01) shl 7) or (channels shl 3)).toByte(),
+        )
+    }
+
+    /** The sampling rate a config's index refers to, for configuring the output track. */
+    fun sampleRateFor(index: Int): Int? =
+        SAMPLING_INDEX.entries.firstOrNull { it.value == index }?.key
 }

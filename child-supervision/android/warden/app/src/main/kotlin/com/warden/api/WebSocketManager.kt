@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.Log
 import com.warden.BuildConfig
 import com.warden.Prefs
+import com.warden.audio.AudioFrame
 import com.warden.models.DeviceDto
 import com.warden.models.LocationPointDto
 import kotlinx.coroutines.CancellationException
@@ -72,11 +73,32 @@ sealed interface WsMessage {
     ) : WsMessage
 
     data class RearmRequested(val reason: String) : WsMessage
+
+    /** To the child: start capturing. */
     data class AudioRequested(
         val sessionId: Int,
         val codec: String?,
         val sampleRate: Int,
         val maxKbps: Int,
+    ) : WsMessage
+
+    /**
+     * To a parent, twice, and the two are different.
+     *
+     * The first arrives when the server accepts the request and carries a session id but
+     * no format — the child has not reported what it will encode with yet. The second
+     * arrives when the child does, and carries the codec, rate and channel count the
+     * player needs to configure itself.
+     *
+     * They share a message type because they are the same event from the server's point of
+     * view, so [sampleRate] being null is what tells them apart.
+     */
+    data class AudioReady(
+        val sessionId: Int,
+        val codec: String?,
+        val sampleRate: Int?,
+        val channels: Int?,
+        val joining: Boolean,
     ) : WsMessage
 
     data class AudioStopped(val sessionId: Int, val reason: String) : WsMessage
@@ -190,6 +212,21 @@ class WebSocketManager(
         onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
     )
     val events: SharedFlow<WsMessage> = _events.asSharedFlow()
+
+    /**
+     * Audio frames, kept off the control channel.
+     *
+     * Sixteen frames a second through the same flow as commands and presence would push
+     * control messages out of its buffer, and the message that gets dropped would be the
+     * one saying the session ended. Overflows here drop audio, which is the right thing to
+     * lose — and the resulting gap is visible in the sequence numbers rather than silent.
+     */
+    private val _audioFrames = MutableSharedFlow<AudioFrame.Parsed>(
+        replay = 0,
+        extraBufferCapacity = AUDIO_BUFFER,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    val audioFrames: SharedFlow<AudioFrame.Parsed> = _audioFrames.asSharedFlow()
 
     /**
      * Called on an authentication rejection, before giving up. Returning true means a
@@ -361,7 +398,7 @@ class WebSocketManager(
             }
 
             override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
-                Log.w(TAG, "unexpected binary frame (${bytes.size} bytes)")
+                handleBinaryFrame(webSocket, bytes.toByteArray())
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -398,6 +435,31 @@ class WebSocketManager(
     }
 
     // ── Frame handling ────────────────────────────────────────────────────────
+
+    /**
+     * Binary frames are audio, and only ever arrive for a parent in a session.
+     *
+     * A malformed frame is dropped rather than closing the connection: this runs on a
+     * phone that is playing sound, and one bad frame should cost one frame.
+     */
+    private fun handleBinaryFrame(from: WebSocket, bytes: ByteArray) {
+        if (from !== readySocket) return
+
+        val frame = AudioFrame.parse(bytes)
+        if (frame == null) {
+            Log.w(TAG, "dropping an unreadable binary frame (${bytes.size} bytes)")
+            return
+        }
+
+        if (frame.direction != AudioFrame.DIRECTION_DOWNLINK) {
+            // The server flips the direction on the way out, so anything else means a
+            // frame came back to its sender.
+            Log.w(TAG, "ignoring a non-downlink audio frame")
+            return
+        }
+
+        _audioFrames.tryEmit(frame)
+    }
 
     private fun handleFrame(text: String, from: WebSocket) {
         lastServerMessageAt = System.currentTimeMillis()
@@ -467,6 +529,15 @@ class WebSocketManager(
             )
 
             "rearm_request" -> WsMessage.RearmRequested(d.optString("reason"))
+
+            "audio_ready" -> WsMessage.AudioReady(
+                sessionId = d.optInt("session_id"),
+                codec = d.optString("codec").ifBlank { null },
+                // Absent on the first message, present once the child has chosen.
+                sampleRate = d.optInt("sample_rate", -1).takeIf { it > 0 },
+                channels = d.optInt("channels", -1).takeIf { it > 0 },
+                joining = d.optBoolean("joining", false),
+            )
 
             "audio_request" -> WsMessage.AudioRequested(
                 sessionId = d.optInt("session_id"),
@@ -752,5 +823,12 @@ class WebSocketManager(
 
         /** ~3 missed heartbeats. Long enough not to trip on a slow mobile network. */
         private const val STALE_AFTER_MS = 70_000L
+
+        /**
+         * ~2 seconds of audio. Small on purpose: overflowing here drops audio, which is
+         * the right thing to lose, and the gap shows up in the sequence rather than as
+         * growing delay.
+         */
+        private const val AUDIO_BUFFER = 32
     }
 }

@@ -7,14 +7,50 @@ import com.warden.api.JwtExpiry
 import com.warden.api.LinkState
 import com.warden.api.WsMessage
 import com.warden.api.WebSocketManager
+import com.warden.audio.AudioPlayer
 import com.warden.models.DeviceDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+/**
+ * What the parent's listening screen shows.
+ *
+ * [gaps] and [dropped] are surfaced rather than hidden: they are the difference between a
+ * room that went quiet and audio that was lost, and a parent should not have to guess
+ * which they are hearing.
+ */
+data class ListenState(
+    val deviceId: String? = null,
+    val sessionId: Int? = null,
+    val phase: Phase = Phase.Idle,
+    val codec: String? = null,
+    /** True when the child fell back to raw PCM, which costs several times the data. */
+    val unoptimised: Boolean = false,
+    /** Set when there is something to tell the parent — most often why it did not work. */
+    val message: String? = null,
+    val startedAt: Long = 0L,
+    val capSeconds: Int = 300,
+    val gaps: Long = 0L,
+    val dropped: Long = 0L,
+) {
+    enum class Phase { Idle, Connecting, Listening, Failed }
+
+    val isActive: Boolean
+        get() = phase == Phase.Connecting || phase == Phase.Listening
+
+    /** Seconds left before the server's cap ends it. */
+    fun secondsRemaining(now: Long = System.currentTimeMillis()): Int {
+        if (phase != Phase.Listening || startedAt == 0L) return capSeconds
+        val elapsed = ((now - startedAt) / 1000).toInt()
+        return (capSeconds - elapsed).coerceAtLeast(0)
+    }
+}
 
 /**
  * The parent's live view of the family.
@@ -44,6 +80,18 @@ object ParentSession {
 
     private val _lastError = MutableStateFlow<String?>(null)
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
+    // ── Listening ─────────────────────────────────────────────────────────────
+
+    private val _listen = MutableStateFlow(ListenState())
+    val listen: StateFlow<ListenState> = _listen.asStateFlow()
+
+    /**
+     * Owned here rather than by the screen, so rotating the phone or navigating away and
+     * back does not stop the audio. A session the parent started should end when they say
+     * so or when the cap arrives, not because a configuration change recreated an Activity.
+     */
+    private var player: AudioPlayer? = null
 
     /** Device ids we have asked the server to stream. */
     private val watching = mutableSetOf<String>()
@@ -103,9 +151,29 @@ object ParentSession {
                         Log.i(TAG, "command ${message.type} → ${message.status}")
                     }
 
+                    // Arrives twice — see the note on WsMessage.AudioReady. The first says
+                    // a session exists; the second carries the format the player needs.
+                    is WsMessage.AudioReady -> onAudioReady(message)
+
+                    is WsMessage.AudioStopped -> {
+                        Log.i(TAG, "server ended the session: ${message.reason}")
+                        endListening(reasonText(message.reason))
+                    }
+
                     is WsMessage.Failure -> {
                         _lastError.value = message.message
                         Log.w(TAG, "server error ${message.code}: ${message.message}")
+
+                        // A refusal to start listening is reported here rather than as a
+                        // session failure — the message is written for a parent to read
+                        // ("it needs one tap on the notification there") and is the whole
+                        // point of the server's refusals being specific.
+                        if (_listen.value.phase == ListenState.Phase.Connecting) {
+                            _listen.value = _listen.value.copy(
+                                phase = ListenState.Phase.Failed,
+                                message = message.message,
+                            )
+                        }
                     }
 
                     else -> Unit
@@ -113,7 +181,136 @@ object ParentSession {
             }
         }
 
+        // Frames go to the player if one is running. Collected unconditionally so the
+        // subscription exists before the first session starts — a collector begun when a
+        // session begins would miss its opening frames.
+        scope.launch {
+            socket.audioFrames.collect { frame -> player?.offer(frame) }
+        }
+
         socket.start()
+    }
+
+    private fun onAudioReady(message: WsMessage.AudioReady) {
+        val current = _listen.value
+        if (current.phase == ListenState.Phase.Idle) return
+
+        val rate = message.sampleRate
+        if (rate == null) {
+            // The server accepted the request; the child has not reported its format yet.
+            _listen.value = current.copy(
+                sessionId = message.sessionId,
+                phase = ListenState.Phase.Connecting,
+                message = null,
+            )
+            return
+        }
+
+        // The child is ready and has told us what it will send.
+        val codec = message.codec ?: return
+        val channels = message.channels ?: 1
+
+        // Stop any previous session first, so the old track is released before a second
+        // one is built. Doing it afterwards would leave two AudioTracks open for the
+        // moment in between, and on a restart they would be the same object.
+        player?.stop()
+        player = null
+
+        val built = AudioPlayer { state ->
+            if (state is AudioPlayer.State.Failed) {
+                _listen.value = _listen.value.copy(
+                    phase = ListenState.Phase.Failed,
+                    message = state.reason,
+                )
+            }
+        }
+
+        if (!built.start(codec, rate, channels)) return
+
+        player = built
+
+        _listen.value = current.copy(
+            sessionId = message.sessionId,
+            phase = ListenState.Phase.Listening,
+            codec = codec,
+            // The codec name is the same string the child reported; PCM means it fell back.
+            unoptimised = codec.equals("pcm_s16le", ignoreCase = true),
+            message = null,
+            startedAt = System.currentTimeMillis(),
+            gaps = 0,
+            dropped = 0,
+        )
+
+        // Poll the player's counters so the screen can show a live tally while listening.
+        scope.launch {
+            while (built.isPlaying) {
+                delay(1_000)
+                _listen.value = _listen.value.copy(
+                    gaps = built.gaps.get(),
+                    dropped = built.droppedFrames.get() + built.decodeFailures.get(),
+                )
+            }
+        }
+    }
+
+    private fun reasonText(reason: String): String = when (reason) {
+        "parent_stop" -> "ההאזנה הופסקה"
+        "timeout" -> "ההאזנה הסתיימה — הגיעה למגבלת הזמן"
+        "disconnect" -> "המכשיר התנתק"
+        "permission_lost" -> "המיקרופון נלקח על ידי אפליקציה אחרת"
+        else -> "ההאזנה הסתיימה"
+    }
+
+    /**
+     * End the session, optionally telling the server.
+     *
+     * [notifyServer] is false when the server is the one ending it — sending a stop back
+     * would be a round trip that achieves nothing.
+     */
+    private fun endListening(message: String?, notifyServer: Boolean = false) {
+        val state = _listen.value
+        if (state.phase == ListenState.Phase.Idle) return
+
+        player?.stop()
+        player = null
+
+        if (notifyServer) {
+            state.sessionId?.let { sessionId ->
+                ws?.sendCommand(
+                    state.deviceId.orEmpty(),
+                    "audio.stop",
+                    mapOf("session_id" to sessionId),
+                )
+            }
+        }
+
+        _listen.value = ListenState(deviceId = state.deviceId, phase = ListenState.Phase.Idle, message = message)
+    }
+
+    /** Ask to listen. The server decides whether that is possible, and says why if not. */
+    fun startListening(deviceId: String) {
+        if (_listen.value.isActive) return
+
+        _listen.value = ListenState(deviceId = deviceId, phase = ListenState.Phase.Connecting)
+
+        ws?.sendCommand(deviceId, "audio.start")?.let { sent ->
+            if (!sent) {
+                _listen.value = _listen.value.copy(
+                    phase = ListenState.Phase.Failed,
+                    message = "אין חיבור לשרת",
+                )
+            }
+        } ?: run {
+            _listen.value = _listen.value.copy(
+                phase = ListenState.Phase.Failed,
+                message = "אין חיבור לשרת",
+            )
+        }
+    }
+
+    /** Stop deliberately. */
+    fun stopListening() {
+        endListening(message = null, notifyServer = true)
     }
 
     fun stop() {
