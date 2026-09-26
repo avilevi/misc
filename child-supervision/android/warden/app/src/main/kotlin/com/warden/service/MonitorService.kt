@@ -18,6 +18,8 @@ import com.warden.Prefs
 import com.warden.api.LinkState
 import com.warden.api.WsMessage
 import com.warden.api.WebSocketManager
+import com.warden.audio.AudioSessionManager
+import com.warden.audio.AudioSink
 import com.warden.child.LocationPipeline
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +52,7 @@ class MonitorService : LifecycleService() {
 
     private lateinit var ws: WebSocketManager
     private var pipeline: LocationPipeline? = null
+    private var audio: AudioSessionManager? = null
 
     private var settings = ServerIntervalDefaults
 
@@ -100,7 +103,20 @@ class MonitorService : LifecycleService() {
             ws.link.collect { publishLinkState(it) }
         }
 
+        audio = AudioSessionManager(
+            sink = socketAudioSink(),
+            // Named rather than a trailing lambda: the factories are the last parameters,
+            // so a trailing lambda would silently become the encoder factory.
+            onStateChanged = { state ->
+                // Mirrored to the companion so the child's screen can say whether anyone
+                // is listening — which, with the indicator only lighting during capture,
+                // is the same thing the status bar is showing.
+                publishListening(state != null)
+            },
+        )
+
         ws.start()
+        publishListening(false)
 
         registerBatteryReceiver()
 
@@ -223,12 +239,41 @@ class MonitorService : LifecycleService() {
                     is WsMessage.Ready -> onReady(message)
                     is WsMessage.Command -> onCommand(message)
                     is WsMessage.RearmRequested -> Notifications.showRearmPrompt(this@MonitorService)
+
+                    // The server has decided a session exists. Everything about whether to
+                    // listen was settled on the server; this only has to produce audio.
+                    is WsMessage.AudioRequested -> {
+                        val manager = audio
+                        if (manager == null) {
+                            ws.sendAudioStop(message.sessionId, "error")
+                        } else {
+                            manager.start(message.sessionId, settings.audioMaxSessionSec)
+                        }
+                    }
+
+                    is WsMessage.AudioStopped -> audio?.stop("parent_stop")
+
                     is WsMessage.Failure ->
                         Log.w(TAG, "server reported ${message.code}: ${message.message}")
                     else -> Unit
                 }
             }
         }
+    }
+
+    /** Where the capture loop puts its frames: straight onto the socket. */
+    private fun socketAudioSink() = object : AudioSink {
+        override fun sendAudioFrame(frame: ByteArray): Boolean = ws.sendAudioFrame(frame)
+
+        override fun sendAudioReady(
+            sessionId: Int,
+            codec: String,
+            sampleRate: Int,
+            channels: Int,
+        ): Boolean = ws.sendAudioReady(sessionId, codec, sampleRate, channels)
+
+        override fun sendAudioStop(sessionId: Int, reason: String): Boolean =
+            ws.sendAudioStop(sessionId, reason)
     }
 
     private suspend fun onReady(ready: WsMessage.Ready) {
@@ -377,6 +422,12 @@ class MonitorService : LifecycleService() {
         batteryReceiver?.let { runCatching { unregisterReceiver(it) } }
         batteryReceiver = null
 
+        // Before the socket, so the session ends with a reason the server can record
+        // rather than looking like a disconnect.
+        audio?.shutdown()
+        audio = null
+        publishListening(false)
+
         pipeline?.stop()
         pipeline = null
         ws.shutdown()
@@ -420,6 +471,21 @@ class MonitorService : LifecycleService() {
 
         internal fun publishLinkState(state: LinkState) {
             _linkState.value = state
+        }
+
+        /**
+         * Whether the microphone is open right now.
+         *
+         * The same fact the green indicator shows, mirrored here so the child's own
+         * screen can state it plainly. The screen saying "listening" and the status bar
+         * showing a dot are then the same event, which is the only way either is
+         * believable.
+         */
+        private val _listening = MutableStateFlow(false)
+        val listening: StateFlow<Boolean> = _listening.asStateFlow()
+
+        internal fun publishListening(value: Boolean) {
+            _listening.value = value
         }
 
         /** Used until the server sends its own settings in `hello_ack`. */

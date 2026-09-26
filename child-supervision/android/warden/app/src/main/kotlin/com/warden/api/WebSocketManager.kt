@@ -607,6 +607,42 @@ class WebSocketManager(
             put("message", message ?: JSONObject.NULL)
         })
 
+    /**
+     * Send one audio frame.
+     *
+     * A separate path from [send] because it is a binary frame, but the same rule
+     * applies: nothing goes out on a socket that has not completed its handshake, since
+     * the server would refuse it and drop the connection.
+     *
+     * Returns false when the socket is unavailable. The caller treats that as a dropped
+     * frame rather than a reason to end the session.
+     */
+    fun sendAudioFrame(bytes: ByteArray): Boolean {
+        val ws = socket ?: return false
+        if (readySocket !== ws) return false
+
+        return try {
+            ws.send(okio.ByteString.of(*bytes))
+        } catch (e: Exception) {
+            Log.w(TAG, "audio frame send failed: ${e.message}")
+            false
+        }
+    }
+
+    fun sendAudioReady(sessionId: Int, codec: String, sampleRate: Int, channels: Int): Boolean =
+        send("audio_ready", JSONObject().apply {
+            put("session_id", sessionId)
+            put("codec", codec)
+            put("sample_rate", sampleRate)
+            put("channels", channels)
+        })
+
+    fun sendAudioStop(sessionId: Int, reason: String): Boolean =
+        send("audio_stop", JSONObject().apply {
+            put("session_id", sessionId)
+            put("reason", reason)
+        })
+
     // ── Parent: control ───────────────────────────────────────────────────────
 
     fun sendWatch(deviceIds: List<String>): Boolean =
