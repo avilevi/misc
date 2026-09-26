@@ -218,6 +218,70 @@ class ApiClientTest {
         )
     }
 
+    // ── Request bodies ────────────────────────────────────────────────────────
+
+    @Test
+    fun `renaming a device sends the label the server expects`() {
+        // These used to be built by handing a raw `Map` to `Moshi.adapter(body.javaClass)`,
+        // which has no type parameters to work from. The serialisation was accidental at
+        // best — the same class of bug as the bearer token that never went out, and just
+        // as invisible.
+        server.enqueue(json("""{"device_id":"d1","label":"Daniel","role":"child"}"""))
+
+        runBlocking { ApiClient(ctx).renameDevice("d1", "Daniel") }
+
+        val sent = server.takeRequest()
+        assertEquals("PATCH", sent.method)
+        assertEquals("/api/v1/devices/d1", sent.path)
+        assertEquals("""{"label":"Daniel"}""", sent.body.readUtf8())
+    }
+
+    @Test
+    fun `renaming yourself sends the display name`() {
+        server.enqueue(json("""{"account_id":1,"email":"p@test.local","display_name":"Ami"}"""))
+
+        val account = runBlocking { ApiClient(ctx).updateProfile("Ami") }
+
+        val sent = server.takeRequest()
+        assertEquals("PATCH", sent.method)
+        assertEquals("/api/v1/auth/me", sent.path)
+        assertEquals("""{"display_name":"Ami"}""", sent.body.readUtf8())
+        assertEquals("Ami", account.displayName)
+    }
+
+    @Test
+    fun `clearing a name sends an explicit empty string, not an omission`() {
+        // Moshi omits nulls, so a null would send `{}`. On a PATCH an omitted field reads
+        // as "leave it alone" — the opposite of clearing. An explicit "" says what is
+        // meant, and survives the server later deciding omissions mean "unchanged".
+        server.enqueue(json("""{"account_id":1,"email":"p@test.local","display_name":null}"""))
+
+        runBlocking { ApiClient(ctx).updateProfile("   ") }
+
+        assertEquals("""{"display_name":""}""", server.takeRequest().body.readUtf8())
+    }
+
+    @Test
+    fun `a name is trimmed before it is stored`() {
+        server.enqueue(json("""{"account_id":1,"display_name":"Ami"}"""))
+
+        runBlocking { ApiClient(ctx).updateProfile("  Ami  ") }
+
+        assertEquals("""{"display_name":"Ami"}""", server.takeRequest().body.readUtf8())
+    }
+
+    @Test
+    fun `removing a device issues a delete to that device`() {
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        runBlocking { ApiClient(ctx).revokeDevice("d1") }
+
+        val sent = server.takeRequest()
+        assertEquals("DELETE", sent.method)
+        assertEquals("/api/v1/devices/d1", sent.path)
+        assertEquals("Bearer the-access-token", sent.getHeader("Authorization"))
+    }
+
     @Test
     fun `an unauthenticated request sends no token when none is stored`() {
         runBlocking {

@@ -100,7 +100,21 @@ class MonitorService : LifecycleService() {
         // useless: the phone looked perfectly healthy while it could not reach the
         // server at all and had a location fix stuck in its outbox.
         lifecycleScope.launch {
-            ws.link.collect { publishLinkState(it) }
+            ws.link.collect { state ->
+                publishLinkState(state)
+
+                // A terminal rejection means the server will never accept this device
+                // again: a parent removed it, or its token was invalidated. Sitting armed
+                // and retrying would leave the notification claiming to monitor a phone
+                // nobody is watching, so the app lets go and returns to pairing.
+                if (state is LinkState.Fatal) {
+                    Log.w(TAG, "server rejected this device permanently — stopping monitoring")
+                    lifecycleScope.launch {
+                        runCatching { Prefs.clearChildSession(this@MonitorService) }
+                        MonitorController.stopMonitoring(this@MonitorService)
+                    }
+                }
+            }
         }
 
         audio = AudioSessionManager(

@@ -1,7 +1,21 @@
 package com.warden.ui.parent
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import com.warden.ParentSession
+import com.warden.api.ApiClient
+import com.warden.ui.components.StatusDot
+import com.warden.ui.theme.WardenDanger
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
+import com.warden.ui.theme.WardenTeal
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -52,6 +66,15 @@ fun SettingsScreen(
     // Incremented by the button below; UpdatePrompt re-checks whenever it changes.
     var manualCheck by remember { mutableIntStateOf(0) }
 
+    val displayName by Prefs.observeAccountName(ctx).collectAsState(initial = null)
+    val members by ParentSession.devices.collectAsState()
+
+    var nameDraft by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+
+    val scope = rememberCoroutineScope()
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -71,13 +94,81 @@ fun SettingsScreen(
         VSpace(10)
         Card {
             Column {
+                KeyValueRow(
+                    hebrew("השם שלי", "My name"),
+                    displayName?.takeIf { it.isNotBlank() } ?: hebrew("לא הוגדר", "not set"),
+                )
+                VSpace(8)
                 KeyValueRow(hebrew("אימייל", "Email"), email ?: "—")
                 VSpace(8)
                 KeyValueRow(hebrew("גרסה", "Version"), BuildConfig.VERSION_NAME)
                 VSpace(12)
                 SecondaryButton(
+                    text = hebrew("שנה את השם שלי", "Change my name"),
+                    onClick = { nameDraft = displayName.orEmpty() },
+                )
+                VSpace(8)
+                SecondaryButton(
                     text = hebrew("בדיקת עדכונים", "Check for updates"),
                     onClick = { manualCheck++ },
+                )
+            }
+        }
+
+        VSpace(24)
+        SectionTitle(hebrew("בני המשפחה", "Family members"))
+        VSpace(10)
+        Card {
+            Column {
+                // Everyone with a device in this family, named where a name has been
+                // given. The server's list is the source: another parent's name is set on
+                // their own phone, not here.
+                members.forEach { member ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StatusDot(member.online)
+                            Text(
+                                // A parent device's label is its phone model, which is
+                                // nobody's name. Every parent device in a family shares
+                                // one account, so the account's own name is the right
+                                // thing to show for those rows.
+                                "  " + if (member.isChild) {
+                                    member.label
+                                } else {
+                                    displayName?.takeIf { it.isNotBlank() } ?: email ?: member.label
+                                },
+                                color = WardenTextPrimary,
+                                fontSize = 14.sp,
+                            )
+                        }
+                        Text(
+                            if (member.isChild) hebrew("ילד", "child") else hebrew("הורה", "parent"),
+                            color = WardenTextSecondary,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+
+                if (members.isEmpty()) {
+                    Text(
+                        hebrew("אין עדיין מכשירים.", "No devices yet."),
+                        color = WardenTextSecondary,
+                        fontSize = 13.sp,
+                    )
+                }
+
+                VSpace(10)
+                Text(
+                    hebrew(
+                        "שם של מכשיר משתנה מהמסך של אותו מכשיר. הורים אחרים משנים את שמם בעצמם.",
+                        "A device's name is changed from that device's own screen. Other parents rename themselves.",
+                    ),
+                    color = WardenTextSecondary,
+                    fontSize = 12.sp,
                 )
             }
         }
@@ -173,4 +264,57 @@ fun SettingsScreen(
     // Checking here as well as on launch, so a parent can pull an update deliberately
     // rather than waiting to be offered one.
     UpdatePrompt(manualCheckKey = manualCheck)
+
+    nameDraft?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { if (!saving) nameDraft = null },
+            title = { Text(hebrew("השם שלי", "My name")) },
+            text = {
+                Column {
+                    Text(
+                        hebrew(
+                            "איך תופיע לבני המשפחה האחרים. אפשר להשאיר ריק כדי להסתיר.",
+                            "How you appear to the rest of the family. Leave it empty to go by your email.",
+                        ),
+                        color = WardenTextSecondary,
+                        fontSize = 12.sp,
+                    )
+                    VSpace(12)
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { nameDraft = it.take(80) },
+                        singleLine = true,
+                    )
+                    nameError?.let {
+                        VSpace(8)
+                        Text(it, color = WardenDanger, fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !saving,
+                    onClick = {
+                        saving = true
+                        nameError = null
+                        scope.launch {
+                            runCatching {
+                                val updated = ApiClient(ctx).updateProfile(draft)
+                                Prefs.setAccountName(ctx, updated.displayName)
+                            }.onFailure { nameError = it.message ?: "failed" }
+                            saving = false
+                            nameDraft = null
+                        }
+                    },
+                ) {
+                    Text(hebrew("שמור", "Save"), color = WardenTeal)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { nameDraft = null }) {
+                    Text(hebrew("ביטול", "Cancel"), color = WardenTextSecondary)
+                }
+            },
+        )
+    }
 }

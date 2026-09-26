@@ -7,9 +7,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -17,15 +23,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.warden.ui.components.Card
 import com.warden.ui.components.KeyValueRow
 import com.warden.ui.components.PrimaryButton
+import com.warden.ui.components.ErrorText
+import com.warden.ui.components.SecondaryButton
 import com.warden.ui.components.SectionTitle
 import com.warden.ui.components.VSpace
 import com.warden.ui.components.WarningBanner
 import com.warden.ui.hebrew
 import com.warden.ui.theme.Dimens
+import com.warden.ui.theme.WardenDanger
 import com.warden.ui.theme.WardenTeal
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.viewmodel.DeviceListViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -48,6 +58,12 @@ fun DeviceDetailScreen(
     val vm: DeviceListViewModel = viewModel()
     val state by vm.state.collectAsState()
     val device = state.devices.firstOrNull { it.deviceId == deviceId }
+
+    val scope = rememberCoroutineScope()
+    var nameDraft by remember { mutableStateOf<String?>(null) }
+    var confirmingRemove by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier
@@ -135,12 +151,154 @@ fun DeviceDetailScreen(
 
         PrimaryButton(text = hebrew("הצג במפה", "Show on map"), onClick = onOpenMap)
 
+        VSpace(24)
+        SectionTitle(hebrew("שם", "Name"))
+        VSpace(10)
+        Card {
+            Column {
+                Text(
+                    hebrew(
+                        "כרגע מוצג הדגם של הטלפון. שם אמיתי הופך את הרשימה לקריאה.",
+                        "The phone's model is shown now. A real name makes the list readable.",
+                    ),
+                    color = WardenTextSecondary,
+                    fontSize = 13.sp,
+                )
+                VSpace(12)
+                SecondaryButton(
+                    text = hebrew("שנה שם", "Change name"),
+                    onClick = { nameDraft = device.label },
+                )
+            }
+        }
+
+        VSpace(24)
+        SectionTitle(hebrew("הסרה", "Removal"))
+        VSpace(10)
+        Card {
+            Column {
+                Text(
+                    hebrew(
+                        "הסרת המכשיר מפסיקה את הניטור שלו ומנתקת אותו מיד. " +
+                            "היסטוריית המיקום והאזנה נשמרת ביומן.",
+                        "Removing the device stops its monitoring and disconnects it immediately. " +
+                            "Its location history and activity log are kept.",
+                    ),
+                    color = WardenTextSecondary,
+                    fontSize = 12.sp,
+                )
+                VSpace(12)
+                SecondaryButton(
+                    text = hebrew("הסר את המכשיר", "Remove this device"),
+                    onClick = { confirmingRemove = true },
+                )
+            }
+        }
+
+        ErrorText(error)
+
         VSpace(10)
         TextButton(onClick = onBack) {
             Text(hebrew("חזרה", "Back"), color = WardenTextSecondary, fontSize = 13.sp)
         }
 
         VSpace(28)
+    }
+
+    // ── Rename ────────────────────────────────────────────────────────────────
+
+    nameDraft?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) nameDraft = null },
+            title = { Text(hebrew("שם המכשיר", "Device name")) },
+            text = {
+                Column {
+                    Text(
+                        hebrew(
+                            "לדוגמה: הטלפון של דניאל. עד 64 תווים.",
+                            "For example: Daniel's phone. Up to 64 characters.",
+                        ),
+                        color = WardenTextSecondary,
+                        fontSize = 12.sp,
+                    )
+                    VSpace(12)
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { nameDraft = it.take(64) },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy && draft.isNotBlank(),
+                    onClick = {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            vm.rename(deviceId, draft.trim())
+                                .onFailure { error = it.message }
+                            busy = false
+                            nameDraft = null
+                        }
+                    },
+                ) {
+                    Text(hebrew("שמור", "Save"), color = WardenTeal)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { nameDraft = null }) {
+                    Text(hebrew("ביטול", "Cancel"), color = WardenTextSecondary)
+                }
+            },
+        )
+    }
+
+    // ── Remove ────────────────────────────────────────────────────────────────
+
+    if (confirmingRemove && device != null) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirmingRemove = false },
+            title = { Text(hebrew("להסיר את המכשיר?", "Remove this device?")) },
+            text = {
+                Text(
+                    hebrew(
+                        "‏\"${device.label}\" יפסיק לשלוח מיקום ולא ניתן יהיה להאזין לו. " +
+                            "כדי לחבר אותו שוב יהיה צורך בקוד צימוד חדש.",
+                        "\"${device.label}\" will stop reporting location and can no longer be " +
+                            "listened to. Reconnecting it will need a new pairing code.",
+                    ),
+                    fontSize = 14.sp,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            vm.revoke(deviceId)
+                                .onSuccess {
+                                    // The device is gone from the list; staying on its
+                                    // detail screen would leave a page about nothing.
+                                    onBack()
+                                }
+                                .onFailure { error = it.message }
+                            busy = false
+                            confirmingRemove = false
+                        }
+                    },
+                ) {
+                    Text(hebrew("הסר", "Remove"), color = WardenDanger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingRemove = false }) {
+                    Text(hebrew("ביטול", "Cancel"), color = WardenTextSecondary)
+                }
+            },
+        )
     }
 }
 

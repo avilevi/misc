@@ -5,6 +5,7 @@ const { z } = require('zod');
 const { asyncHandler, validateBody } = require('../lib/http');
 const { requireAuth } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/rateLimit');
+const prisma = require('../lib/prisma');
 const accounts = require('../services/accounts');
 
 const router = express.Router();
@@ -112,6 +113,38 @@ router.get(
       account_id: req.account.id,
       email: req.account.email,
       display_name: req.account.displayName,
+    });
+  })
+);
+
+/**
+ * Rename yourself.
+ *
+ * A family is people, and the app otherwise only ever shows a phone's model — so a
+ * parent who wants to be "Ami" rather than an email address has nowhere to say so.
+ *
+ * An empty string clears the name rather than being rejected: "I would rather not have
+ * one" is a legitimate answer, and the clients fall back to the email.
+ */
+router.patch(
+  '/me',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = validateBody(
+      z.object({ display_name: z.string().max(80).nullish() }),
+      req.body ?? {}
+    );
+
+    const trimmed = body.display_name?.trim();
+    const updated = await prisma.account.update({
+      where: { id: req.accountId },
+      data: { displayName: trimmed ? trimmed : null },
+    });
+
+    res.json({
+      account_id: updated.id,
+      email: updated.email,
+      display_name: updated.displayName,
     });
   })
 );

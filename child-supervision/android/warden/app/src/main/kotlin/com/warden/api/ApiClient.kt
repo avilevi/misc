@@ -23,8 +23,10 @@ import com.warden.models.PairingStatusResponse
 import com.warden.models.RedeemRequest
 import com.warden.models.RedeemResponse
 import com.warden.models.RefreshRequest
+import com.warden.models.RenameDeviceRequest
 import com.warden.models.RegisterRequest
 import com.warden.models.SessionResponse
+import com.warden.models.UpdateProfileRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -122,6 +124,23 @@ class ApiClient(private val ctx: Context) {
 
     suspend fun me(): AccountDto = get("/auth/me", AccountDto::class.java)
 
+    /**
+     * Rename yourself.
+     *
+     * A family is people, and the app otherwise only ever shows a phone's model or an
+     * email address. An empty string clears the name — the family list falls back to the
+     * email, which is the right thing to show for someone who has not named themselves.
+     */
+    suspend fun updateProfile(displayName: String?): AccountDto =
+        patch(
+            "/auth/me",
+            // An empty string, not null. Moshi omits nulls, so a null here would send
+            // `{}` — and on a PATCH an omitted field reads as "leave it alone", which is
+            // the opposite of what clearing a name means. Sending "" says it.
+            UpdateProfileRequest(displayName?.trim().orEmpty()),
+            AccountDto::class.java,
+        )
+
     private fun refreshBlocking(): String? = runBlocking { refreshSessionOrNull() }
 
     /**
@@ -181,7 +200,7 @@ class ApiClient(private val ctx: Context) {
     suspend fun getDevice(deviceId: String): DeviceDto = get("/devices/$deviceId", DeviceDto::class.java)
 
     suspend fun renameDevice(deviceId: String, label: String): DeviceDto =
-        patch("/devices/$deviceId", mapOf("label" to label), DeviceDto::class.java)
+        patch("/devices/$deviceId", RenameDeviceRequest(label), DeviceDto::class.java)
 
     suspend fun revokeDevice(deviceId: String) = delete("/devices/$deviceId")
 

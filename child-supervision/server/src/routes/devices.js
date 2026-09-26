@@ -96,19 +96,21 @@ router.patch(
 /**
  * Revoke a device. The row survives with revokedAt set so its location history and
  * audit trail remain — deleting it would cascade both away.
+ *
+ * There is deliberately no "you cannot remove your last child device" guard. There was
+ * one, and it blocked the most ordinary reason to remove a phone at all: the child got a
+ * new one. Replacing a handset means removing the old and pairing the new, which is a
+ * moment of having only one — or briefly none — and a guard that refuses that just makes
+ * the client work around it.
+ *
+ * Accidental removal is the client's problem to prevent, with a confirmation that names
+ * the device. That is where the warning belongs: in front of a person, not in front of a
+ * correct request.
  */
 router.delete(
   '/:deviceId',
   loadOwnedDevice,
   asyncHandler(async (req, res) => {
-    if (req.device.role === 'child') {
-      // Refuse to leave the family with no child devices by accident.
-      const all = await devicesService.listForAccount(req.accountId);
-      if (all.filter((d) => d.role === 'child').length <= 1) {
-        throw httpError(409, 'This is the only child device. Add another before removing it.');
-      }
-    }
-
     await devicesService.revoke(req.device.id, {
       accountId: req.accountId,
       actor: `parent:${req.accountId}`,

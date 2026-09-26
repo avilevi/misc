@@ -141,16 +141,24 @@ test('revoking', async (t) => {
     assert.equal(device.tokenHash, null, 'but the credential is gone');
   });
 
-  await t.test('refuses to remove the only child device', async () => {
-    // Otherwise a mis-tap leaves a family with nothing to supervise and no obvious way
-    // to notice.
+  await t.test('allows removing the only child device', async () => {
+    // This used to be refused, which blocked the most ordinary reason to remove a phone
+    // at all: the child got a new one. Preventing a mis-tap is the client's job, with a
+    // confirmation that names the device — in front of a person, not in front of a
+    // correct request.
     const family = await api.family();
-    const { status, body } = await api.delete(`/devices/${family.childDeviceId}`, {
+    const { status } = await api.delete(`/devices/${family.childDeviceId}`, {
       token: family.token,
     });
 
-    assert.equal(status, 409);
-    assert.match(body.error, /only child device/i);
+    assert.equal(status, 204);
+
+    const after = await api.get('/devices', { token: family.token });
+    assert.equal(
+      after.body.devices.filter((d) => d.role === 'child').length,
+      0,
+      'the family is left with no child device, as asked',
+    );
   });
 
   await t.test('allows an unpaired parent phone to be removed', async () => {

@@ -40,6 +40,19 @@ data class AccountDto(
     @Json(name = "display_name") val displayName: String? = null,
 )
 
+/**
+ * Request bodies are typed rather than passed as a `Map`.
+ *
+ * `Moshi.adapter(body.javaClass)` on a raw `Map` has no type parameters to work from, so
+ * the serialisation is at best accidental. A data class says exactly what goes on the
+ * wire, and a test can assert it.
+ */
+data class UpdateProfileRequest(
+    @Json(name = "display_name") val displayName: String?,
+)
+
+data class RenameDeviceRequest(val label: String)
+
 data class SessionResponse(
     @Json(name = "access_token") val accessToken: String? = null,
     @Json(name = "refresh_token") val refreshToken: String? = null,

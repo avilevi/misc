@@ -103,6 +103,20 @@ object Prefs {
     fun observeAccountEmail(ctx: Context): Flow<String?> =
         ctx.dataStore.data.map { it[KEY_ACCOUNT_EMAIL] }
 
+    fun observeAccountName(ctx: Context): Flow<String?> =
+        ctx.dataStore.data.map { it[KEY_ACCOUNT_NAME] }
+
+    /**
+     * Cache the display name locally.
+     *
+     * The server is the authority and the app re-reads it on the next profile fetch; this
+     * is so the screen that just saved it does not flicker back to an email address while
+     * waiting for that.
+     */
+    suspend fun setAccountName(ctx: Context, name: String?) = ctx.dataStore.edit {
+        if (name.isNullOrBlank()) it.remove(KEY_ACCOUNT_NAME) else it[KEY_ACCOUNT_NAME] = name
+    }
+
     suspend fun saveParentSession(
         ctx: Context,
         accessToken: String,
@@ -196,6 +210,23 @@ object Prefs {
         runCatching { runBlocking { isArmed(ctx) } }.getOrDefault(false)
 
     suspend fun clearAll(ctx: Context) = ctx.dataStore.edit { it.clear() }
+
+    /**
+     * Forget this device's pairing, keeping the server address and language.
+     *
+     * Used when the server says the device was revoked: the parent removed this phone, so
+     * its token is dead and staying in a state that retries it forever would leave the
+     * app claiming to monitor something nobody is listening to. What remains is enough
+     * to pair again without retyping the server URL.
+     */
+    suspend fun clearChildSession(ctx: Context) = ctx.dataStore.edit {
+        it.remove(KEY_DEVICE_TOKEN)
+        it.remove(KEY_DEVICE_ID)
+        it.remove(KEY_DEVICE_LABEL)
+        it.remove(KEY_ARMED)
+        it.remove(KEY_MIC_READY)
+        it.remove(KEY_FGS_TYPES)
+    }
 
     const val ROLE_PARENT = "parent"
     const val ROLE_CHILD = "child"

@@ -186,6 +186,86 @@ test('access control', async (t) => {
   });
 });
 
+test('naming yourself', async (t) => {
+  await t.test('sets a display name', async () => {
+    // The app only ever showed an email address, and a family is people.
+    const parent = await api.registerParent({ email: EMAIL });
+    const { status, body } = await api.patch(
+      '/auth/me',
+      { display_name: 'Ami' },
+      { token: parent.access_token }
+    );
+
+    assert.equal(status, 200);
+    assert.equal(body.display_name, 'Ami');
+
+    const me = await api.get('/auth/me', { token: parent.access_token });
+    assert.equal(me.body.display_name, 'Ami');
+  });
+
+  await t.test('trims surrounding space', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+    const { body } = await api.patch(
+      '/auth/me',
+      { display_name: '  Ami  ' },
+      { token: parent.access_token }
+    );
+    assert.equal(body.display_name, 'Ami');
+  });
+
+  await t.test('an empty name clears it rather than being rejected', async () => {
+    // "I would rather not have one" is a legitimate answer, and the clients fall back to
+    // the email address.
+    const parent = await api.registerParent({ email: EMAIL });
+    await api.patch('/auth/me', { display_name: 'Ami' }, { token: parent.access_token });
+
+    const { status, body } = await api.patch(
+      '/auth/me',
+      { display_name: '' },
+      { token: parent.access_token }
+    );
+
+    assert.equal(status, 200);
+    assert.equal(body.display_name, null);
+  });
+
+  await t.test('whitespace only is treated as empty', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+    const { body } = await api.patch(
+      '/auth/me',
+      { display_name: '   ' },
+      { token: parent.access_token }
+    );
+    assert.equal(body.display_name, null);
+  });
+
+  await t.test('refuses an absurdly long name', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+    const { status } = await api.patch(
+      '/auth/me',
+      { display_name: 'x'.repeat(200) },
+      { token: parent.access_token }
+    );
+    assert.equal(status, 400);
+  });
+
+  await t.test('requires authentication', async () => {
+    assert.equal((await api.patch('/auth/me', { display_name: 'nobody' })).status, 401);
+  });
+
+  await t.test('cannot rename someone else', async () => {
+    // Only ever yourself — the endpoint takes no account id, so there is nothing to
+    // point at another account.
+    const mine = await api.registerParent({ email: 'mine@test.local' });
+    const theirs = await api.registerParent({ email: 'theirs@test.local' });
+
+    await api.patch('/auth/me', { display_name: 'Mine' }, { token: mine.access_token });
+
+    const theirAccount = await api.get('/auth/me', { token: theirs.access_token });
+    assert.equal(theirAccount.body.display_name, null);
+  });
+});
+
 test('health', async (t) => {
   await t.test('/readyz reports the database is reachable', async () => {
     const body = await api.health();
