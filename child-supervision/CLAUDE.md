@@ -43,8 +43,19 @@ Node 22 + Express 4 + Prisma 6 + PostgreSQL 16. CommonJS, not ESM. Prisma uses t
 
 ## Milestone state, so the UI isn't mistaken for working software
 
-M1 (server), M2 (location) and **M4 (listen-in) are done**. **M3 ringer/volume** was
-skipped and is next, then M5 hardening and M6 web dashboard.
+M1 (server) and M2 (location) are done and in use. **M4 (listen-in) is built but not
+confirmed by ear** — the whole path exists and the relay is verified end to end against
+the live server with real sockets, but nobody has listened to it yet. Two playback bugs
+were found and fixed in v1.11 (the ADTS header was never stripped before the decoder, and
+output was routed to the earpiece rather than the speaker); that fix is untested. **Do not
+describe listening as working until someone has heard audio.**
+
+**M3 ringer/volume** was skipped and is next, then M5 hardening and M6 web dashboard.
+
+**Multiple parents are not supported.** Every registration creates its own account — one
+account is one family — and pairing only ever creates *child* devices. There is no
+"join an existing family as a second parent" flow, though the original brief asked for
+one. The family-members list shows its limits until that exists.
 
 Listening has a constraint worth restating to anyone testing it: **the child's phone must
 have been opened since its last reboot.** Android allows a microphone foreground service
