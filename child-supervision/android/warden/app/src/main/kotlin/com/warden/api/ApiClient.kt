@@ -39,6 +39,29 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
 /**
+ * What came of trying to rotate the session.
+ *
+ * [Rejected] and [Unavailable] used to be the same value — `null`, meaning "no new
+ * token" — and that collapsed a network problem into a verdict about the session. The
+ * socket treated it as the latter: one failed request while the network flapped, or a
+ * refresh that lost a race with another one, was enough to declare a live session dead
+ * and stop reconnecting until someone typed their password in again.
+ */
+sealed interface RefreshOutcome {
+    /** A fresh access token. The session is alive. */
+    data class Refreshed(val accessToken: String) : RefreshOutcome
+
+    /** The server refused the refresh token itself. Only signing in helps. */
+    data object Rejected : RefreshOutcome
+
+    /**
+     * We could not reach the server, or it failed to answer. Nothing is known about the
+     * refresh token, which is not the same as knowing it is bad.
+     */
+    data class Unavailable(val reason: String) : RefreshOutcome
+}
+
+/**
  * REST client for the Warden server.
  *
  * One interceptor, on one client, handling both halves of being authenticated: it adds
@@ -112,7 +135,14 @@ class ApiClient(private val ctx: Context) {
     // Serialises refresh attempts. Without this, several requests failing at once would
     // each rotate the token, and rotation revokes the previous one — so all but the
     // last would end up holding a token that had already been invalidated.
+    //
+    // Per instance, which is why [get] hands out one instance for the whole process: a
+    // mutex on each of six clients is six mutexes and no serialisation at all.
     private val refreshMutex = Mutex()
+
+    /** The last rotation this client performed, so a burst of callers shares it. */
+    private var lastRefreshedAccessToken: String? = null
+    private var lastRefreshedAtMs: Long = 0L
 
     // ── Session ───────────────────────────────────────────────────────────────
 
@@ -144,21 +174,34 @@ class ApiClient(private val ctx: Context) {
     private fun refreshBlocking(): String? = runBlocking { refreshSessionOrNull() }
 
     /**
-     * Rotate the session and persist the new tokens.
+     * Rotate the session and persist the new tokens, saying which way it went.
      *
      * Exposed because the WebSocket needs it too. The 401 interceptor below only covers
      * REST calls; a socket that reconnects with a stale token is refused by the server
      * before any interceptor could see it, which is exactly how a parent app ends up
      * unable to reconnect after its 30-minute access token expires.
-     *
-     * Returns the new access token, or null if the session is genuinely over.
      */
-    suspend fun refreshSessionOrNull(): String? = refreshMutex.withLock {
+    suspend fun refresh(): RefreshOutcome = refreshMutex.withLock {
+        // A rotation that just happened is reused rather than repeated. Each one revokes
+        // the token it replaces, so callers arriving together must not walk the chain a
+        // step each: a single lost response anywhere in it leaves the app holding a
+        // token the server has already killed, which reads exactly like a dead session.
+        val recent = lastRefreshedAccessToken
+        if (recent != null && System.currentTimeMillis() - lastRefreshedAtMs < REFRESH_REUSE_MS) {
+            return@withLock RefreshOutcome.Refreshed(recent)
+        }
+
+        val stored = Prefs.getRefreshToken(ctx)
+            // No stored credential at all is not a network problem: there is nothing to
+            // rotate, and only signing in can produce one.
+            ?: return@withLock RefreshOutcome.Rejected
+
         try {
-            val stored = Prefs.getRefreshToken(ctx) ?: return@withLock null
             val response = post("/auth/refresh", RefreshRequest(stored), SessionResponse::class.java, credentialEndpoint = true)
-            val access = response.accessToken ?: return@withLock null
-            val refresh = response.refreshToken ?: return@withLock null
+            val access = response.accessToken
+                ?: return@withLock RefreshOutcome.Unavailable("the server returned no access token")
+            val refresh = response.refreshToken
+                ?: return@withLock RefreshOutcome.Unavailable("the server returned no refresh token")
 
             Prefs.saveParentSession(
                 ctx,
@@ -168,18 +211,33 @@ class ApiClient(private val ctx: Context) {
                 displayName = response.account?.displayName,
                 deviceId = response.deviceId,
             )
+            lastRefreshedAccessToken = access
+            lastRefreshedAtMs = System.currentTimeMillis()
             Log.i(TAG, "session refreshed")
-            access
+            RefreshOutcome.Refreshed(access)
+        } catch (e: ApiException) {
+            // Only the server's own refusal means the session is over. A 5xx, or a proxy
+            // in front of it, is the server failing to answer the question — not
+            // answering it, and not evidence about the refresh token.
+            if (e.statusCode == 401 || e.statusCode == 403) {
+                Log.w(TAG, "the server refused the refresh token: ${e.message}")
+                RefreshOutcome.Rejected
+            } else {
+                Log.w(TAG, "token refresh failed (HTTP ${e.statusCode}): ${e.message}")
+                RefreshOutcome.Unavailable(e.message ?: "HTTP ${e.statusCode}")
+            }
         } catch (e: Exception) {
-            // A 401 here means the refresh token itself is dead — the only case that
-            // genuinely requires the user to sign in again.
-            Log.w(TAG, "token refresh failed: ${e.message}")
-            null
+            Log.w(TAG, "token refresh could not reach the server: ${e.message}")
+            RefreshOutcome.Unavailable(e.message ?: e.javaClass.simpleName)
         }
     }
 
+    /** The new access token, or null — for callers that only need one when there is one. */
+    suspend fun refreshSessionOrNull(): String? =
+        (refresh() as? RefreshOutcome.Refreshed)?.accessToken
+
     /** True when the session was successfully rotated. */
-    suspend fun refreshSession(): Boolean = refreshSessionOrNull() != null
+    suspend fun refreshSession(): Boolean = refresh() is RefreshOutcome.Refreshed
 
     // ── Pairing ───────────────────────────────────────────────────────────────
 
@@ -336,6 +394,37 @@ class ApiClient(private val ctx: Context) {
 
     companion object {
         private const val TAG = "ApiClient"
+
+        /**
+         * How long a rotation is reused instead of repeated.
+         *
+         * Only ever covers callers that were already in flight, so it can be short. Ten
+         * seconds is far longer than the burst it exists for and far shorter than the
+         * 30-minute life of the access token it hands out.
+         */
+        private const val REFRESH_REUSE_MS = 10_000L
+
+        @Volatile
+        private var shared: ApiClient? = null
+
+        /**
+         * The process-wide client, and there has to be exactly one.
+         *
+         * Not tidiness: [refreshMutex] serialises rotations *within an instance*, and
+         * refresh tokens are single-use — the server revokes the old one as it issues the
+         * new. Several instances refreshing at the same moment therefore race, the losers
+         * present a token that was revoked microseconds earlier, and the server answers
+         * 401. A 401 from the refresh endpoint reads as "the session is dead", so a
+         * parent with a perfectly good session was locked out and told to sign in again
+         * while the phone held fresh, valid tokens.
+         *
+         * Tests construct their own instances, deliberately: they need one that talks to
+         * a MockWebServer.
+         */
+        fun get(ctx: Context): ApiClient =
+            shared ?: synchronized(this) {
+                shared ?: ApiClient(ctx.applicationContext).also { shared = it }
+            }
     }
 }
 

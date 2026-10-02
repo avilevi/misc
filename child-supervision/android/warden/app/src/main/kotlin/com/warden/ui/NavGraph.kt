@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.warden.ParentSession
 import com.warden.Prefs
 import com.warden.service.ServiceState
 import com.warden.ui.child.ChildStatusScreen
@@ -143,6 +144,14 @@ fun NavGraph(
                 onAddDevice = { navController.navigate(Routes.PARENT_PAIR) },
                 onOpenSettings = { navController.navigate(Routes.PARENT_SETTINGS) },
                 onSignOut = {
+                    // Signing out has to tear the socket down, not just navigate away.
+                    // ParentSession is a process-wide singleton: a manager left in a
+                    // terminal state — which is exactly why this button exists — would
+                    // still be there, and still terminal, when the next sign-in lands
+                    // on this screen, so the app would go on saying "session expired"
+                    // with a brand new session in hand.
+                    ParentSession.stop()
+                    runCatching { runBlocking { Prefs.clearSession(ctx) } }
                     navController.navigate(Routes.ROLE_PICK) {
                         popUpTo(Routes.PARENT_DEVICES) { inclusive = true }
                     }

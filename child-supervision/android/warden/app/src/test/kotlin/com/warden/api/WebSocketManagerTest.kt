@@ -230,4 +230,91 @@ class WebSocketManagerTest {
         assertTrue("expected a terminal sign-in state, got $link", link is LinkState.Fatal)
         assertTrue((link as LinkState.Fatal).needsSignIn)
     }
+
+    // ── Authentication rejections ─────────────────────────────────────────────
+
+    /** The real server's refusal: a 4401 the moment hello arrives. */
+    private fun refusingHandshake(): MockResponse =
+        MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                received.add(text)
+                if (JSONObject(text).optString("t") == "hello") {
+                    webSocket.close(4401, "invalid or expired token")
+                }
+            }
+        })
+
+    private fun parentSocket(recovery: RefreshOutcome): WebSocketManager {
+        val socket = WebSocketManager(ctx, Prefs.ROLE_PARENT) { "a-parent-access-token" }
+        manager = socket
+        socket.onAuthRejected = { recovery }
+        socket.start()
+        return socket
+    }
+
+    /** The first link state matching [predicate], or the last one seen on timeout. */
+    private fun awaitLink(
+        socket: WebSocketManager,
+        timeoutMs: Long = 3_000,
+        predicate: (LinkState) -> Boolean,
+    ): LinkState {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val link = socket.link.value
+            if (predicate(link)) return link
+            Thread.sleep(20)
+        }
+        return socket.link.value
+    }
+
+    @Test
+    fun `a refresh that could not be attempted backs off instead of ending the session`() {
+        // Seen live on a parent's phone: a rotation that lost a race to another one came
+        // back looking like a dead session, the app announced "session expired" and
+        // stopped reconnecting for good — through two fresh sign-ins. Nothing had been
+        // wrong with the session, and a person had to force-quit the app to find that out.
+        server.enqueue(refusingHandshake())
+        val socket = parentSocket(RefreshOutcome.Unavailable("connection reset"))
+
+        val link = awaitLink(socket) { it is LinkState.Backoff || it is LinkState.Fatal }
+
+        assertTrue("expected a retry, got $link", link is LinkState.Backoff)
+    }
+
+    @Test
+    fun `a manager that gave up can be started again`() {
+        // What the family screen does when it is reopened after a terminal state. The
+        // verdict is not permanent — it was about a credential the phone may have since
+        // replaced — but only start() can revive a manager whose loop has returned;
+        // ensureRunning() refuses on purpose. If this stopped working, the app would be
+        // dead until force-quit, which is the shape of the bug this is here to prevent.
+        server.enqueue(refusingHandshake())
+        val socket = parentSocket(RefreshOutcome.Rejected)
+        assertTrue(awaitLink(socket) { it is LinkState.Fatal } is LinkState.Fatal)
+
+        upgradeDelayingAck(0)
+        socket.start()
+
+        val link = awaitLink(socket) { it is LinkState.Connected }
+        assertTrue("the socket never reconnected, got $link", link is LinkState.Connected)
+        assertEquals(
+            "a second socket should have been opened, not the refused one reused",
+            2,
+            received.count { JSONObject(it).optString("t") == "hello" },
+        )
+    }
+
+    @Test
+    fun `a refresh the server refused is terminal`() {
+        // The other half of the distinction, and it has to survive: a refused refresh
+        // token cannot be rotated into a working one, so the loop stops and says so
+        // instead of spinning against the server.
+        server.enqueue(refusingHandshake())
+        val socket = parentSocket(RefreshOutcome.Rejected)
+
+        val link = awaitLink(socket) { it is LinkState.Fatal }
+
+        assertTrue("expected a terminal state, got $link", link is LinkState.Fatal)
+        assertTrue((link as LinkState.Fatal).needsSignIn)
+    }
 }

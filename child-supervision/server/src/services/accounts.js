@@ -148,7 +148,17 @@ async function refresh({ refreshToken: rawToken }) {
     : null;
 
   const rotated = await prisma.$transaction(async (tx) => {
-    await tx.refreshToken.update({ where: { id: row.id }, data: { revokedAt: new Date() } });
+    // Claimed conditionally, because the read above is not enough on its own: two
+    // refreshes arriving together both see an unrevoked row, and both mint a new token
+    // — a replayed refresh token that goes unnoticed. The parent app was doing this to
+    // itself, several clients racing to rotate the same token, and the losers were left
+    // holding one the server had already revoked.
+    const claimed = await tx.refreshToken.updateMany({
+      where: { id: row.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (claimed.count === 0) return null;
+
     // Opportunistically clear this account's other expired rows.
     await tx.refreshToken.deleteMany({
       where: { accountId: row.accountId, expiresAt: { lt: new Date() } },
@@ -158,6 +168,9 @@ async function refresh({ refreshToken: rawToken }) {
       userAgent: row.userAgent,
     });
   });
+
+  // The token was spent by whichever request got there first.
+  if (!rotated) throw httpError(401, 'Session expired. Please sign in again.');
 
   return sessionResponse(row.account, device, rotated);
 }

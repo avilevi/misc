@@ -25,7 +25,7 @@ data class MapState(
 
 class MapViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val api = ApiClient(app)
+    private val api = ApiClient.get(app)
 
     private var deviceId: String = ""
 

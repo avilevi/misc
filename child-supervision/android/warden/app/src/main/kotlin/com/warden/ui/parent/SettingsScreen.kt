@@ -248,7 +248,10 @@ fun SettingsScreen(
             text = hebrew("התנתקות", "Sign out"),
             onClick = {
                 com.warden.ParentSession.stop()
-                kotlinx.coroutines.runBlocking { Prefs.clearAll(ctx) }
+                // The session only. Wiping everything took the server address and the
+                // language with it, so a self-hosted family signed back in to the
+                // default server and an app in the wrong language.
+                kotlinx.coroutines.runBlocking { Prefs.clearSession(ctx) }
                 onSignedOut()
             },
         )
@@ -299,7 +302,7 @@ fun SettingsScreen(
                         nameError = null
                         scope.launch {
                             runCatching {
-                                val updated = ApiClient(ctx).updateProfile(draft)
+                                val updated = ApiClient.get(ctx).updateProfile(draft)
                                 Prefs.setAccountName(ctx, updated.displayName)
                             }.onFailure { nameError = it.message ?: "failed" }
                             saving = false

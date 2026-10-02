@@ -12,6 +12,11 @@ import kotlin.random.Random
  * permanent, so a parent whose 30-minute access token had expired would sit there
  * retrying a dead credential forever and never recover, even though the refresh token
  * was good for another 30 days.
+ *
+ * The second version made the opposite mistake, which is why the input is now a
+ * [RefreshOutcome] rather than a boolean: it treated *every* failed refresh as a dead
+ * session, so a network blip — or a rotation that lost a race with another one — shut
+ * the app down for good and asked for a password that was never the problem.
  */
 object ReconnectPolicy {
 
@@ -28,8 +33,15 @@ object ReconnectPolicy {
         /** Try again immediately — something changed that makes success likely. */
         data object RetryNow : Decision
 
-        /** Wait, then try again. But never on a clock the OS will suspend. */
-        data class RetryAfter(val millis: Long) : Decision
+        /**
+         * Nothing about the credential changed, so the ordinary backoff applies.
+         *
+         * This is the one that was missing, and its absence was a bug: an authentication
+         * rejection where the refresh could not even be attempted — the network was down,
+         * or the refresh lost a race with another one — was treated as "the session is
+         * over". The app stopped reconnecting and asked for a password it did not need.
+         */
+        data object RetryLater : Decision
 
         /**
          * Stop. Retrying cannot succeed until a person does something, and an infinite
@@ -55,12 +67,12 @@ object ReconnectPolicy {
      * The server refused our credential (close 4401).
      *
      * @param role "child" or "parent"
-     * @param refreshSucceeded whether a fresh access token was obtained
+     * @param recovery what came of trying to rotate the session
      * @param attemptsSoFar how many times this has already happened in a row
      */
     fun afterAuthRejection(
         role: String,
-        refreshSucceeded: Boolean,
+        recovery: RefreshOutcome,
         attemptsSoFar: Int,
     ): Decision {
         // A child's device token is opaque and does not expire, so a rejection means it
@@ -73,7 +85,15 @@ object ReconnectPolicy {
             )
         }
 
-        if (!refreshSucceeded) {
+        // We never got an answer about the refresh token — the request did not land, or
+        // it lost a race with another rotation. That says nothing about whether the
+        // session is alive, so it must not be reported as though it did: the app would
+        // stop reconnecting and demand a sign-in that was never required.
+        if (recovery is RefreshOutcome.Unavailable) {
+            return Decision.RetryLater
+        }
+
+        if (recovery is RefreshOutcome.Rejected) {
             return Decision.GiveUp(
                 "session expired — please sign in again",
                 needsSignIn = true,

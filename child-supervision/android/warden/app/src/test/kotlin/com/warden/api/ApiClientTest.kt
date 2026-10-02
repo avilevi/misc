@@ -3,6 +3,10 @@ package com.warden.api
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.warden.Prefs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -166,6 +170,60 @@ class ApiClientTest {
                 next.getHeader("Authorization"),
             )
         }
+    }
+
+    @Test
+    fun `a refused refresh and an unreachable server are different answers`() {
+        // The distinction the socket's recovery depends on: "the server says no" ends the
+        // session, "we never asked" says nothing at all. Collapsing them is how a network
+        // blip told a parent with a live session to sign in again.
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"Session expired."}"""))
+
+        val refused = runBlocking { ApiClient(ctx).refresh() }
+
+        assertEquals(RefreshOutcome.Rejected, refused)
+    }
+
+    @Test
+    fun `a refresh that cannot reach the server is unavailable, not rejected`() {
+        // Nothing is listening on port 1, so the failure is a connection error rather
+        // than an answer.
+        runBlocking {
+            Prefs.setServerUrl(ctx, "http://127.0.0.1:1")
+            val outcome = ApiClient(ctx).refresh()
+            assertTrue(
+                "expected Unavailable, got $outcome",
+                outcome is RefreshOutcome.Unavailable,
+            )
+        }
+    }
+
+    @Test
+    fun `concurrent refreshes rotate the token once`() {
+        // The live bug behind "session expired": refresh tokens are single-use, and every
+        // screen had its own client, so a burst of refresh attempts rotated the same
+        // token several times over. The losers presented a token revoked microseconds
+        // earlier, got a 401, and reported the session as dead — while the winner's fresh
+        // tokens sat unused in storage.
+        //
+        // One client per process, and a rotation that just happened is shared rather than
+        // repeated, so the burst costs the server exactly one request.
+        server.enqueue(
+            json("""{"access_token":"fresh-token","refresh_token":"new-refresh","expires_in":1800}""")
+        )
+
+        val client = ApiClient(ctx)
+        val outcomes = runBlocking {
+            coroutineScope {
+                (1..3).map { async(Dispatchers.IO) { client.refresh() } }.awaitAll()
+            }
+        }
+
+        assertEquals("three callers, one rotation", 1, server.requestCount)
+        assertTrue(
+            "every caller should get the live token, got $outcomes",
+            outcomes.all { it is RefreshOutcome.Refreshed && it.accessToken == "fresh-token" },
+        )
     }
 
     @Test

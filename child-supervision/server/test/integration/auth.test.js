@@ -145,6 +145,26 @@ test('refresh tokens', async (t) => {
     assert.equal(second.status, 200);
   });
 
+  await t.test('concurrent refreshes of one token produce exactly one session', async () => {
+    // Two requests with the same token used to both succeed — each revoked the row and
+    // minted a replacement, so a replay went unnoticed and the client came away with a
+    // token the next rotation had already killed. On the phone this is what "session
+    // expired" was made of: several clients racing to rotate, and the losers being told
+    // their perfectly good session was over.
+    const parent = await api.registerParent({ email: EMAIL });
+
+    // Four rather than two: the read that finds the token and the claim on it are two
+    // statements, and the requests have to actually overlap for the window to be open.
+    const all = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        api.post('/auth/refresh', { refresh_token: parent.refresh_token })
+      )
+    );
+
+    const granted = all.filter((r) => r.status === 200);
+    assert.equal(granted.length, 1, `exactly one request may spend the token, got ${all.map((r) => r.status)}`);
+  });
+
   await t.test('rejects a made-up token', async () => {
     const { status } = await api.post('/auth/refresh', { refresh_token: 'x'.repeat(40) });
     assert.equal(status, 401);

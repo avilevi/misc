@@ -24,7 +24,7 @@ data class ParentPairState(
 
 class ParentPairViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val api = ApiClient(app)
+    private val api = ApiClient.get(app)
 
     private val _state = MutableStateFlow(ParentPairState())
     val state: StateFlow<ParentPairState> = _state.asStateFlow()
@@ -100,7 +100,7 @@ data class ChildPairState(
 
 class ChildPairViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val api = ApiClient(app)
+    private val api = ApiClient.get(app)
 
     private val _state = MutableStateFlow(ChildPairState())
     val state: StateFlow<ChildPairState> = _state.asStateFlow()

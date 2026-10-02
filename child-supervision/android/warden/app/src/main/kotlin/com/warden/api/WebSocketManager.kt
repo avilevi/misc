@@ -229,13 +229,14 @@ class WebSocketManager(
     val audioFrames: SharedFlow<AudioFrame.Parsed> = _audioFrames.asSharedFlow()
 
     /**
-     * Called on an authentication rejection, before giving up. Returning true means a
-     * fresh credential was obtained and a retry is worth attempting.
+     * Called on an authentication rejection. The outcome decides what happens next: a
+     * rotated credential is retried at once, a refusal ends the loop, and a refresh that
+     * could not be attempted — [RefreshOutcome.Unavailable] — backs off and tries again.
      *
      * Left null for child devices, whose token does not expire — a rejection there is
      * genuine and retrying would not help.
      */
-    var onAuthRejected: (suspend () -> Boolean)? = null
+    var onAuthRejected: (suspend () -> RefreshOutcome)? = null
 
     /** Set by the service so it can report the child's capability set in `hello`. */
     var helloExtras: (() -> Map<String, Any?>) = { emptyMap() }
@@ -302,14 +303,21 @@ class WebSocketManager(
                 }
 
                 ReconnectPolicy.CLOSE_AUTH_FAILED -> {
-                    val refreshed = runCatching { onAuthRejected?.invoke() ?: false }
-                        .getOrDefault(false)
+                    val recovery = runCatching { onAuthRejected?.invoke() }
+                        .getOrElse { e ->
+                            Log.w(TAG, "auth recovery threw: ${e.message}")
+                            RefreshOutcome.Unavailable(e.message ?: e.javaClass.simpleName)
+                        }
+                        // A parent with no recovery hook cannot be assumed dead: nothing
+                        // was learned either way, so back off rather than give up.
+                        ?: RefreshOutcome.Unavailable("no credential recovery is wired up")
 
                     // Plain ifs rather than a `when` over the sealed type: the branches
                     // need `continue` and `return` out of the enclosing loop, and
                     // spelling that out reads better than nesting them in a subject
-                    // expression.
-                    val decision = ReconnectPolicy.afterAuthRejection(role, refreshed, authAttempts)
+                    // expression. RetryLater deliberately falls through to the backoff
+                    // below, which is what makes an unattempted refresh recoverable.
+                    val decision = ReconnectPolicy.afterAuthRejection(role, recovery, authAttempts)
                     if (decision is ReconnectPolicy.Decision.RetryNow) {
                         authAttempts++
                         Log.i(TAG, "credential refreshed — retrying immediately")
@@ -319,6 +327,7 @@ class WebSocketManager(
                         setFatal(decision)
                         return
                     }
+                    Log.i(TAG, "auth rejection not resolved (${recovery::class.simpleName}) — backing off")
                 }
 
                 else -> Unit // ordinary drop; fall through to backoff

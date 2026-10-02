@@ -19,6 +19,8 @@ class ReconnectPolicyTest {
     private val parent = "parent"
     private val child = "child"
 
+    private fun refreshed() = RefreshOutcome.Refreshed("a-fresh-access-token")
+
     // ── Authentication rejections ─────────────────────────────────────────────
 
     @Test
@@ -27,7 +29,7 @@ class ReconnectPolicyTest {
         // is still good, so the rejection is expected and recoverable.
         val decision = ReconnectPolicy.afterAuthRejection(
             role = parent,
-            refreshSucceeded = true,
+            recovery = refreshed(),
             attemptsSoFar = 0,
         )
 
@@ -35,12 +37,12 @@ class ReconnectPolicyTest {
     }
 
     @Test
-    fun `a parent whose refresh failed is told to sign in`() {
+    fun `a parent whose refresh was refused is told to sign in`() {
         // The refresh token is dead — 30 days old, or revoked. Retrying cannot help and
         // looping would hide the real problem behind a spinner.
         val decision = ReconnectPolicy.afterAuthRejection(
             role = parent,
-            refreshSucceeded = false,
+            recovery = RefreshOutcome.Rejected,
             attemptsSoFar = 0,
         )
 
@@ -50,12 +52,31 @@ class ReconnectPolicyTest {
     }
 
     @Test
+    fun `a refresh that could not be attempted does not end the session`() {
+        // The bug this case exists for, seen live: the refresh request failed to land —
+        // the network was down, or the rotation lost a race with another one — and the
+        // app declared the session dead. It stopped reconnecting and demanded a sign-in
+        // while the phone was holding valid tokens, and a restart was the only way out.
+        val decision = ReconnectPolicy.afterAuthRejection(
+            role = parent,
+            recovery = RefreshOutcome.Unavailable("connection reset"),
+            attemptsSoFar = 0,
+        )
+
+        assertEquals(
+            "an unanswered refresh must fall through to the ordinary backoff",
+            ReconnectPolicy.Decision.RetryLater,
+            decision,
+        )
+    }
+
+    @Test
     fun `a parent is not allowed to retry forever`() {
         // Without a bound, a server that keeps refusing a freshly minted token would be
         // hammered in a tight loop.
         val decision = ReconnectPolicy.afterAuthRejection(
             role = parent,
-            refreshSucceeded = true,
+            recovery = refreshed(),
             attemptsSoFar = ReconnectPolicy.MAX_AUTH_ATTEMPTS,
         )
 
@@ -67,13 +88,13 @@ class ReconnectPolicyTest {
         // Pins the boundary: attempt 0 is the expected first rejection, and the budget
         // is spent by the time we reach the limit.
         assertTrue(
-            ReconnectPolicy.afterAuthRejection(parent, true, 0) is ReconnectPolicy.Decision.RetryNow
+            ReconnectPolicy.afterAuthRejection(parent, refreshed(), 0) is ReconnectPolicy.Decision.RetryNow
         )
         assertTrue(
-            ReconnectPolicy.afterAuthRejection(parent, true, 1) is ReconnectPolicy.Decision.RetryNow
+            ReconnectPolicy.afterAuthRejection(parent, refreshed(), 1) is ReconnectPolicy.Decision.RetryNow
         )
         assertTrue(
-            ReconnectPolicy.afterAuthRejection(parent, true, 2) is ReconnectPolicy.Decision.GiveUp
+            ReconnectPolicy.afterAuthRejection(parent, refreshed(), 2) is ReconnectPolicy.Decision.GiveUp
         )
     }
 
@@ -84,13 +105,26 @@ class ReconnectPolicyTest {
         // until someone re-pairs the phone.
         val decision = ReconnectPolicy.afterAuthRejection(
             role = child,
-            refreshSucceeded = true, // even with a "successful" refresh, which cannot apply
+            recovery = refreshed(), // even with a "successful" refresh, which cannot apply
             attemptsSoFar = 0,
         )
 
         assertTrue(decision is ReconnectPolicy.Decision.GiveUp)
         decision as ReconnectPolicy.Decision.GiveUp
         assertEquals("re-pairing, not signing in, is the fix", false, decision.needsSignIn)
+    }
+
+    @Test
+    fun `an unreachable refresh does not excuse a child's bad token`() {
+        // A child has no refresh path at all, so nothing about reaching the server can
+        // make its rejection recoverable.
+        val decision = ReconnectPolicy.afterAuthRejection(
+            role = child,
+            recovery = RefreshOutcome.Unavailable("offline"),
+            attemptsSoFar = 0,
+        )
+
+        assertTrue(decision is ReconnectPolicy.Decision.GiveUp)
     }
 
     @Test
@@ -103,8 +137,8 @@ class ReconnectPolicyTest {
     @Test
     fun `every give-up carries a reason worth showing a person`() {
         val decisions = listOf(
-            ReconnectPolicy.afterAuthRejection(parent, false, 0),
-            ReconnectPolicy.afterAuthRejection(child, false, 0),
+            ReconnectPolicy.afterAuthRejection(parent, RefreshOutcome.Rejected, 0),
+            ReconnectPolicy.afterAuthRejection(child, RefreshOutcome.Rejected, 0),
             ReconnectPolicy.afterRevocation(),
         )
 

@@ -132,6 +132,21 @@ object Prefs {
         deviceId?.let { id -> it[KEY_DEVICE_ID] = id }
     }
 
+    /**
+     * Forget the parent's credentials, and nothing else.
+     *
+     * Signing out must not wipe the server address or the language. The address is what
+     * the app signed in *to*: "changing the address requires signing in again" only reads
+     * as a rule if the address survives the signing out, and a self-hosted family would
+     * otherwise silently land back on the default server.
+     */
+    suspend fun clearSession(ctx: Context) = ctx.dataStore.edit {
+        it.remove(KEY_ACCESS_TOKEN)
+        it.remove(KEY_REFRESH_TOKEN)
+        it.remove(KEY_ACCOUNT_EMAIL)
+        it.remove(KEY_ACCOUNT_NAME)
+    }
+
     // ── Child identity ────────────────────────────────────────────────────────
 
     suspend fun getDeviceToken(ctx: Context): String? = ctx.dataStore.data.first()[KEY_DEVICE_TOKEN]

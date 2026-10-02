@@ -5,6 +5,7 @@ import android.util.Log
 import com.warden.api.ApiClient
 import com.warden.api.JwtExpiry
 import com.warden.api.LinkState
+import com.warden.api.RefreshOutcome
 import com.warden.api.WsMessage
 import com.warden.api.WebSocketManager
 import com.warden.audio.AudioPlayer
@@ -127,9 +128,27 @@ object ParentSession {
             // backgrounded — there is deliberately no foreground service on a parent's
             // phone — so returning to a dead manager and doing nothing is how the app
             // ends up stuck on "reconnecting" forever.
-            existing.ensureRunning()
+            //
+            // A terminal verdict needs the same treatment, for the same reason: it was
+            // passed about a credential the phone may no longer be holding — replaced by
+            // a sign-in since, or a rotation that lost a race — and reopening this screen
+            // is the "someone has acted" it was waiting for. ensureRunning() honours the
+            // verdict; start() does not, deliberately. Honouring it here is how the app
+            // went on saying "session expired" across two fresh sign-ins, with a good
+            // session in storage the whole time.
+            if (existing.link.value is LinkState.Fatal) {
+                Log.i(TAG, "reopened after giving up — trying once more")
+                existing.start()
+            } else {
+                existing.ensureRunning()
+            }
             return
         }
+
+        // One client for the process, so its refresh mutex actually serialises: several
+        // instances rotating the same single-use refresh token race each other, and the
+        // losers are refused with a 401 that reads as a dead session.
+        val api = ApiClient.get(app)
 
         val socket = WebSocketManager(app, Prefs.ROLE_PARENT) {
             // Called before every connect attempt, including reconnects.
@@ -140,15 +159,23 @@ object ParentSession {
             val stored = Prefs.getAccessToken(app)
             if (stored != null && !JwtExpiry.isExpired(stored)) {
                 stored
-            } else {
-                ApiClient(app).refreshSessionOrNull() ?: stored
+            } else when (val outcome = api.refresh()) {
+                is RefreshOutcome.Refreshed -> outcome.accessToken
+
+                // Nothing was learned — so hand over what we have and let the server
+                // decide. A 4401 comes back through the rejection path below, which is
+                // the only place allowed to conclude the session is over. Treating a
+                // refresh we could not even attempt as that conclusion is what told a
+                // parent with a live session to sign in again.
+                else -> stored
             }
         }
 
         socket.onAuthRejected = {
-            // The server refused us, so the token is definitively bad regardless of what
-            // its expiry claim says. Force a refresh and let the policy decide.
-            ApiClient(app).refreshSession()
+            // The server refused us, so whatever the token's expiry claim says, it is not
+            // being honoured. Rotate, and report which way it went: "the server refused
+            // the refresh token" ends the loop, "we could not reach the server" does not.
+            api.refresh()
         }
 
         ws = socket
@@ -353,12 +380,23 @@ object ParentSession {
      */
     fun onResume(ctx: Context) {
         val socket = ws ?: return
-        if (socket.link.value is LinkState.Fatal) return
+
+        // A terminal verdict was passed about a credential the phone may no longer be
+        // holding — a sign-in since, or a rotation that lost a race. Coming back to the
+        // app is exactly the "someone has acted" it was waiting for, so it gets one
+        // attempt. start() rather than ensureRunning(): ensureRunning honours the verdict,
+        // and honouring it here is how the app stayed dead across two fresh sign-ins.
+        if (socket.link.value is LinkState.Fatal) {
+            Log.i(TAG, "resumed after giving up — trying once more")
+            socket.start()
+            return
+        }
+
         if (!socket.isStale()) return
 
         Log.i(TAG, "resumed with a stale connection — refreshing and reconnecting")
         scope.launch {
-            runCatching { ApiClient(ctx.applicationContext).refreshSession() }
+            runCatching { ApiClient.get(ctx.applicationContext).refresh() }
                 .onFailure { Log.w(TAG, "refresh on resume failed: ${it.message}") }
             socket.reconnectNow()
         }
@@ -402,7 +440,7 @@ object ParentSession {
 
     /** Refresh the snapshot over REST — used on pull-to-refresh and after a command. */
     suspend fun refresh(ctx: Context) {
-        val list = runCatching { com.warden.api.ApiClient(ctx).listDevices() }
+        val list = runCatching { ApiClient.get(ctx).listDevices() }
             .onFailure { Log.w(TAG, "refresh failed: ${it.message}") }
             .getOrNull() ?: return
 
