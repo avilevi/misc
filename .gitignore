@@ -28,6 +28,29 @@ hc_export_app/build/
 hc_export_app/.idea/
 hc_export_app/captures/
 
+# parking-reminder — its own repository (avilevi/parking-reminder) since 2026-09-27,
+# and private, unlike this one. The whole directory is opaque from here: it carries its
+# own .gitignore for the decompile tooling and the build output, and nothing under it
+# should ever be committed to this repo.
+/parking-reminder/
+
+# wrist-terminal — its own repository (avilevi/wrist-terminal) since 2026-09-28,
+# and private, like parking-reminder. Nothing under it should ever be committed
+# to this repo; commit app changes there, not here.
+/wrist-terminal/
+
+# familylink-watch — its own repository (private) since 2026-11-09. A Wear OS
+# remote for Family Link (lock/unlock/bonus time) with a small bridge and a
+# Playwright auth service. It holds a full Google session in `data/`, so nothing
+# under it belongs in this public repo.
+/familylink-watch/
+
+# whatsapp-assistant — its own repository (avilevi/whatsapp-assistant, private)
+# since 2026-11-17. It carries the Android app, the Baileys scheduler server, and
+# the deployment scripts; server/.env holds the API token and the WhatsApp session
+# lives in its data volume. Commit app changes there, not here.
+/whatsapp-assistant/
+
 # Editor / OS
 .DS_Store
 *.swp
