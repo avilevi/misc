@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "comment": "The phone is the stable route to the watch. Its Tailscale address survives Wi-Fi/mobile changes and adb over it works; mDNS names do not resolve over Tailscale, so always use the IP. The watch's own Wi-Fi leases are seeds, not routes: the wireless-debugging port rotates and is discovered with mDNS or read off the watch's Wireless debugging screen.",
+  "phone": {
+    "label": "Avi's S23 Ultra",
+    "tailscale_ip": "100.74.154.110",
+    "ssh_port": 8022,
+    "ssh_user": "u0_a412",
+    "adb": "adb",
+    "known_wifi_ips": []
+  },
+  "watches": [
+    {
+      "id": "watch-ultra",
+      "label": "Galaxy Watch Ultra",
+      "model": "SM-L705F",
+      "characteristics": "watch",
+      "known_addresses": [
+        {
+          "address": "192.168.31.236",
+          "note": "home Wi-Fi lease seen 2026-09-30; port rotates"
+        },
+        {
+          "address": "192.168.31.234",
+          "note": "home Wi-Fi lease seen 2026-11-10; port rotates"
+        }
+      ],
+      "desired_settings": {
+        "screen_off_timeout": 60000
+      }
+    }
+  ]
+}
