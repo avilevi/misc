@@ -51,6 +51,13 @@ hc_export_app/captures/
 # lives in its data volume. Commit app changes there, not here.
 /whatsapp-assistant/
 
+# personal-assistant — its own repository (avilevi/personal-assistant, private)
+# since 2026-11-20. The reservation engine (booker/) and the booking agent that
+# is built on it (agent/). The agent is still registered with Claude Code from
+# inside the repo, by symlink into ~/.claude/agents/. Commit changes there, not
+# here.
+/personal-assistant/
+
 # Editor / OS
 .DS_Store
 *.swp
