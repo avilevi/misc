@@ -61,3 +61,8 @@ hc_export_app/captures/
 # Editor / OS
 .DS_Store
 *.swp
+
+# taxi/ — reverse-engineering scratch for the Gett API (decompiled APK, jadx
+# output). Notes and code live in personal-assistant/taxi; nothing here is
+# meant to be committed.
+/taxi/
