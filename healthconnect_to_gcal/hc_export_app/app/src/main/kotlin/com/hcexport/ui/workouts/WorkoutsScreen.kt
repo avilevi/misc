@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -42,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,16 +57,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import android.widget.Toast
+import com.hcexport.ArboxSecretStore
+import com.hcexport.BoostSecretStore
+import com.hcexport.BridgeAthletic
+import com.hcexport.ClassSource
 import com.hcexport.Prefs
 import com.hcexport.R
 import com.hcexport.InteractiveStore
 import com.hcexport.RecordStore
 import com.hcexport.RecordLogic
+import com.hcexport.ScheduledClass
 import com.hcexport.WeekStart
 import com.hcexport.Workout
 import com.hcexport.WorkoutBlock
+import com.hcexport.WorkoutRefresh
+import com.hcexport.WorkoutScheduleStore
 import com.hcexport.WorkoutStore
 import com.hcexport.WorkoutText
+import com.hcexport.WorkoutTypes
 import com.hcexport.ui.CardGap
 import com.hcexport.ui.DataRefresh
 import com.hcexport.ui.EmptyState
@@ -90,6 +101,7 @@ import com.hcexport.ui.theme.Teal
 import com.hcexport.ui.theme.workoutAccent
 import com.hcexport.ui.journal.ScheduleSessionDialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -141,6 +153,42 @@ private val ISO = DateTimeFormatter.ISO_LOCAL_DATE
 
 private fun LocalDate.iso(): String = format(ISO)
 
+/**
+ * The two clubs the athlete trains at, each with its own workout source and
+ * its own live timetable:
+ *  - **Hypr** — programming from Arbox, classes booked in Arbox.
+ *  - **Power-Club** — programming from BridgeAthletic, classes booked in Boost.
+ *
+ * A workout the athlete wrote themselves belongs to neither club; it is shown
+ * in both tabs.
+ */
+enum class WorkoutClub(val key: String, val label: String) {
+    HYPR("hypr", "Hypr"),
+    POWER("power", "Power-Club");
+
+    fun includesType(typeKey: String): Boolean =
+        if (WorkoutTypes.isCustom(typeKey)) {
+            true
+        } else {
+            when (this) {
+                HYPR -> typeKey != BridgeAthletic.TYPE_KEY
+                POWER -> typeKey == BridgeAthletic.TYPE_KEY
+            }
+        }
+
+    val classSource: String
+        get() = if (this == POWER) ClassSource.BOOST else ClassSource.ARBOX
+
+    fun connected(context: android.content.Context): Boolean =
+        if (this == POWER) BoostSecretStore.hasCredentials(context)
+        else ArboxSecretStore.hasCredentials(context)
+
+    companion object {
+        fun fromKey(key: String?): WorkoutClub =
+            entries.firstOrNull { it.key == key } ?: HYPR
+    }
+}
+
 @Composable
 fun WorkoutsScreen(
     onBack: () -> Unit,
@@ -151,12 +199,18 @@ fun WorkoutsScreen(
     initialView: String? = null,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val refresh by DataRefresh.tick.collectAsState()
     var resumeTick by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         resumeTick += 1
         onPauseOrDispose { }
     }
+
+    var clubKey by rememberSaveable { mutableStateOf(Prefs.getWorkoutClub(context)) }
+    val club = WorkoutClub.fromKey(clubKey)
+    var refreshingDay by remember { mutableStateOf(false) }
+    var detailClass by remember { mutableStateOf<ScheduledClass?>(null) }
 
     val startView = remember {
         initialView?.let { CalendarView.fromKey(it) }
@@ -186,9 +240,42 @@ fun WorkoutsScreen(
         }
         load = WorkoutsLoad(loaded = true, workouts = workouts, total = total)
     }
-    val workouts = load.workouts
+    val allWorkouts = load.workouts
+    // The two tabs are the same calendar over two sources of programming.
+    val workouts = remember(allWorkouts, clubKey) {
+        allWorkouts.filter { club.includesType(it.typeKey) }
+    }
     val byDate = remember(workouts) { workouts.groupBy { it.date } }
     val accent = Periwinkle
+
+    // The club's live timetable for the loaded window. A class row is a
+    // snapshot; the refresh action replaces it from the club's own API.
+    val scheduleConnected = remember(resumeTick, clubKey) { club.connected(context) }
+    val classes by produceState(
+        emptyList<ScheduledClass>(),
+        rangeStart, rangeEnd, clubKey, refresh, resumeTick,
+    ) {
+        value = if (!scheduleConnected) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) {
+                WorkoutScheduleStore.getBetween(context, club.classSource, rangeStart, rangeEnd)
+            }
+        }
+    }
+
+    fun refreshDay(date: LocalDate) {
+        if (refreshingDay) return
+        refreshingDay = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                WorkoutRefresh.refreshDay(context, date.toString())
+            }
+            refreshingDay = false
+            DataRefresh.bump()
+            Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     var menuKey by remember { mutableStateOf<String?>(null) }
     var scheduleWorkout by remember { mutableStateOf<Workout?>(null) }
@@ -259,6 +346,17 @@ fun WorkoutsScreen(
                     .padding(horizontal = ScreenPadding)
             ) {
                 SegmentedControl(
+                    options = WorkoutClub.entries,
+                    selected = club,
+                    label = { it.label },
+                    onSelect = {
+                        clubKey = it.key
+                        Prefs.setWorkoutClub(context, it.key)
+                    },
+                    accent = accent,
+                )
+                Spacer(Modifier.height(10.dp))
+                SegmentedControl(
                     options = CalendarView.entries,
                     selected = view,
                     label = { it.label },
@@ -280,6 +378,8 @@ fun WorkoutsScreen(
                             date = pageDate,
                             count = workoutsFor(pageDate).size,
                             accent = accent,
+                            refreshing = refreshingDay,
+                            onRefresh = { refreshDay(pageDate) },
                             onPrevious = { shiftPeriod(-1) },
                             onNext = { shiftPeriod(1) },
                         )
@@ -330,6 +430,12 @@ fun WorkoutsScreen(
                     WorkoutsDayPage(
                         date = pageDate,
                         workouts = workoutsFor(pageDate),
+                        classes = classes.filter { it.date == pageDate.iso() },
+                        clubLabel = club.label,
+                        scheduleConnected = scheduleConnected,
+                        refreshing = refreshingDay,
+                        onRefresh = { refreshDay(pageDate) },
+                        onOpenClass = { detailClass = it },
                         showHeading = view != CalendarView.DAY,
                         loaded = load.loaded,
                         total = load.total,
@@ -367,6 +473,14 @@ fun WorkoutsScreen(
                 onScheduled = { DataRefresh.bump() },
             )
         }
+
+        detailClass?.let { cls ->
+            ClassDetailDialog(
+                initial = cls,
+                onDismiss = { detailClass = null },
+                onChanged = { DataRefresh.bump() },
+            )
+        }
     }
 }
 
@@ -374,6 +488,12 @@ fun WorkoutsScreen(
 private fun WorkoutsDayPage(
     date: LocalDate,
     workouts: List<Workout>,
+    classes: List<ScheduledClass>,
+    clubLabel: String,
+    scheduleConnected: Boolean,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onOpenClass: (ScheduledClass) -> Unit,
     showHeading: Boolean,
     loaded: Boolean,
     total: Int,
@@ -385,38 +505,85 @@ private fun WorkoutsDayPage(
     onOpen: (String, String) -> Unit,
     onSync: () -> Unit,
 ) {
+    val minimal = LocalMinimalDesign.current
     Column(Modifier.fillMaxWidth()) {
         if (showHeading) {
-            DayHeading(date = date, count = workouts.size, accent = accent)
+            DayHeading(
+                date = date,
+                count = workouts.size,
+                accent = accent,
+                refreshing = refreshing,
+                onRefresh = onRefresh,
+            )
             Spacer(Modifier.height(12.dp))
+        }
+
+        // The club's live timetable: times, coach, spots and the athlete's own
+        // booking. It is real server state, refreshed on demand.
+        if (scheduleConnected && loaded) {
+            ScheduleSectionHeader(
+                title = "Schedule · $clubLabel",
+                busy = refreshing,
+                onRefresh = onRefresh,
+                accent = accent,
+            )
+            Spacer(Modifier.height(10.dp))
+            if (classes.isEmpty()) {
+                if (!minimal) {
+                    Text(
+                        "No classes listed for this day.",
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate,
+                    )
+                }
+            } else {
+                classes.forEach { cls ->
+                    ClassCard(cls = cls, onClick = { onOpenClass(cls) })
+                    Spacer(Modifier.height(CardGap))
+                }
+            }
+            Spacer(Modifier.height(14.dp))
         }
 
         when {
             !loaded -> com.hcexport.ui.LoadingLine("Loading your calendar…", accent)
 
-            workouts.isEmpty() -> EmptyState(
-                iconRes = R.drawable.ic_flame,
-                title = if (total == 0) "No workouts yet" else "Rest day",
-                message = if (total == 0)
-                    "Sync to pull the latest programming into the calendar."
-                else
-                    "Nothing programmed for ${RecordLogic.formatDate(date.iso())}.",
-                accent = accent,
-                actionText = if (total == 0) "Sync now" else null,
-                onAction = if (total == 0) onSync else null,
-            )
+            workouts.isEmpty() -> {
+                // Classes alone are a real day: only an empty timetable and an
+                // empty archive are a rest day.
+                if (!scheduleConnected || classes.isEmpty()) {
+                    EmptyState(
+                        iconRes = R.drawable.ic_flame,
+                        title = if (total == 0) "No workouts yet" else "Rest day",
+                        message = if (total == 0)
+                            "Sync to pull the latest programming into the calendar."
+                        else
+                            "Nothing programmed for ${RecordLogic.formatDate(date.iso())}.",
+                        accent = accent,
+                        actionText = if (total == 0) "Sync now" else null,
+                        onAction = if (total == 0) onSync else null,
+                    )
+                }
+            }
 
-            else -> workouts.forEach { workout ->
-                val key = "${workout.date}/${workout.typeKey}"
-                WorkoutCard(
-                    workout = workout,
-                    menuOpen = menuKey == key,
-                    onMenuClick = { onMenuClick(key) },
-                    onDismissMenu = onDismissMenu,
-                    onSchedule = { onSchedule(workout) },
-                    onClick = { onOpen(workout.date, workout.typeKey) },
-                )
-                Spacer(Modifier.height(CardGap))
+            else -> {
+                if (scheduleConnected && !minimal && classes.isNotEmpty()) {
+                    SectionLabel("Programming", color = Slate)
+                    Spacer(Modifier.height(10.dp))
+                }
+                workouts.forEach { workout ->
+                    val key = "${workout.date}/${workout.typeKey}"
+                    WorkoutCard(
+                        workout = workout,
+                        menuOpen = menuKey == key,
+                        onMenuClick = { onMenuClick(key) },
+                        onDismissMenu = onDismissMenu,
+                        onSchedule = { onSchedule(workout) },
+                        onClick = { onOpen(workout.date, workout.typeKey) },
+                    )
+                    Spacer(Modifier.height(CardGap))
+                }
             }
         }
     }
@@ -682,6 +849,8 @@ private fun DayHero(
     date: LocalDate,
     count: Int,
     accent: Color,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -719,7 +888,14 @@ private fun DayHero(
                 color = Mist,
             )
             Spacer(Modifier.height(10.dp))
-            Tag(if (count == 0) "REST DAY" else if (count == 1) "1 WORKOUT" else "$count WORKOUTS", accent)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Tag(
+                    if (count == 0) "REST DAY" else if (count == 1) "1 WORKOUT" else "$count WORKOUTS",
+                    accent,
+                )
+                Spacer(Modifier.width(8.dp))
+                DayRefreshButton(refreshing, accent, onRefresh)
+            }
         }
         IconAction(
             icon = {
@@ -733,7 +909,13 @@ private fun DayHero(
 }
 
 @Composable
-private fun DayHeading(date: LocalDate, count: Int, accent: Color) {
+private fun DayHeading(
+    date: LocalDate,
+    count: Int,
+    accent: Color,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
@@ -757,9 +939,33 @@ private fun DayHeading(date: LocalDate, count: Int, accent: Color) {
                 color = Mist,
             )
         }
-        Tag(
-            if (count == 0) "REST DAY" else if (count == 1) "1 WORKOUT" else "$count WORKOUTS",
-            accent,
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Tag(
+                if (count == 0) "REST DAY" else if (count == 1) "1 WORKOUT" else "$count WORKOUTS",
+                accent,
+            )
+            Spacer(Modifier.width(8.dp))
+            DayRefreshButton(refreshing, accent, onRefresh)
+        }
+    }
+}
+
+/** Re-pulls the focused day from whichever clubs are connected. */
+@Composable
+private fun DayRefreshButton(refreshing: Boolean, accent: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(accent.copy(alpha = if (refreshing) 0.07f else 0.13f))
+            .clickable(enabled = !refreshing, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Filled.Refresh,
+            contentDescription = "Refresh this day",
+            tint = accent,
+            modifier = Modifier.size(16.dp),
         )
     }
 }
@@ -806,38 +1012,41 @@ private fun WorkoutCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Box {
-                Box(
-                    Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .clickable(onClickLabel = "Workout actions", onClick = onMenuClick),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Filled.MoreVert,
-                        contentDescription = "Workout actions",
-                        tint = Slate,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = onDismissMenu,
-                ) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                "Schedule journal entry",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Snow,
-                            )
-                        },
-                        onClick = {
-                            onDismissMenu()
-                            onSchedule()
-                        },
-                    )
+            // A user-written workout is already in the journal by construction.
+            if (!WorkoutTypes.isCustom(workout.typeKey)) {
+                Box {
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .clickable(onClickLabel = "Workout actions", onClick = onMenuClick),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.MoreVert,
+                            contentDescription = "Workout actions",
+                            tint = Slate,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = onDismissMenu,
+                    ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    "Schedule journal entry",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Snow,
+                                )
+                            },
+                            onClick = {
+                                onDismissMenu()
+                                onSchedule()
+                            },
+                        )
+                    }
                 }
             }
             Spacer(Modifier.width(2.dp))
@@ -907,7 +1116,8 @@ fun WorkoutDetailScreen(
                 title = "Workout",
                 onBack = onBack,
                 trailing = {
-                    if (display != null) {
+                    // A user-written workout is already in the journal by construction.
+                    if (display != null && !WorkoutTypes.isCustom(display.typeKey)) {
                         Box {
                             IconAction(
                                 icon = {

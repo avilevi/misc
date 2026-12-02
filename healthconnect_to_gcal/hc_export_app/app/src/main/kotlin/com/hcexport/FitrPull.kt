@@ -228,10 +228,13 @@ object FitrPull {
         val out = mutableListOf<FitrSection>()
         for (i in 0 until arr.length()) {
             val sec = arr.optJSONObject(i) ?: continue
+            // org.json turns JSON null into the string "null"; a section with
+            // no description must stay empty or the workout reads "null".
+            fun text(key: String): String = if (sec.isNull(key)) "" else sec.optString(key)
             out += FitrSection(
                 id = sec.optInt("id"),
-                title = sec.optString("title"),
-                description = sec.optString("description"),
+                title = text("title"),
+                description = text("description"),
                 position = sec.optInt("position", i),
                 attachments = parseAttachments(sec.optJSONArray("attachments")),
             )

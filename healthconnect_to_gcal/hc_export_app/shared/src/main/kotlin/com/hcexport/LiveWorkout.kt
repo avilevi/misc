@@ -53,6 +53,14 @@ data class LiveSection(
     val clocked: Boolean = false,
     /** The repeating round's label, for an AMRAP. */
     val roundLabel: String = "",
+    /**
+     * An EMOM: every movement is its own window ([intervalSeconds]) on the
+     * minute, and marking it done does not move on — the next movement starts
+     * when the window ends. Rounds still group the movements into cycles.
+     */
+    val emom: Boolean = false,
+    /** The whole EMOM's clock ("20 min EMOM"), shown under the window countdown. */
+    val totalSeconds: Int? = null,
 ) {
     /** Only scored work carries a result of its own; see [InteractiveSection]. */
     val showsSectionResult: Boolean
@@ -113,24 +121,38 @@ object LiveWorkout {
             .filter { it.isNotBlank() }
             .joinToString(" · ")
         val statedInterval = LiveTiming.intervalSeconds(labels) ?: minuteLabels(section)
+        // An EMOM is not one clock: every movement gets its own window on the
+        // minute, and the piece's own total is only the small counter. Rounds
+        // still group the movements into cycles ("Round 2 of 5").
+        val emom = LiveTiming.isEmom(labels) &&
+            statedInterval != null && items.isNotEmpty()
         val interval = when {
+            emom -> statedInterval
             roundsBased -> null
             statedInterval != null -> statedInterval
             section.kind == "strength" -> defaultIntervalSeconds.coerceIn(10, 900)
             else -> null
         }
-        val clocked = roundsBased || (section.kind == "metcon" && interval == null)
+        val clocked = if (emom) false else {
+            roundsBased || (section.kind == "metcon" && interval == null)
+        }
         val roundLabel = section.rounds.firstOrNull()?.label
             ?: derived?.firstOrNull()?.label
             ?: ""
-        val amrap = roundsBased && roundCount == 1 &&
+        val amrap = !emom && roundsBased && roundCount == 1 &&
             (LiveTiming.isAmrap(labels) || roundLabel.contains("each round", true))
         // "4 x 5:00 rounds with 1:00 rest" is a round clock, not a section cap.
         val roundSeconds =
-            if (roundsBased) LiveTiming.roundSeconds(labels) else null
+            if (roundsBased && !emom) LiveTiming.roundSeconds(labels) else null
         val restSeconds =
             if (roundSeconds != null) LiveTiming.restSeconds(labels) else null
         val roundTimed = roundSeconds != null && roundCount > 0 && !amrap
+        // "20 min EMOM" states the piece's total; without one, the windows are.
+        val emomTotal = if (emom) {
+            LiveTiming.timeCapSeconds(labels) ?: (items.size * (interval ?: 60))
+        } else {
+            null
+        }
 
         return LiveSection(
             index = index,
@@ -151,6 +173,8 @@ object LiveWorkout {
             isAmrap = amrap,
             clocked = clocked,
             roundLabel = if (amrap) roundLabel else "",
+            emom = emom,
+            totalSeconds = emomTotal,
         )
     }
 
@@ -326,6 +350,18 @@ object LiveTiming {
             text.contains("as many reps", ignoreCase = true)
 
     /**
+     * Every-minute-on-the-minute work: the workout declares a window per
+     * movement, and the piece runs as one window after another rather than as
+     * a single clock.
+     */
+    fun isEmom(text: String): Boolean =
+        EMOM.containsMatchIn(text) ||
+            E_MINUTES_LONG.containsMatchIn(text) ||
+            E_MINUTES.containsMatchIn(text) ||
+            E_SECONDS.containsMatchIn(text) ||
+            ON_THE_MINUTE.containsMatchIn(text)
+
+    /**
      * The length of each round in a round-timed piece:
      * "4 x 5:00", "4 rounds of 5:00", "5:00 rounds", "4 rounds x 5 minutes".
      */
@@ -429,6 +465,8 @@ object LiveTiming {
         Regex("""\bE(\d{1,2})M(?:O|0)M\b""", RegexOption.IGNORE_CASE)
     private val E_MINUTES = Regex("""\bE(\d{1,2})M\b""", RegexOption.IGNORE_CASE)
     private val EMOM = Regex("""\bEMOM\b""", RegexOption.IGNORE_CASE)
+    private val ON_THE_MINUTE =
+        Regex("""\bon\s+the\s+minute\b""", RegexOption.IGNORE_CASE)
 
     private val CAP_CLOCK = Regex(
         """(\d{1,2}):([0-5]\d)\s*(?:min(?:ute)?s?\s*)?(?:time\s*)?cap\b""",
@@ -533,6 +571,186 @@ object LiveTiming {
         """\brest\s*(?:of\s*)?(\d{1,3})\s*(?:s|sec|secs|seconds?)\b""",
         RegexOption.IGNORE_CASE,
     )
+}
+
+/**
+ * The order a section's steps are performed in.
+ *
+ * A round normally runs its movements 1-2-3, but a workout may start a round
+ * on any movement and circle back — starting at 2 gives 2-3-1 — and every
+ * round of that section follows the same order. Work without rounds keeps the
+ * plan's own row order.
+ *
+ * The indices used here are positions in [LiveSection.items], which stay in
+ * plan order. Only the walk is reordered, so values, scopes and the "reached
+ * here" marker keep pointing at the row the plan editor shows.
+ */
+object LiveOrder {
+
+    /** How many movements the section's largest round holds; 0 for set-based work. */
+    fun movementsInRound(section: LiveSection): Int =
+        roundWithMostMovements(section)?.let { indicesInRound(section, it).size } ?: 0
+
+    /** A start movement that actually exists in the section's round. */
+    fun clampRotation(section: LiveSection, start: Int): Int {
+        val count = movementsInRound(section)
+        return if (count <= 1) 0 else start.coerceIn(0, count - 1)
+    }
+
+    /**
+     * Every step of the section, in the order it is performed. [roundStart]
+     * rotates the round sequence itself (A/B intervals can begin on B), and
+     * [rotation] rotates each round's movements.
+     */
+    fun walk(
+        section: LiveSection,
+        rotation: Int = 0,
+        roundStart: Int = 0,
+    ): List<Int> =
+        if (section.roundCount <= 0) {
+            section.items.indices.toList()
+        } else {
+            roundSequence(section, roundStart).flatMap { round ->
+                indicesInRound(section, round, rotation)
+            }
+        }
+
+    /** The rounds in performance order, starting at [roundStart] and wrapping. */
+    fun roundSequence(section: LiveSection, roundStart: Int = 0): List<Int> {
+        if (section.roundCount <= 0) return emptyList()
+        val start = roundStart.coerceIn(0, section.roundCount - 1)
+        return List(section.roundCount) { offset ->
+            (start + offset) % section.roundCount
+        }
+    }
+
+    /** The step performed after [from], or null at the section's end. */
+    fun next(
+        section: LiveSection,
+        from: Int,
+        rotation: Int = 0,
+        roundStart: Int = 0,
+    ): Int? = neighbour(walk(section, rotation, roundStart), from, 1)
+
+    /** The step performed before [from], or null at the section's start. */
+    fun previous(
+        section: LiveSection,
+        from: Int,
+        rotation: Int = 0,
+        roundStart: Int = 0,
+    ): Int? = neighbour(walk(section, rotation, roundStart), from, -1)
+
+    /** The step after [from] inside its own round, or null at the round's end. */
+    fun nextInRound(section: LiveSection, from: Int, rotation: Int = 0): Int? {
+        if (section.roundCount <= 0) return next(section, from, rotation)
+        val round = section.items.getOrNull(from)?.roundIndex ?: return null
+        return neighbour(indicesInRound(section, round, rotation), from, 1)
+    }
+
+    /** The round performed after [round], or null when it was the last one. */
+    fun roundAfter(section: LiveSection, round: Int, roundStart: Int = 0): Int? {
+        val sequence = roundSequence(section, roundStart)
+        val position = sequence.indexOf(round)
+        return if (position >= 0 && position < sequence.lastIndex) {
+            sequence[position + 1]
+        } else {
+            null
+        }
+    }
+
+    /** The movement a round starts with under [rotation]. */
+    fun firstOfRound(section: LiveSection, round: Int, rotation: Int = 0): Int? =
+        indicesInRound(section, round, rotation).firstOrNull()
+
+    /** Where [index] sits in the performed order; -1 when it is not a row. */
+    fun position(
+        section: LiveSection,
+        index: Int,
+        rotation: Int = 0,
+        roundStart: Int = 0,
+    ): Int = walk(section, rotation, roundStart).indexOf(index)
+
+    /**
+     * The distinct round shapes in plan order — the choices a "start with
+     * round" control offers. Repeated identical rounds appear once.
+     */
+    fun roundOptions(section: LiveSection): List<RoundOption> {
+        if (section.roundCount <= 0) return emptyList()
+        val seen = LinkedHashMap<String, RoundOption>()
+        for (round in 0 until section.roundCount) {
+            val indices = indicesInRound(section, round)
+            if (indices.isEmpty()) continue
+            val shape = indices.joinToString("\u0001") { index ->
+                val item = section.items[index]
+                "${item.name}\u0002${item.target}"
+            }
+            if (!seen.containsKey(shape)) {
+                seen[shape] = RoundOption(
+                    round = round,
+                    label = roundLabel(section, round),
+                    movements = indices.size,
+                )
+            }
+        }
+        return seen.values.toList()
+    }
+
+    /** A short name for a round: the block letter after a dash, else its label. */
+    fun roundLabel(section: LiveSection, round: Int): String {
+        val label = section.items.firstOrNull { it.roundIndex == round }
+            ?.roundLabel
+            ?.trim()
+            .orEmpty()
+        if (label.isBlank()) return "Round ${round + 1}"
+        val suffix = ROUND_SUFFIX.find(label)?.groupValues?.get(1)?.trim()
+        return suffix?.takeIf { it.isNotBlank() } ?: label
+    }
+
+    data class RoundOption(val round: Int, val label: String, val movements: Int)
+
+    /**
+     * The section's round movements in plan order, one entry per movement —
+     * what a "start with" chooser offers. A section whose rounds differ in
+     * shape (A/B intervals) offers its fullest round: those are the movements
+     * an order can actually reorder, and shorter rounds simply keep theirs.
+     */
+    fun roundMovements(section: LiveSection): List<Int> =
+        roundWithMostMovements(section)?.let { indicesInRound(section, it) } ?: emptyList()
+
+    /** The round holding the most movements (the first such round on a tie). */
+    fun roundWithMostMovements(section: LiveSection): Int? {
+        if (section.roundCount <= 0) return null
+        var best: Int? = null
+        var bestCount = 0
+        for (round in 0 until section.roundCount) {
+            val count = indicesInRound(section, round).size
+            if (count > bestCount) {
+                best = round
+                bestCount = count
+            }
+        }
+        return best
+    }
+
+    private fun indicesInRound(
+        section: LiveSection,
+        round: Int,
+        rotation: Int = 0,
+    ): List<Int> {
+        val indices = section.items.indices.filter { section.items[it].roundIndex == round }
+        if (indices.size <= 1) return indices
+        val start = rotation.coerceIn(0, indices.size - 1)
+        return indices.drop(start) + indices.take(start)
+    }
+
+    private fun neighbour(order: List<Int>, from: Int, step: Int): Int? {
+        val position = order.indexOf(from)
+        if (position < 0) return null
+        return order.getOrNull(position + step)
+    }
+
+    /** "Interval 2 - B" -> "B"; anything else is left whole. */
+    private val ROUND_SUFFIX = Regex("""[-–—]\s*([^-–—]{1,12})$""")
 }
 
 /**

@@ -449,6 +449,27 @@ object InteractiveRows {
 }
 
 /**
+ * Whether two plans fill the same rows in the same places. Values are keyed by
+ * position, so an AI revision that keeps the shape can keep what the user has
+ * already entered; one that changes sections or rows cannot.
+ */
+object InteractiveShape {
+
+    fun same(a: InteractivePlan, b: InteractivePlan): Boolean {
+        if (a.sections.size != b.sections.size) return false
+        for (index in a.sections.indices) {
+            val left = a.sections[index]
+            val right = b.sections[index]
+            if (left.kind != right.kind) return false
+            if (InteractiveRows.scopes(left, index) != InteractiveRows.scopes(right, index)) {
+                return false
+            }
+        }
+        return true
+    }
+}
+
+/**
  * The "reached here" boundary of a section: the last row the user actually got
  * to. Rows up to it count as done even when their fields still hold only the
  * prefilled prescription; rows after it were not reached and are left out of

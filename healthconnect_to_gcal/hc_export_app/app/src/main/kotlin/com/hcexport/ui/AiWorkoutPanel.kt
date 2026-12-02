@@ -99,6 +99,7 @@ import com.hcexport.InteractiveResults
 import com.hcexport.InteractiveRounds
 import com.hcexport.InteractiveRows
 import com.hcexport.InteractiveSection
+import com.hcexport.InteractiveShape
 import com.hcexport.InteractiveStore
 import com.hcexport.JournalAiPlan
 import com.hcexport.JournalFeed
@@ -176,6 +177,17 @@ class AiWorkoutState internal constructor(
         private set
     var generating by mutableStateOf(false)
         private set
+    /** An "adjust with AI" request is in flight. */
+    var adjusting by mutableStateOf(false)
+        private set
+    /** Why the last adjustment could not be applied. */
+    var adjustError by mutableStateOf<String?>(null)
+        private set
+
+    /** Opening the adjust section starts from a clean error line. */
+    fun clearAdjustError() {
+        adjustError = null
+    }
     var needsKey by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
@@ -284,6 +296,51 @@ class AiWorkoutState internal constructor(
         if (AiKeyStore.hasKey(context, AiConfigStore.activeProviderKey(context))) {
             needsKey = false
             generate()
+        }
+    }
+
+    /**
+     * Revise this workout's plan with the AI: the instruction says what to
+     * change, the model returns the same workout adjusted. Values survive a
+     * revision that keeps the row shape; a structural change starts them over.
+     */
+    suspend fun adjust(instruction: String) {
+        val currentPlan = plan ?: return
+        val text = instruction.trim()
+        if (text.isBlank() || adjusting) return
+        val provider = AiConfigStore.activeProviderKey(context)
+        if (!AiKeyStore.hasKey(context, provider)) {
+            adjustError = "Add an API key for " +
+                "${AiConfigStore.getActive(context).provider.label} in Settings → AI."
+            return
+        }
+        adjusting = true
+        adjustError = null
+        val result = try {
+            AiClient.adjustPlan(context, workout, currentPlan, text)
+        } finally {
+            adjusting = false
+        }
+        result.onSuccess { generated ->
+            val keepValues = InteractiveShape.same(currentPlan, generated.plan)
+            withContext(Dispatchers.IO) {
+                InteractiveStore.replacePlan(
+                    ctx = context,
+                    date = date,
+                    typeKey = typeKey,
+                    planJson = generated.plan.toJson().toString(),
+                    model = generated.displayName,
+                    keepResults = keepValues,
+                )
+            }
+            plan = generated.plan
+            if (!keepValues) results = emptyMap()
+            modelId = generated.displayName
+            saveState = SaveState.Saved
+            WearPushWorker.enqueue(context, delayMs = 1_500L)
+            DataRefresh.bump()
+        }.onFailure {
+            adjustError = it.message ?: "Could not adjust the plan."
         }
     }
 
@@ -521,6 +578,10 @@ private fun AiPlanContent(
                 Text(message, style = MaterialTheme.typography.bodyMedium, color = Mist)
             }
         }
+        if (!LocalAiPlanReadOnly.current) {
+            Spacer(Modifier.height(14.dp))
+            AiAdjustSection(state)
+        }
         if (!minimal && onStartLive != null && plan.sections.any {
                 it.exercises.isNotEmpty() || it.rounds.isNotEmpty() || it.metrics.isNotEmpty()
             }
@@ -551,6 +612,145 @@ private fun AiPlanContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = Slate,
                 textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/**
+ * "Adjust with AI": say what is different today — a swapped exercise, another
+ * order, fewer reps — and the plan is revised in place. It belongs to the
+ * workout, not to a chat, so the result is the plan the live session runs.
+ */
+@Composable
+internal fun AiAdjustSection(state: AiWorkoutState) {
+    var open by remember { mutableStateOf(false) }
+    var text by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+
+    HcCard(contentPadding = PaddingValues(16.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable {
+                    if (!open) state.clearAdjustError()
+                    open = !open
+                }
+                .padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_ai),
+                contentDescription = null,
+                tint = Periwinkle,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "Adjust with AI",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                color = Snow,
+            )
+            Text(
+                if (open) "CLOSE" else "OPEN",
+                style = MaterialTheme.typography.labelSmall,
+                color = Periwinkle,
+            )
+        }
+        if (!open) return@HcCard
+        Spacer(Modifier.height(10.dp))
+        if (!LocalMinimalDesign.current) {
+            Text(
+                "Say what should change — an order, a swap, reps, a load.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Slate,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(CardHigh)
+                .border(1.dp, Hairline, RoundedCornerShape(14.dp)),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Snow),
+            cursorBrush = SolidColor(Periwinkle),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+            decorationBox = { inner ->
+                Box(Modifier.fillMaxSize().padding(12.dp)) {
+                    if (text.isBlank()) {
+                        Text(
+                            "e.g. start with the B intervals; swap the row for the bike; " +
+                                "20 push presses",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Slate,
+                        )
+                    }
+                    inner()
+                }
+            },
+        )
+        state.adjustError?.let { message ->
+            Spacer(Modifier.height(8.dp))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = Danger)
+        }
+        Spacer(Modifier.height(10.dp))
+        if (state.adjusting) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    color = Periwinkle,
+                    strokeWidth = 2.dp,
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Adjusting the workout…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Mist,
+                )
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecondaryButton(
+                    text = "Cancel",
+                    onClick = {
+                        open = false
+                        text = ""
+                    },
+                    modifier = Modifier.weight(1f),
+                    accent = Slate,
+                )
+                PrimaryButton(
+                    "Apply",
+                    onClick = {
+                        focus.clearFocus()
+                        scope.launch {
+                            state.adjust(text)
+                            if (state.adjustError == null) {
+                                text = ""
+                                open = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    accent = Periwinkle,
+                )
+            }
+        }
+        if (!LocalMinimalDesign.current && state.results.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Entered values stay when the exercises still line up; a structural " +
+                    "change starts them over.",
+                style = MaterialTheme.typography.labelSmall,
+                color = Slate,
             )
         }
     }

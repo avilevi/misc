@@ -155,6 +155,86 @@ class LiveWorkoutTest {
     }
 
     @Test
+    fun `a rounds EMOM runs one window per movement and keeps its cycles`() {
+        val emom = InteractivePlan.fromJson(
+            """
+            {"title":"X","sections":[{"title":"METCON","kind":"metcon",
+              "notes":"20 min EMOM: one movement per minute, repeating the 4-movement cycle 5 times.",
+              "rounds":[
+                {"label":"Round 1","movements":[
+                  {"name":"Air Squats","target":"15"},
+                  {"name":"Row","target":"15 cal"},
+                  {"name":"Sit-ups","target":"20"},
+                  {"name":"Swings","target":"15"}]},
+                {"label":"Round 2","movements":[
+                  {"name":"Air Squats","target":"15"},
+                  {"name":"Row","target":"15 cal"},
+                  {"name":"Sit-ups","target":"20"},
+                  {"name":"Swings","target":"15"}]}
+              ]}]}
+            """.trimIndent()
+        )!!
+        val section = LiveWorkout.build(emom).sections.single()
+        assertEquals(2, section.roundCount)
+        assertTrue(section.emom)
+        assertEquals(60, section.intervalSeconds)
+        assertEquals(1200, section.totalSeconds)
+        assertFalse(section.clocked)
+        assertFalse(section.roundTimed)
+        // Rounds group the movements; the walk still runs them one by one.
+        assertEquals("Round 2 of 2", section.items[4].position)
+    }
+
+    @Test
+    fun `today's twenty-minute EMOM runs twenty one-minute windows`() {
+        // The stored plan on the phone on 2026-12-01: one round per minute.
+        val emom = InteractivePlan.fromJson(
+            """
+            {"title":"20 min EMOM","sections":[{"title":"METCON","kind":"metcon",
+              "notes":"20 min EMOM: one movement per minute, repeating the 4-movement cycle 5 times. Each minute is its own 1-minute interval.",
+              "rounds":[
+                {"label":"MIN 1","movements":[{"name":"air squats","target":"15"}]},
+                {"label":"MIN 2","movements":[{"name":"row","target":"15 cal"}]},
+                {"label":"MIN 3","movements":[{"name":"sit ups","target":"20"}]},
+                {"label":"MIN 4","movements":[{"name":"American KB swings","target":"15"}]}
+              ]}]}
+            """.trimIndent()
+        )!!
+        val section = LiveWorkout.build(emom).sections.single()
+        assertTrue(section.emom)
+        assertEquals(60, section.intervalSeconds)
+        assertEquals(1200, section.totalSeconds)
+        assertFalse(section.clocked)
+        assertEquals(4, section.roundCount)
+    }
+
+    @Test
+    fun `each-two-minutes EMOM windows are two minutes long`() {
+        val plan = InteractivePlan(
+            title = "X",
+            sections = listOf(
+                com.hcexport.InteractiveSection(
+                    title = "Squat EMOM",
+                    kind = "metcon",
+                    notes = "E2MOM x 6 rounds",
+                    rounds = (1..6).map { round ->
+                        com.hcexport.InteractiveRound(
+                            label = "Round $round",
+                            movements = listOf(
+                                com.hcexport.InteractiveMovement("Back Squat", "3 reps"),
+                            ),
+                        )
+                    },
+                ),
+            ),
+        )
+        val section = LiveWorkout.build(plan).sections.single()
+        assertTrue(section.emom)
+        assertEquals(120, section.intervalSeconds)
+        assertEquals(720, section.totalSeconds)
+    }
+
+    @Test
     fun `explicit rounds store each movement as a step`() {
         val section = live.sections[1]
         assertEquals(

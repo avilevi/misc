@@ -1,5 +1,6 @@
 package com.hcexport.ui.journal
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,9 +48,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.hcexport.ArboxSecretStore
 import com.hcexport.AutoRecords
+import com.hcexport.BoostSecretStore
+import com.hcexport.BridgeAthletic
 import com.hcexport.CalendarHelper
 import com.hcexport.CalendarWorkoutEvent
+import com.hcexport.ClassSource
 import com.hcexport.DesignStyle
 import com.hcexport.InteractiveStore
 import com.hcexport.JournalAiPlan
@@ -62,9 +68,12 @@ import com.hcexport.Prefs
 import com.hcexport.R
 import com.hcexport.RecordLogic
 import com.hcexport.RecordStore
+import com.hcexport.ScheduledClass
 import com.hcexport.ScheduledSessionStore
 import com.hcexport.Workout
 import com.hcexport.WeightRecord
+import com.hcexport.WorkoutRefresh
+import com.hcexport.WorkoutScheduleStore
 import com.hcexport.WorkoutStore
 import com.hcexport.WorkoutVideo
 import com.hcexport.ui.AiWorkoutPanel
@@ -74,6 +83,7 @@ import com.hcexport.ui.EmptyState
 import com.hcexport.ui.HcBackground
 import com.hcexport.ui.HcCard
 import com.hcexport.ui.HighlightOnArrival
+import com.hcexport.ui.IconAction
 import com.hcexport.ui.LoadingLine
 import com.hcexport.ui.NewPrCelebration
 import com.hcexport.ui.PageHeader
@@ -81,6 +91,8 @@ import com.hcexport.ui.PrLine
 import com.hcexport.ui.ScreenPadding
 import com.hcexport.ui.SecondaryButton
 import com.hcexport.ui.rememberAiWorkoutState
+import com.hcexport.ui.workouts.ClassCard
+import com.hcexport.ui.workouts.ClassDetailDialog
 import com.hcexport.ui.theme.Amber
 import com.hcexport.ui.theme.Abyss
 import com.hcexport.ui.theme.Danger
@@ -100,6 +112,7 @@ private data class JournalEntryLoad(
     val loaded: Boolean = false,
     val item: JournalItem? = null,
     val workouts: List<Workout> = emptyList(),
+    val booked: List<ScheduledClass> = emptyList(),
 )
 
 @Composable
@@ -146,6 +159,9 @@ fun JournalEntryScreen(
                 val endMs = localDate.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
                 CalendarHelper.findWorkoutEvents(context, startMs, endMs)
             }.getOrDefault(emptyList<CalendarWorkoutEvent>())
+            val booked = runCatching {
+                WorkoutScheduleStore.getBookedBetween(context, date, date)
+            }.getOrDefault(emptyList())
             JournalEntryLoad(
                 loaded = true,
                 item = JournalFeed.buildDay(
@@ -158,8 +174,10 @@ fun JournalEntryScreen(
                     sleepSourcePriority = Prefs.getSleepSourcePriority(context),
                     scheduledSessions = scheduled,
                     hiddenKeys = JournalHiddenStore.getAll(context),
+                    bookedClasses = booked,
                 ).items.firstOrNull { it.key == entryKey },
                 workouts = workouts,
+                booked = booked,
             )
         }
     }
@@ -195,6 +213,51 @@ fun JournalEntryScreen(
             WorkoutStore.getVideos(context, date, typeKey)
         }
     }
+    // The live class timetable for this entry's club: Arbox for a HYPR
+    // workout, Boost for a Power-Club (BridgeAthletic) one.
+    val entrySource = workoutItem?.let {
+        if (it.typeKey == BridgeAthletic.TYPE_KEY) ClassSource.BOOST else ClassSource.ARBOX
+    }
+    val entryClasses by produceState(
+        emptyList<ScheduledClass>(),
+        date, workoutItem?.typeKey, refresh, resumeTick,
+    ) {
+        val item = workoutItem
+        val source = entrySource
+        if (item == null || source == null) return@produceState
+        val connected = if (source == ClassSource.BOOST) {
+            BoostSecretStore.hasCredentials(context)
+        } else {
+            ArboxSecretStore.hasCredentials(context)
+        }
+        value = if (!connected) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) {
+                val all = WorkoutScheduleStore.getForDay(context, source, date)
+                if (source == ClassSource.ARBOX) {
+                    all.filter { it.typeKey == item.typeKey }
+                } else {
+                    all
+                }
+            }
+        }
+    }
+    var detailClass by remember { mutableStateOf<ScheduledClass?>(null) }
+    var refreshingEntry by remember { mutableStateOf(false) }
+    fun refreshEntry() {
+        if (refreshingEntry) return
+        refreshingEntry = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                WorkoutRefresh.refreshDay(context, date)
+            }
+            refreshingEntry = false
+            DataRefresh.bump()
+            Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+        }
+    }
+
     // The live session needs real work to run; notes-only sections do not count.
     val hasLiveContent = aiState?.plan?.sections?.any {
         it.exercises.isNotEmpty() || it.rounds.isNotEmpty() || it.metrics.isNotEmpty()
@@ -327,6 +390,27 @@ fun JournalEntryScreen(
                 title = "Journal",
                 eyebrow = RecordLogic.formatDate(date),
                 onBack = { saveAndBack() },
+                trailing = {
+                    // The entry's class details are live: coach and roster
+                    // change after the programming is posted.
+                    if (journalItem is JournalItem.Workout) {
+                        IconAction(
+                            icon = {
+                                Icon(
+                                    Icons.Filled.Refresh,
+                                    contentDescription = "Refresh this entry",
+                                    tint = accent,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                            },
+                            onClick = { refreshEntry() },
+                            border = false,
+                            background = accent.copy(
+                                alpha = if (refreshingEntry) 0.08f else 0.13f,
+                            ),
+                        )
+                    }
+                },
             )
 
             when {
@@ -363,6 +447,26 @@ fun JournalEntryScreen(
 
                     when (journalItem) {
                         is JournalItem.Workout -> {
+                            if (entryClasses.isNotEmpty()) {
+                                item {
+                                    JournalSectionHeader(
+                                        title = "Class",
+                                        accent = workoutAccentFor(journalItem),
+                                        subtitle = "Live from " +
+                                            ClassSource.label(entrySource ?: ClassSource.ARBOX) +
+                                            " — coach, spots and who is registered.",
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    entryClasses.forEach { cls ->
+                                        ClassCard(
+                                            cls = cls,
+                                            onClick = { detailClass = cls },
+                                        )
+                                        Spacer(Modifier.height(10.dp))
+                                    }
+                                    Spacer(Modifier.height(16.dp))
+                                }
+                            }
                             item {
                                 val panel = aiState
                                 if (panel != null) {
@@ -586,6 +690,13 @@ fun JournalEntryScreen(
             NewPrCelebration(
                 records = prCelebration,
                 onFinished = { prCelebration = emptyList() },
+            )
+        }
+        detailClass?.let { cls ->
+            ClassDetailDialog(
+                initial = cls,
+                onDismiss = { detailClass = null },
+                onChanged = { DataRefresh.bump() },
             )
         }
     }

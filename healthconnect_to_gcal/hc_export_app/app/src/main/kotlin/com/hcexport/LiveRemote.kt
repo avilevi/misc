@@ -91,6 +91,12 @@ object LiveRemoteHub {
     }
 
     fun start(ctx: Context, date: String, typeKey: String) {
+        // The service reads the chosen controls itself, so calling start
+        // again after the choice changes reconfigures the running workout.
+        if (Prefs.getLiveControls(ctx) == "none") {
+            stop(ctx)
+            return
+        }
         val intent = Intent(ctx, LiveWorkoutService::class.java).apply {
             putExtra(LiveWorkoutService.EXTRA_DATE, date)
             putExtra(LiveWorkoutService.EXTRA_TYPE, typeKey)

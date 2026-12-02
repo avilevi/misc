@@ -67,6 +67,14 @@ class LiveWorkoutService : Service() {
     private var typeKey = ""
     private var stopped = false
     private var lastPrimaryAt = 0L
+    private var lastCompleteAt = 0L
+    /** What the media controller last showed; identical values are not re-sent. */
+    private var lastMediaMetadataKey: String? = null
+    private var lastMediaStateKey: String? = null
+    private var lastMediaPositionMs = -1L
+    /** Which surfaces this run offers; read from Prefs at every start. */
+    private var surfaceMedia = true
+    private var surfaceNotifications = true
     /** When the step notification last alerted; renewal measures from here. */
     private var lastAlertAt = 0L
 
@@ -89,8 +97,6 @@ class LiveWorkoutService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannels()
-        createMediaSession()
-        startSilentPlayback()
         acquireWakeLock()
     }
 
@@ -101,16 +107,62 @@ class LiveWorkoutService : Service() {
             // The workout cannot keep time without one.
             Log.w(TAG, "Wake lock unavailable")
         }
+        // Each start re-reads the choice, so changing it on the setup screen
+        // reconfigures the running service rather than needing a restart.
+        if (!applySurfaces()) return START_NOT_STICKY
         if (!publishedOnce) {
             // A new workout replaces the previous workout's result card.
             getSystemService(NotificationManager::class.java).cancel(FINAL_ID)
-            // A media notification must exist before the first poll so the
-            // controller has something to attach to.
-            goForeground(mediaNotification(initialSnapshot()))
+            // A foreground notification must exist before the first poll.
+            goForeground(
+                if (surfaceMedia) {
+                    mediaNotification(initialSnapshot())
+                } else {
+                    runningNotification(initialSnapshot())
+                }
+            )
         }
         handler.removeCallbacks(ticker)
         handler.post(ticker)
         return START_NOT_STICKY
+    }
+
+    /**
+     * The chosen controls, read on every start. "none" stops the service
+     * outright; otherwise the media session and the silent player exist only
+     * when the media surface is wanted.
+     */
+    private fun applySurfaces(): Boolean {
+        val controls = Prefs.getLiveControls(this)
+        if (controls == "none") {
+            stopServiceCleanly(removeEverything = true)
+            return false
+        }
+        surfaceMedia = controls == "media" || controls == "both"
+        surfaceNotifications = controls == "notifications" || controls == "both"
+        if (surfaceMedia) {
+            if (mediaSession == null) createMediaSession()
+            if (silentPlayer == null) startSilentPlayback()
+        } else {
+            runCatching {
+                silentPlayer?.let { player ->
+                    if (player.isPlaying) player.stop()
+                    player.release()
+                }
+            }
+            silentPlayer = null
+            runCatching {
+                mediaSession?.let { session ->
+                    session.isActive = false
+                    session.release()
+                }
+            }
+            mediaSession = null
+            lastMediaMetadataKey = null
+            lastMediaStateKey = null
+            lastMediaPositionMs = -1L
+        }
+        return true
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -164,7 +216,7 @@ class LiveWorkoutService : Service() {
     private fun publish(snapshot: LiveRemoteSnapshot) {
         if (snapshot.date.isNotBlank()) date = snapshot.date
         if (snapshot.typeKey.isNotBlank()) typeKey = snapshot.typeKey
-        updateMediaSession(snapshot)
+        if (surfaceMedia) updateMediaSession(snapshot)
 
         val actionsJson = snapshot.actions.joinToString("|") { "${it.id}=${it.label}" }
         val stageChanged = snapshot.stageKey != lastStageKey
@@ -182,7 +234,7 @@ class LiveWorkoutService : Service() {
             currentStepId = 0
         }
         val renewMinutes = Prefs.getLiveRemoteRenewMinutes(this)
-        val renewDue = renewMinutes > 0 &&
+        val renewDue = surfaceNotifications && renewMinutes > 0 &&
             lastAlertAt > 0L &&
             now - lastAlertAt >= renewMinutes * 60_000L &&
             snapshot.actions.isNotEmpty()
@@ -194,21 +246,32 @@ class LiveWorkoutService : Service() {
         lastActionsJson = actionsJson
         publishedOnce = true
 
+        val manager = getSystemService(NotificationManager::class.java)
         if (stageChanged || renewDue) {
             // A new set or round — or a quiet spell — earns a new notification
-            // (and a band alert). The media card is updated in place.
-            if (stageChanged) {
-                goForeground(mediaNotification(snapshot))
+            // (and a band alert).
+            if (surfaceMedia) {
+                if (stageChanged) {
+                    goForeground(mediaNotification(snapshot))
+                } else {
+                    manager.notify(FOREGROUND_ID, mediaNotification(snapshot))
+                }
+                if (surfaceNotifications) postStepNotification(snapshot, alert = true)
             } else {
-                getSystemService(NotificationManager::class.java)
-                    .notify(FOREGROUND_ID, mediaNotification(snapshot))
+                // The foreground card stays quiet; the step is its own
+                // notification with a NEW id each time. A fixed foreground id
+                // only updates in place, and a watch never alerts on an
+                // update — this is what makes the band light up per set.
+                manager.notify(FOREGROUND_ID, runningNotification(snapshot))
+                postStepNotification(snapshot, alert = true)
             }
-            postStepNotification(snapshot, alert = true)
-            lastAlertAt = now
+            if (surfaceNotifications) lastAlertAt = now
         } else if (contentChanged) {
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.notify(FOREGROUND_ID, mediaNotification(snapshot))
-            if (currentStepId != 0) {
+            manager.notify(
+                FOREGROUND_ID,
+                if (surfaceMedia) mediaNotification(snapshot) else runningNotification(snapshot),
+            )
+            if (surfaceNotifications && currentStepId != 0) {
                 manager.notify(currentStepId, stepNotification(snapshot, alert = false))
             }
         }
@@ -313,6 +376,21 @@ class LiveWorkoutService : Service() {
             style.setShowActionsInCompactView(*compactActionIndices(snapshot))
         }
         builder.setStyle(style)
+        return builder.build()
+    }
+
+    /**
+     * The notifications-only workout's foreground card: quiet and static, so
+     * the watch's per-set alerts come from the step notification below it
+     * rather than an in-place update nobody re-alerts on.
+     */
+    private fun runningNotification(snapshot: LiveRemoteSnapshot): Notification {
+        val builder = baseBuilder(MEDIA_CHANNEL_ID, "Live workout", snapshot.title)
+            .setContentIntent(contentIntent())
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+        if (snapshot.text.isNotBlank()) builder.setSubText(snapshot.text)
         return builder.build()
     }
 
@@ -451,7 +529,9 @@ class LiveWorkoutService : Service() {
             object : MediaSession.Callback() {
                 override fun onPlay() = transport(0)
                 override fun onPause() = transport(0)
-                override fun onSkipToNext() = transport(1)
+                // The band's skip gesture IS the screen's Mark complete: it is
+                // what logs an EMOM movement's split and marks the set done.
+                override fun onSkipToNext() = markComplete()
                 override fun onSkipToPrevious() = transport(2)
             },
             handler,
@@ -461,10 +541,10 @@ class LiveWorkoutService : Service() {
     }
 
     /**
-     * Play/pause is the first action (mark complete), next is the second
-     * (skip), previous the third if the workout ever offers one. The order is
-     * the screen's own order, so a new action reaches the band without a
-     * second mapping to maintain.
+     * Play/pause is the first action (mark complete), previous the third if
+     * the workout ever offers one. The order is the screen's own order, so a
+     * new action reaches the band without a second mapping to maintain; the
+     * skip gesture is [markComplete] instead.
      */
     private fun transport(slot: Int) {
         val snapshot = LiveRemoteHub.host?.remoteSnapshot() ?: return
@@ -482,21 +562,62 @@ class LiveWorkoutService : Service() {
         handler.postDelayed(pollSoon, 80L)
     }
 
+    /**
+     * The band's next-track control: mark the live movement complete. A media
+     * controller can repeat one press, so a second copy this close is dropped.
+     */
+    private fun markComplete() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastCompleteAt < 350L) return
+        lastCompleteAt = now
+        LiveRemoteHub.perform(LiveRemoteHub.ACTION_SET_DONE)
+        handler.removeCallbacks(pollSoon)
+        handler.postDelayed(pollSoon, 80L)
+    }
+
+    /**
+     * Only what the controller SHOWS is written, and only when it changes.
+     * Re-sending metadata (or the position) every tick made the band's track
+     * name blink with the countdown; the name now stays put until the next
+     * movement starts.
+     */
     private fun updateMediaSession(snapshot: LiveRemoteSnapshot) {
         val session = mediaSession ?: return
-        session.setMetadata(
-            MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, snapshot.mediaTitle)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, snapshot.mediaArtist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, snapshot.mediaAlbum)
-                .putLong(
-                    MediaMetadata.METADATA_KEY_DURATION,
-                    snapshot.mediaDurationMs.coerceAtLeast(1L),
-                )
-                .build()
-        )
+        // The stage is part of the identity: the lead-in, a rest and each
+        // movement are separate "tracks", so the controller re-reads the
+        // length when the clock it mirrors changes (the get-ready track is
+        // the 10 s countdown, the movement track its full window).
+        val metadataKey = buildString {
+            append(snapshot.mediaTitle).append('\u0001')
+            append(snapshot.mediaArtist).append('\u0001')
+            append(snapshot.mediaAlbum).append('\u0001')
+            append(snapshot.stageKey)
+        }
+        if (metadataKey != lastMediaMetadataKey) {
+            lastMediaMetadataKey = metadataKey
+            session.setMetadata(
+                MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, snapshot.stageKey)
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, snapshot.mediaTitle)
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, snapshot.mediaArtist)
+                    .putString(MediaMetadata.METADATA_KEY_ALBUM, snapshot.mediaAlbum)
+                    .putLong(
+                        MediaMetadata.METADATA_KEY_DURATION,
+                        snapshot.mediaDurationMs.coerceAtLeast(1L),
+                    )
+                    .build()
+            )
+        }
         // Always PLAYING: the play/pause button is the workout's primary
-        // action, not a transport that can stop the clock.
+        // action, not a transport that can stop the clock. The POSITION moves
+        // with the phone's running clock — the band's track time is that
+        // countdown — while the name above it stays untouched.
+        val stateKey = snapshot.stageKey
+        if (stateKey == lastMediaStateKey && snapshot.mediaPositionMs == lastMediaPositionMs) {
+            return
+        }
+        lastMediaStateKey = stateKey
+        lastMediaPositionMs = snapshot.mediaPositionMs
         session.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(

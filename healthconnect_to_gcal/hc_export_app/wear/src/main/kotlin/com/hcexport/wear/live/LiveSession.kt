@@ -11,6 +11,7 @@ import com.hcexport.InteractiveKeys
 import com.hcexport.InteractiveReached
 import com.hcexport.InteractiveResults
 import com.hcexport.LiveItem
+import com.hcexport.LiveOrder
 import com.hcexport.LivePlan
 import com.hcexport.LiveResults
 import com.hcexport.LiveScoring
@@ -18,7 +19,9 @@ import com.hcexport.LiveSection
 import com.hcexport.MetricDef
 import com.hcexport.MetricKind
 import com.hcexport.TimeValue
+import com.hcexport.formatLiveClock
 import com.hcexport.shared.DEVICE_WATCH
+import com.hcexport.shared.KEY_EMOM_SPLIT
 import com.hcexport.shared.LiveSessionDto
 import java.util.UUID
 
@@ -63,6 +66,15 @@ class LiveSession(
     var sessionElapsedMs by mutableLongStateOf(0L)
     var roundsDone by mutableIntStateOf(0)
 
+    /** The phone can run one section on its own; finishing it ends the run. */
+    var singleSection by mutableStateOf(false)
+    /** The section whose rounds start on a chosen movement (-1: plan order). */
+    var rotationSection by mutableIntStateOf(-1)
+    /** The movement that section's rounds start with, 0-based. */
+    var rotationStart by mutableIntStateOf(0)
+    /** The first round of that section's sequence (A/B can begin on B). */
+    var roundStart by mutableIntStateOf(0)
+
     /** The item the workout is actually on, while a review looks back. */
     var liveItemIndex by mutableIntStateOf(0)
     var restRemainingMs by mutableLongStateOf(0L)
@@ -71,6 +83,8 @@ class LiveSession(
     var roundWorkDone by mutableStateOf(false)
     var resting by mutableStateOf(false)
     var lastSplitElapsedMs by mutableLongStateOf(0L)
+    /** EMOM: how far into the window the movement was marked done. */
+    var emomSplitMs by mutableLongStateOf(0L)
 
     var started by mutableStateOf(false)
     var results by mutableStateOf(initialResults)
@@ -110,10 +124,46 @@ class LiveSession(
     val item: LiveItem?
         get() = section.items.getOrNull(itemIndex)
 
-    val reviewing: Boolean get() = itemIndex < liveItemIndex
-    val previewing: Boolean get() = itemIndex > liveItemIndex
+    /** The movement the current section's rounds start with (0 = plan order). */
+    fun rotationFor(index: Int = sectionIndex): Int {
+        if (index != rotationSection) return 0
+        val target = live.sections.getOrNull(index) ?: return 0
+        return LiveOrder.clampRotation(target, rotationStart)
+    }
+
+    private fun rotation(): Int = rotationFor()
+
+    /** The first round of the current section's sequence. */
+    fun sequenceStartFor(index: Int = sectionIndex): Int {
+        if (index != rotationSection) return 0
+        val target = live.sections.getOrNull(index) ?: return 0
+        if (target.roundCount <= 0) return 0
+        return roundStart.coerceIn(0, target.roundCount - 1)
+    }
+
+    private fun sequenceRoundStart(): Int = sequenceStartFor()
+
+    /** The first step of the current section under its round order. */
+    private fun walkFirstItem(): Int {
+        if (section.roundCount <= 0) return 0
+        return LiveOrder.firstOfRound(section, sequenceRoundStart(), rotation()) ?: 0
+    }
+
+    private fun walkPosition(index: Int): Int =
+        LiveOrder.position(section, index, rotation(), sequenceRoundStart())
+
+    /** A row's place in the performed order, for progress displays. */
+    fun positionOf(index: Int): Int = walkPosition(index)
+
+    val reviewing: Boolean get() = walkPosition(itemIndex) < walkPosition(liveItemIndex)
+    val previewing: Boolean get() = walkPosition(itemIndex) > walkPosition(liveItemIndex)
     val onLiveItem: Boolean get() = itemIndex == liveItemIndex
     val isLastSection: Boolean get() = sectionIndex >= live.sections.lastIndex
+
+    /** Whether a row was passed in this session, in the performed order. */
+    fun isDoneRow(index: Int, item: Int): Boolean =
+        index < sectionIndex || phase == LivePhase.DONE ||
+            (index == sectionIndex && walkPosition(item) < walkPosition(liveItemIndex))
 
     // ── Moving through the plan ─────────────────────────────────────────────
 
@@ -130,6 +180,7 @@ class LiveSession(
         sectionElapsedMs = 0
         intervalRemainingMs = 0
         leadInRemainingMs = 0
+        emomSplitMs = 0
         paused = false
         phase = LivePhase.OVERVIEW
         lastCueSecond = -1
@@ -160,14 +211,20 @@ class LiveSession(
         paused = false
         sectionElapsedMs = 0
         roundsDone = 0
-        currentRound = 0
+        currentRound = if (section.roundCount > 0 && !section.isAmrap) {
+            sequenceRoundStart()
+        } else {
+            0
+        }
         itemDone = false
         roundWorkDone = false
         resting = false
         restRemainingMs = 0
         lastSplitElapsedMs = 0
-        itemIndex = 0
-        liveItemIndex = 0
+        emomSplitMs = 0
+        val first = walkFirstItem()
+        itemIndex = first
+        liveItemIndex = first
         intervalRemainingMs = when {
             section.roundTimed -> (section.roundSeconds ?: 0) * 1000L
             section.intervalSeconds != null -> section.intervalSeconds!! * 1000L
@@ -255,6 +312,7 @@ class LiveSession(
             section.roundTimed -> completeRoundMovement()
             section.intervalSeconds != null && section.items.isNotEmpty() -> {
                 if (!itemDone) {
+                    if (section.emom) recordEmomSplit()
                     itemDone = true
                     commitCurrentValues()
                 }
@@ -268,18 +326,23 @@ class LiveSession(
 
     fun viewNext() {
         if (phase != LivePhase.ACTIVE) return
-        if (itemIndex < section.items.lastIndex) itemIndex += 1
+        LiveOrder.next(section, itemIndex, rotation(), sequenceRoundStart())?.let {
+            itemIndex = it
+        }
     }
 
     fun viewPrevious() {
         if (phase != LivePhase.ACTIVE) return
-        if (itemIndex > 0) itemIndex -= 1
+        LiveOrder.previous(section, itemIndex, rotation(), sequenceRoundStart())?.let {
+            itemIndex = it
+        }
     }
 
     fun toggleItemDone() {
         if (phase != LivePhase.ACTIVE || !onLiveItem || resting || roundWorkDone) return
         if (section.roundTimed || section.intervalSeconds == null) return
         if (!itemDone) {
+            if (section.emom) recordEmomSplit()
             itemDone = true
             val current = item
             if (current != null) {
@@ -295,6 +358,8 @@ class LiveSession(
 
     fun skipLiveTimer() {
         if (phase != LivePhase.ACTIVE || !onLiveItem || resting || roundWorkDone) return
+        // An EMOM runs on the clock: nothing may jump the window.
+        if (section.emom) return
         when {
             section.roundTimed -> skipRoundMovement()
             section.intervalSeconds != null && section.items.isNotEmpty() -> {
@@ -306,14 +371,12 @@ class LiveSession(
     }
 
     private fun skipRoundMovement() {
-        val current = item ?: return
-        val round = current.roundIndex ?: currentRound
-        val lastOfRound = section.items.getOrNull(itemIndex + 1)?.roundIndex != round
-        if (lastOfRound) {
+        val next = LiveOrder.nextInRound(section, itemIndex, rotation())
+        if (next == null) {
             endRound()
         } else {
-            itemIndex += 1
-            liveItemIndex = itemIndex
+            itemIndex = next
+            liveItemIndex = next
             enterItem()
         }
     }
@@ -322,14 +385,16 @@ class LiveSession(
         val current = section
         when {
             current.items.isEmpty() -> finishSection(completed = false)
-            itemIndex < current.items.lastIndex -> {
-                itemIndex += 1
+            LiveOrder.next(current, itemIndex, rotation(), sequenceRoundStart()) != null -> {
+                itemIndex = LiveOrder.next(
+                    current, itemIndex, rotation(), sequenceRoundStart(),
+                )!!
                 liveItemIndex = itemIndex
                 enterItem()
             }
             current.isAmrap -> {
-                itemIndex = 0
-                liveItemIndex = 0
+                itemIndex = LiveOrder.firstOfRound(current, 0, rotation()) ?: 0
+                liveItemIndex = itemIndex
                 replaceResults(LiveScoring.resetRoundValues(results, current))
                 enterItem()
             }
@@ -338,17 +403,16 @@ class LiveSession(
     }
 
     private fun completeRoundMovement() {
-        val current = item ?: return
+        if (item == null) return
         recordSplit()
-        val round = current.roundIndex ?: currentRound
-        val lastOfRound = section.items.getOrNull(itemIndex + 1)?.roundIndex != round
+        val next = LiveOrder.nextInRound(section, itemIndex, rotation())
         commitCurrentValues()
-        if (lastOfRound) {
+        if (next == null) {
             itemDone = true
             roundWorkDone = true
         } else {
-            itemIndex += 1
-            liveItemIndex = itemIndex
+            itemIndex = next
+            liveItemIndex = next
             enterItem()
         }
     }
@@ -360,16 +424,17 @@ class LiveSession(
             finishSection(completed = true)
             return
         }
-        if (itemIndex < current.items.lastIndex) {
-            itemIndex += 1
-            liveItemIndex = itemIndex
+        val next = LiveOrder.next(current, itemIndex, rotation(), sequenceRoundStart())
+        if (next != null) {
+            itemIndex = next
+            liveItemIndex = next
             intervalRemainingMs = (current.intervalSeconds ?: 0) * 1000L
             lastCueSecond = -1
             enterItem()
         } else if (current.isAmrap) {
             roundsDone += 1
-            itemIndex = 0
-            liveItemIndex = 0
+            itemIndex = LiveOrder.firstOfRound(current, 0, rotation()) ?: 0
+            liveItemIndex = itemIndex
             replaceResults(LiveScoring.resetRoundValues(results, current))
             intervalRemainingMs = (current.intervalSeconds ?: 0) * 1000L
             lastCueSecond = -1
@@ -383,9 +448,11 @@ class LiveSession(
         if (commit) commitCurrentValues()
         val current = section
         itemDone = false
-        if (itemIndex < current.items.lastIndex) {
-            itemIndex += 1
-            liveItemIndex = itemIndex
+        emomSplitMs = 0
+        val next = LiveOrder.next(current, itemIndex, rotation(), sequenceRoundStart())
+        if (next != null) {
+            itemIndex = next
+            liveItemIndex = next
             intervalRemainingMs = (current.intervalSeconds ?: 0) * 1000L
             lastCueSecond = -1
             enterItem()
@@ -397,7 +464,7 @@ class LiveSession(
     private fun endRound() {
         roundWorkDone = true
         itemDone = false
-        if (currentRound >= section.roundCount - 1) {
+        if (LiveOrder.roundAfter(section, currentRound, sequenceRoundStart()) == null) {
             finishSection(completed = true)
             return
         }
@@ -412,14 +479,18 @@ class LiveSession(
     }
 
     private fun startNextRound() {
-        currentRound += 1
+        val nextRound = LiveOrder.roundAfter(section, currentRound, sequenceRoundStart()) ?: run {
+            finishSection(completed = true)
+            return
+        }
+        currentRound = nextRound
         resting = false
         restRemainingMs = 0
         roundWorkDone = false
         itemDone = false
         lastSplitElapsedMs = 0
-        val first = section.items.indexOfFirst { it.roundIndex == currentRound }
-        if (first < 0) {
+        val first = LiveOrder.firstOfRound(section, nextRound, rotation())
+        if (first == null) {
             finishSection(completed = true)
             return
         }
@@ -441,6 +512,28 @@ class LiveSession(
         paused = false
     }
 
+    /**
+     * An EMOM movement marked done: the time it took is the window minus what
+     * is left. It goes into the movement's own time metric when the plan has
+     * one, and is kept under "split" so the entry never loses it.
+     */
+    private fun recordEmomSplit() {
+        val current = item ?: return
+        val window = (section.intervalSeconds ?: 0) * 1000L
+        val elapsed = (window - intervalRemainingMs).coerceAtLeast(0L)
+        emomSplitMs = elapsed
+        if (elapsed <= 0L) return
+        // Rounded up like the clock above it, so the field and "done in"
+        // never disagree by a second.
+        val text = formatLiveClock(elapsed)
+        // The split is the measurement this Done just made, so it replaces
+        // whatever an older run (or a hand-typed value) left in the field.
+        current.metrics.firstOrNull { it.kind == MetricKind.TIME }?.let { metric ->
+            setValue(current.scope, metric.key, text)
+        }
+        setValue(current.scope, KEY_EMOM_SPLIT, text)
+    }
+
     private fun recordSplit() {
         val current = item ?: return
         val elapsed = when {
@@ -453,15 +546,9 @@ class LiveSession(
         lastSplitElapsedMs = elapsed
         if (split <= 0L) return
         val metric = current.metrics.firstOrNull { it.kind == MetricKind.TIME } ?: return
-        if (InteractiveResults.contains(results, current.scope, metric.key)) return
-        setValue(
-            current.scope,
-            metric.key,
-            TimeValue.format(
-                (split / 60_000L).toInt(),
-                ((split / 1000L) % 60L).toInt(),
-            ),
-        )
+        // A split measured now replaces an older value in the field; it is
+        // rounded up like every other live clock.
+        setValue(current.scope, metric.key, formatLiveClock(split))
     }
 
     fun jumpTo(section: Int, item: Int) {
@@ -513,7 +600,7 @@ class LiveSession(
         if (section.items.isNotEmpty()) {
             replaceResults(LiveResults.markNotReached(results, section))
         }
-        if (isLastSection) {
+        if (isLastSection || singleSection) {
             phase = LivePhase.DONE
             paused = false
         } else {
@@ -543,10 +630,10 @@ class LiveSession(
                     partialIndex = if (current.isAmrap) liveItemIndex else null,
                 )
                 replaceResults(next)
-                markUnreached(sectionIndex + 1)
+                if (!singleSection) markUnreached(sectionIndex + 1)
             }
-            phase == LivePhase.ACTIVE -> markUnreached(sectionIndex + 1)
-            else -> markUnreached(sectionIndex)
+            phase == LivePhase.ACTIVE -> if (!singleSection) markUnreached(sectionIndex + 1)
+            else -> if (!singleSection) markUnreached(sectionIndex)
         }
     }
 
@@ -582,7 +669,7 @@ class LiveSession(
         )
         replaceResults(next)
 
-        if (isLastSection) {
+        if (isLastSection || singleSection) {
             phase = LivePhase.DONE
             paused = false
         } else {
@@ -689,6 +776,10 @@ class LiveSession(
         append(roundWorkDone).append('|')
         append(currentRound).append('|')
         append(roundsDone).append('|')
+        append(singleSection).append('|')
+        append(rotationSection).append('|')
+        append(rotationStart).append('|')
+        append(roundStart).append('|')
         append(InteractiveResults.toJson(results))
     }
 
@@ -718,6 +809,10 @@ class LiveSession(
         restRemainingMs = restRemainingMs,
         roundsDone = roundsDone,
         lastSplitElapsedMs = lastSplitElapsedMs,
+        singleSection = singleSection,
+        rotationSection = rotationSection,
+        rotationStart = rotationStart,
+        roundStart = roundStart,
         resultsJson = InteractiveResults.toJson(results),
         baseResultsJson = InteractiveResults.toJson(baseResults),
     )
@@ -752,6 +847,10 @@ class LiveSession(
         restRemainingMs = (remote.restRemainingMs - age).coerceAtLeast(0L)
         roundsDone = remote.roundsDone
         lastSplitElapsedMs = remote.lastSplitElapsedMs
+        singleSection = remote.singleSection
+        rotationSection = remote.rotationSection.coerceIn(-1, live.sections.lastIndex)
+        rotationStart = remote.rotationStart.coerceAtLeast(0)
+        roundStart = remote.roundStart.coerceAtLeast(0)
         val remoteBase = InteractiveResults.fromJson(remote.baseResultsJson)
         val remoteCurrent = InteractiveResults.fromJson(remote.resultsJson)
         // Joining before this watch has done anything: take the phone's

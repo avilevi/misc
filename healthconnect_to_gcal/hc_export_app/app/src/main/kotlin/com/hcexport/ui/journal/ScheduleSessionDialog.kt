@@ -73,8 +73,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-private const val SESSION_MINUTES = 60L
-private val SessionMs = SESSION_MINUTES * 60_000L
+internal const val SESSION_MINUTES = 60L
+internal val SessionMs = SESSION_MINUTES * 60_000L
 
 /**
  * Turn one of the day's programmed workouts into a journal entry.
@@ -500,7 +500,7 @@ private fun ScheduleOptions(
 }
 
 @Composable
-private fun OptionRow(
+internal fun OptionRow(
     label: String,
     value: String,
     subtitle: String?,
@@ -551,7 +551,7 @@ private fun OptionRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SessionTimeDialog(
+internal fun SessionTimeDialog(
     date: String,
     startMs: Long,
     onConfirm: (Long) -> Unit,

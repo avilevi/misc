@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,14 +61,17 @@ import com.hcexport.JournalDeleter
 import com.hcexport.JournalFeed
 import com.hcexport.JournalHiddenStore
 import com.hcexport.JournalItem
+import com.hcexport.JournalKeys
 import com.hcexport.JournalNotesStore
 import com.hcexport.JournalStorage
 import com.hcexport.Prefs
 import com.hcexport.R
+import com.hcexport.ScheduledClass
 import com.hcexport.ScheduledSession
 import com.hcexport.ScheduledSessionStore
 import com.hcexport.WeekStart
 import com.hcexport.Workout
+import com.hcexport.WorkoutScheduleStore
 import com.hcexport.WorkoutStore
 import com.hcexport.ui.ConfirmDialog
 import com.hcexport.ui.workouts.CalendarView
@@ -109,6 +113,7 @@ private data class JournalMonthLoad(
     val events: Map<String, List<CalendarWorkoutEvent>> = emptyMap(),
     val sessions: Map<String, List<InteractiveSessionRecord>> = emptyMap(),
     val scheduled: List<ScheduledSession> = emptyList(),
+    val booked: List<ScheduledClass> = emptyList(),
     val notes: Map<String, String> = emptyMap(),
     val hiddenKeys: Set<String> = emptySet(),
     val marks: Map<String, JournalDayMark> = emptyMap(),
@@ -142,6 +147,7 @@ fun JournalScreen(
     var selectedIso by rememberSaveable { mutableStateOf(today.toString()) }
     var monthIso by rememberSaveable { mutableStateOf(today.withDayOfMonth(1).toString()) }
     var showSchedule by rememberSaveable { mutableStateOf(false) }
+    var showCustom by rememberSaveable { mutableStateOf(false) }
     var menuKey by remember { mutableStateOf<String?>(null) }
     var deleteTarget by remember { mutableStateOf<JournalItem?>(null) }
     val accent = Teal
@@ -199,6 +205,9 @@ fun JournalScreen(
                 ScheduledSessionStore.getAll(context)
                     .filter { it.date >= rangeStartIso && it.date <= rangeEndIso }
             }.getOrDefault(emptyList())
+            val booked = runCatching {
+                WorkoutScheduleStore.getBookedBetween(context, rangeStartIso, rangeEndIso)
+            }.getOrDefault(emptyList())
             val notes = JournalNotesStore.getAll(context)
             val hidden = runCatching { JournalHiddenStore.getAll(context) }
                 .getOrDefault(emptySet())
@@ -211,6 +220,7 @@ fun JournalScreen(
                 events = events.groupBy { it.date },
                 sessions = sessions.groupBy { it.date },
                 scheduled = scheduled,
+                booked = booked,
                 notes = notes,
                 hiddenKeys = hidden,
                 marks = JournalFeed.marks(
@@ -224,6 +234,10 @@ fun JournalScreen(
                         { it.typeKey },
                     ).mapValues { (_, types) -> types.toSet() },
                     hiddenKeys = hidden,
+                    bookedTypeKeysByDate = booked.groupBy(
+                        { it.date },
+                        { it.typeKey },
+                    ).mapValues { (_, types) -> types.toSet() },
                 ),
                 hasAnything = entries.isNotEmpty() || workouts.isNotEmpty() ||
                     allEntries.isNotEmpty(),
@@ -253,6 +267,7 @@ fun JournalScreen(
                         sleepSourcePriority = Prefs.getSleepSourcePriority(context),
                         scheduledSessions = data.scheduled.filter { it.date == iso },
                         hiddenKeys = data.hiddenKeys,
+                        bookedClasses = data.booked.filter { it.date == iso },
                     ).items,
                 )
             }
@@ -443,6 +458,7 @@ fun JournalScreen(
                         onDelete = { deleteTarget = it },
                         onOpenItem = onOpenItem,
                         onSchedule = { showSchedule = true },
+                        onCustomWorkout = { showCustom = true },
                         onSync = onSync,
                     )
                 }
@@ -450,13 +466,6 @@ fun JournalScreen(
         }
 
         if (showSchedule) {
-            val dayEvents = monthLoad.events[selectedIso].orEmpty()
-            val suggestedStartMs = dayEvents.minByOrNull { it.startMs }?.startMs
-                ?: LocalDate.parse(selectedIso)
-                    .atTime(7, 0)
-                    .atZone(java.time.ZoneId.systemDefault())
-                    .toInstant()
-                    .toEpochMilli()
             ScheduleSessionDialog(
                 date = selectedIso,
                 workouts = monthLoad.workouts[selectedIso].orEmpty(),
@@ -468,10 +477,28 @@ fun JournalScreen(
                             .filter { it.date == selectedIso }
                             .map { it.typeKey }
                     ).toSet(),
-                suggestedStartMs = suggestedStartMs,
+                suggestedStartMs = suggestedStartFor(
+                    monthLoad.events[selectedIso].orEmpty(),
+                    selectedIso,
+                ),
                 loading = !monthLoad.loaded || !dayLoads.getValue(0).loaded,
                 onDismiss = { showSchedule = false },
                 onScheduled = { DataRefresh.bump() },
+            )
+        }
+
+        if (showCustom) {
+            CustomWorkoutDialog(
+                date = selectedIso,
+                suggestedStartMs = suggestedStartFor(
+                    monthLoad.events[selectedIso].orEmpty(),
+                    selectedIso,
+                ),
+                onDismiss = { showCustom = false },
+                onCreated = { typeKey ->
+                    DataRefresh.bump()
+                    onOpenItem(selectedIso, JournalKeys.workout(selectedIso, typeKey))
+                },
             )
         }
     }
@@ -514,12 +541,15 @@ private fun JournalDayPage(
     onDelete: (JournalItem) -> Unit,
     onOpenItem: (date: String, key: String) -> Unit,
     onSchedule: () -> Unit,
+    onCustomWorkout: () -> Unit,
     onSync: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
         DayHeading(date = date, count = load.items.size, accent = accent)
         Spacer(Modifier.height(12.dp))
         ScheduleSessionButton(enabled = monthLoaded, onClick = onSchedule)
+        Spacer(Modifier.height(8.dp))
+        CustomWorkoutButton(enabled = monthLoaded, onClick = onCustomWorkout)
         Spacer(Modifier.height(14.dp))
 
         when {
@@ -839,13 +869,59 @@ private fun DayHeading(date: LocalDate, count: Int, accent: Color) {
  */
 @Composable
 private fun ScheduleSessionButton(enabled: Boolean, onClick: () -> Unit) {
+    JournalActionCard(
+        title = "Schedule session",
+        subtitle = "Add one of this day's workouts to the journal.",
+        accent = Teal,
+        icon = { tint, size ->
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(size),
+            )
+        },
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+/** The way to write a workout for this day when nothing pulls one for it. */
+@Composable
+private fun CustomWorkoutButton(enabled: Boolean, onClick: () -> Unit) {
+    JournalActionCard(
+        title = "Custom workout",
+        subtitle = "Write your own workout — the AI plan, live session and records work as usual.",
+        accent = Periwinkle,
+        icon = { tint, size ->
+            Icon(
+                Icons.Filled.Edit,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(size),
+            )
+        },
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun JournalActionCard(
+    title: String,
+    subtitle: String,
+    accent: Color,
+    icon: @Composable (tint: Color, size: androidx.compose.ui.unit.Dp) -> Unit,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(18.dp)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Teal.copy(alpha = if (enabled) 0.10f else 0.04f))
-            .border(1.dp, Teal.copy(alpha = if (enabled) 0.28f else 0.10f), shape)
+            .background(accent.copy(alpha = if (enabled) 0.10f else 0.04f))
+            .border(1.dp, accent.copy(alpha = if (enabled) 0.28f else 0.10f), shape)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -854,26 +930,21 @@ private fun ScheduleSessionButton(enabled: Boolean, onClick: () -> Unit) {
             Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(Teal.copy(alpha = 0.14f)),
+                .background(accent.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                Icons.Filled.Add,
-                contentDescription = null,
-                tint = if (enabled) Teal else Slate,
-                modifier = Modifier.size(19.dp),
-            )
+            icon(if (enabled) accent else Slate, 19.dp)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                "Schedule session",
+                title,
                 style = MaterialTheme.typography.titleSmall,
                 color = if (enabled) Snow else Slate,
             )
             if (!LocalMinimalDesign.current) {
                 Text(
-                    "Add one of this day's workouts to the journal.",
+                    subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = Slate,
                     maxLines = 1,
@@ -889,3 +960,12 @@ private fun ScheduleSessionButton(enabled: Boolean, onClick: () -> Unit) {
         )
     }
 }
+
+/** The day's first event time, or 07:00, as the default session start. */
+private fun suggestedStartFor(events: List<CalendarWorkoutEvent>, iso: String): Long =
+    events.minByOrNull { it.startMs }?.startMs
+        ?: LocalDate.parse(iso)
+            .atTime(7, 0)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()

@@ -61,16 +61,23 @@ object SettingsBackend {
         return result
     }
 
+    private fun lastWorkoutPull(context: Context): Pair<Long?, String?> = when {
+        ArboxSecretStore.hasCredentials(context) ->
+            Prefs.getLastArboxPullMs(context) to Prefs.getArboxLastSummary(context)
+        FitrSecretStore.hasCredentials(context) ->
+            Prefs.getLastFitrPullMs(context) to Prefs.getFitrLastSummary(context)
+        else ->
+            Prefs.getLastWorkoutPullMs(context) to Prefs.getLastWorkoutPullSummary(context)
+    }
+
     fun syncStatus(context: Context): SyncStatus {
         val nextPull = Prefs.getNextPullAlarmMs(context) ?: AlarmScheduler.nextPullTimeMs()
-        val fitr = FitrSecretStore.hasCredentials(context)
+        val (lastPullMs, lastPullSummary) = lastWorkoutPull(context)
         return SyncStatus(
             lastSyncMs = Prefs.getLastSyncTime(context),
             lastSyncSummary = Prefs.getLastSyncSummary(context),
-            lastPullSummary = if (fitr) Prefs.getFitrLastSummary(context)
-                else Prefs.getLastWorkoutPullSummary(context),
-            lastPullMs = if (fitr) Prefs.getLastFitrPullMs(context)
-                else Prefs.getLastWorkoutPullMs(context),
+            lastPullSummary = lastPullSummary,
+            lastPullMs = lastPullMs,
             nextSyncMs = AlarmScheduler.nextSyncMs(context),
             nextPullMs = nextPull,
             watchPushMs = Prefs.getLastWatchPushMs(context),
@@ -79,14 +86,12 @@ object SettingsBackend {
     }
 
     fun workoutStatus(context: Context): WorkoutSettingsStatus {
-        val fitr = FitrSecretStore.hasCredentials(context)
+        val (lastPullMs, lastPullSummary) = lastWorkoutPull(context)
         return WorkoutSettingsStatus(
             count = WorkoutStore.count(context),
             latestDate = WorkoutStore.latestDate(context),
-            lastPullMs = if (fitr) Prefs.getLastFitrPullMs(context)
-                else Prefs.getLastWorkoutPullMs(context),
-            lastPullSummary = if (fitr) Prefs.getFitrLastSummary(context)
-                else Prefs.getLastWorkoutPullSummary(context),
+            lastPullMs = lastPullMs,
+            lastPullSummary = lastPullSummary,
             watchPushMs = Prefs.getLastWatchPushMs(context),
         )
     }

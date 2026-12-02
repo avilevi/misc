@@ -1,6 +1,7 @@
 package com.hcexport
 
 import org.json.JSONObject
+import java.time.ZoneId
 import java.util.Locale
 
 /**
@@ -145,10 +146,11 @@ data class JournalDayMark(
  * sessions.
  *
  * A workout earns a journal entry when an event on **any** calendar names it
- * (matched by name) or values were logged into its AI workout. A watch session
- * never adds a workout of its own; it merges into the workout whose calendar
- * event it overlaps, and each entry carries at most **one** recorded session.
- * A session the calendar does not account for stays its own activity.
+ * (matched by name), values were logged into its AI workout, or the athlete
+ * wrote it themselves (`custom-` keys). A watch session never adds a workout
+ * of its own; it merges into the workout whose calendar event it overlaps, and
+ * each entry carries at most **one** recorded session. A session the calendar
+ * does not account for stays its own activity.
  */
 object JournalFeed {
 
@@ -164,16 +166,53 @@ object JournalFeed {
         scheduledSessions: List<ScheduledSession> = emptyList(),
         /** Entry keys the athlete deleted; they stay out until scheduled again. */
         hiddenKeys: Set<String> = emptySet(),
+        /** Classes the athlete is booked into at either club. */
+        bookedClasses: List<ScheduledClass> = emptyList(),
     ): JournalDay {
         val ordered = orderedWorkouts(workouts)
-        val eventMatches = calendarMatches(ordered, calendarEvents)
+        val bookedByType = bookedClasses
+            .filter { it.date == date && it.booked }
+            .groupBy { it.typeKey }
+        val eventMatches = calendarMatches(ordered, calendarEvents).toMutableMap()
         val scheduledByType = scheduledSessions
             .filter { it.date == date }
             .associateBy { it.typeKey }
+        // A user-written workout is part of the journal by construction: the
+        // athlete put it there. A synced one still needs evidence — a calendar
+        // event naming it, a schedule, a class booking, or values logged into
+        // its AI workout.
         val included = ordered.filter { workout ->
-            eventMatches.containsKey(workout.typeKey) ||
+            WorkoutTypes.isCustom(workout.typeKey) ||
+                eventMatches.containsKey(workout.typeKey) ||
                 scheduledByType.containsKey(workout.typeKey) ||
+                bookedByType.containsKey(workout.typeKey) ||
                 sessions[workout.typeKey].hasLoggedValues()
+        }
+
+        // A booked class is a real commitment: its window anchors the entry and
+        // is a merge window for a recorded session, exactly like a calendar
+        // event naming the workout.
+        fun bookedEvent(workout: Workout): CalendarWorkoutEvent? {
+            val classes = bookedByType[workout.typeKey].orEmpty()
+            val cls = classes.sortedBy { it.startTime }.firstOrNull() ?: return null
+            val window = classWindow(cls) ?: return null
+            return CalendarWorkoutEvent(
+                id = -cls.classId,
+                title = WorkoutText.displayType(cls.typeLabel),
+                startMs = window.first,
+                endMs = window.second,
+                date = workout.date,
+                description = null,
+            )
+        }
+        // Every merge below reads eventMatches, so the booked window joins the
+        // calendar's own events there.
+        for (workout in included) {
+            val extra = bookedEvent(workout) ?: continue
+            val existing = eventMatches[workout.typeKey].orEmpty()
+            if (existing.none { it.id == extra.id }) {
+                eventMatches[workout.typeKey] = (existing + extra).sortedBy { it.startMs }
+            }
         }
         val exercises = entries.filter { it.entryType == "exercise" }
             .sortedBy { startOf(it) }
@@ -347,21 +386,25 @@ object JournalFeed {
     }
 
     /**
-     * The workouts that belong in the journal for a day: calendar-named, or
-     * carried by an AI session with values. Watch sessions do not add a workout
-     * (they can be standalone activities), but they decide the merge later.
+     * The workouts that belong in the journal for a day: user-written ones,
+     * calendar-named ones, or ones carried by an AI session with values. Watch
+     * sessions do not add a workout (they can be standalone activities), but
+     * they decide the merge later.
      */
     fun includedTypeKeys(
         workouts: List<Workout>,
         calendarEvents: List<CalendarWorkoutEvent>,
         sessions: Map<String, InteractiveSessionRecord>,
         scheduledTypeKeys: Set<String> = emptySet(),
+        bookedTypeKeys: Set<String> = emptySet(),
     ): List<String> {
         val ordered = orderedWorkouts(workouts)
         val matches = calendarMatches(ordered, calendarEvents)
         return ordered.filter { workout ->
-            matches.containsKey(workout.typeKey) ||
+            WorkoutTypes.isCustom(workout.typeKey) ||
+                matches.containsKey(workout.typeKey) ||
                 scheduledTypeKeys.contains(workout.typeKey) ||
+                bookedTypeKeys.contains(workout.typeKey) ||
                 sessions[workout.typeKey].hasLoggedValues()
         }.map { it.typeKey }
     }
@@ -415,6 +458,7 @@ object JournalFeed {
         notes: Map<String, String>,
         scheduledTypeKeysByDate: Map<String, Set<String>> = emptyMap(),
         hiddenKeys: Set<String> = emptySet(),
+        bookedTypeKeysByDate: Map<String, Set<String>> = emptyMap(),
     ): Map<String, JournalDayMark> {
         val workoutsByDate = workouts.groupBy { it.date }
         val eventsByDate = calendarEvents.groupBy { it.date }
@@ -458,13 +502,15 @@ object JournalFeed {
         }.toSet()
 
         val allDates = workoutsByDate.keys + eventsByDate.keys + wodDates +
-            exerciseDates + sleepDates + noteDates + scheduledTypeKeysByDate.keys
+            exerciseDates + sleepDates + noteDates + scheduledTypeKeysByDate.keys +
+            bookedTypeKeysByDate.keys
         return allDates.associateWith { date ->
             val types = includedTypeKeys(
                 workouts = workoutsByDate[date].orEmpty(),
                 calendarEvents = eventsByDate[date].orEmpty(),
                 sessions = sessionsByDate[date].orEmpty().associateBy { it.typeKey },
                 scheduledTypeKeys = scheduledTypeKeysByDate[date].orEmpty(),
+                bookedTypeKeys = bookedTypeKeysByDate[date].orEmpty(),
             )
                 .filterNot { it in hiddenWorkoutTypes[date].orEmpty() }
                 .ifEmpty {
@@ -542,6 +588,17 @@ object JournalFeed {
             index = haystack.indexOf(word, index + 1)
         }
         return false
+    }
+
+    /** A booked class's window in epoch millis, in the phone's own zone. */
+    private fun classWindow(cls: ScheduledClass): Pair<Long, Long>? {
+        val start = cls.startsAt() ?: return null
+        val end = cls.endsAt() ?: start.plusHours(1)
+        val zone = ZoneId.systemDefault()
+        val startMs = start.atZone(zone).toInstant().toEpochMilli()
+        val endMs = end.atZone(zone).toInstant().toEpochMilli()
+        if (endMs <= startMs) return null
+        return startMs to endMs
     }
 
     private fun overlapDuration(entry: JournalEntry, event: CalendarWorkoutEvent): Long {

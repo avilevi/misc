@@ -64,4 +64,10 @@ class WorkoutTextTest {
         assertTrue(WorkoutText.parse("   \n\n ").isEmpty())
         assertEquals("", WorkoutText.summary("   \n\n "))
     }
+
+    @Test
+    fun `a legacy row stored as the string null shows nothing`() {
+        assertTrue(WorkoutText.parse("null").isEmpty())
+        assertEquals("", WorkoutText.summary("null"))
+    }
 }

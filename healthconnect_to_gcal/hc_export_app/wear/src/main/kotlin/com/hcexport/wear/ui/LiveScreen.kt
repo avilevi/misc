@@ -450,6 +450,7 @@ private fun LiveRunner(
                     session.paused = false
                     session.skipLiveTimer()
                 },
+                showSkipTimer = !session.section.emom,
                 onEnd = { showEndConfirm = true },
             )
         }
@@ -578,6 +579,8 @@ private fun BottomActions(session: LiveSession, accent: Color) {
                 val hint = when {
                     session.reviewing -> "VIEWING A PAST SET"
                     session.previewing -> "PREVIEWING"
+                    intervalSet && session.itemDone && section.emom ->
+                        "NEXT IN ${formatLiveClock(session.intervalRemainingMs)}"
                     intervalSet && session.itemDone -> "WINDOW STILL RUNNING"
                     else -> ""
                 }
@@ -604,6 +607,8 @@ private fun DoneButton(
 ) {
     val enabled = session.onLiveItem && !session.resting && !session.roundWorkDone
     val completed = intervalSet && session.itemDone
+    // An EMOM waits its window out: once marked there is nothing to press.
+    val waiting = completed && session.section.emom
     val background = when {
         !enabled -> CardHigh
         completed -> Success
@@ -611,6 +616,7 @@ private fun DoneButton(
     }
     val label = when {
         !enabled -> "COMPLETED"
+        waiting -> "WAITING"
         completed -> "COMPLETED ✓"
         else -> "DONE"
     }
@@ -620,7 +626,7 @@ private fun DoneButton(
             .clip(RoundedCornerShape(50))
             .background(background)
             .then(
-                if (enabled) {
+                if (enabled && !waiting) {
                     Modifier.clickable {
                         if (intervalSet) session.toggleItemDone() else session.completeAndAdvance()
                     }
@@ -723,6 +729,17 @@ private fun liveShape(section: LiveSection): String {
     return when {
         section.isAmrap && cap != null ->
             "AMRAP · ${formatLiveClock(cap * 1000L)}"
+        section.emom -> {
+            val window = formatLiveClock((interval ?: 60) * 1000L)
+            val total = section.totalSeconds
+            when {
+                section.roundCount > 0 ->
+                    "${section.roundCount} rounds · every $window"
+                total != null ->
+                    "${formatLiveClock(total * 1000L)} EMOM · every $window"
+                else -> "${section.items.size} movements · every $window"
+            }
+        }
         section.roundTimed ->
             "${section.roundCount} rounds of ${formatLiveClock((section.roundSeconds ?: 0) * 1000L)}"
         section.roundCount > 0 -> "${section.roundCount} rounds · ${section.items.size} movements"
@@ -843,16 +860,17 @@ private fun ActiveStep(
                 )
             } else {
                 // Untimed work: the ring becomes a progress marker.
+                val shownPosition = session.positionOf(session.itemIndex) + 1
                 LiveRing(
                     position = item?.position.orEmpty(),
-                    time = if (section.items.isEmpty()) "—" else "${session.itemIndex + 1}/${section.items.size}",
+                    time = if (section.items.isEmpty()) "—" else "$shownPosition/${section.items.size}",
                     label = when {
                         section.items.isEmpty() -> "section"
                         section.roundCount > 0 -> "rounds"
                         else -> "sets"
                     },
                     fraction = if (section.items.isEmpty()) 0f else {
-                        (session.itemIndex + 1f) / section.items.size
+                        shownPosition.toFloat() / section.items.size
                     },
                     warning = false,
                     accent = accent,
@@ -860,6 +878,23 @@ private fun ActiveStep(
                 )
             }
 
+            if (section.emom && !roundFinished) {
+                val total = section.totalSeconds
+                if (total != null) {
+                    Text(
+                        "TOTAL ${formatLiveClock((total * 1000L - session.sectionElapsedMs).coerceAtLeast(0L))}",
+                        style = TinyLabelStyle,
+                        color = Slate,
+                    )
+                }
+                if (session.itemDone && session.emomSplitMs > 0L) {
+                    Text(
+                        "DONE IN ${formatLiveClock(session.emomSplitMs)}",
+                        style = TinyLabelStyle,
+                        color = Success,
+                    )
+                }
+            }
             if (roundFinished) {
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -955,6 +990,17 @@ private fun computeTimer(session: LiveSession, section: LiveSection): TimerState
                 "round time",
                 formatLiveClock(remaining),
                 (remaining / 1000f / (section.roundSeconds ?: 1)).coerceIn(0f, 1f),
+                session.intervalRemainingMs in 1..5_000,
+            )
+        }
+        // An EMOM: the ring is this movement's window; the piece's total
+        // runs small underneath.
+        section.emom -> {
+            val remaining = session.intervalRemainingMs.coerceAtLeast(0L)
+            TimerState(
+                if (session.itemDone) "waiting" else "movement left",
+                formatLiveClock(remaining),
+                (remaining / 1000f / (interval ?: 1)).coerceIn(0f, 1f),
                 session.intervalRemainingMs in 1..5_000,
             )
         }
@@ -1212,6 +1258,7 @@ private fun PausedOverlay(
     onMap: () -> Unit,
     onSync: () -> Unit,
     onSkipTimer: () -> Unit,
+    showSkipTimer: Boolean = true,
     onEnd: () -> Unit,
 ) {
     Box(
@@ -1244,8 +1291,12 @@ private fun PausedOverlay(
             }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                SmallAction("Skip timer", Mist, Modifier.weight(1f), onSkipTimer)
-                SmallAction("End workout", Danger, Modifier.weight(1f), onEnd)
+                if (showSkipTimer) {
+                    SmallAction("Skip timer", Mist, Modifier.weight(1f), onSkipTimer)
+                    SmallAction("End workout", Danger, Modifier.weight(1f), onEnd)
+                } else {
+                    SmallAction("End workout", Danger, Modifier.weight(1f), onEnd)
+                }
             }
         }
     }
@@ -1382,7 +1433,13 @@ private fun LiveMap(
             if (session.phase == LivePhase.ACTIVE && session.section.clocked) {
                 item { SmallAction("Finish this section", accent, Modifier.fillMaxWidth(), onFinishSection) }
             }
-            live.sections.forEachIndexed { sectionIndex, section ->
+            val shown = if (session.singleSection) {
+                listOf(session.sectionIndex)
+            } else {
+                live.sections.indices.toList()
+            }
+            shown.forEach { sectionIndex ->
+                val section = live.sections[sectionIndex]
                 item(key = "s$sectionIndex") {
                     val current = sectionIndex == session.sectionIndex
                     Column(Modifier.padding(top = 5.dp, start = 3.dp)) {
@@ -1417,9 +1474,9 @@ private fun LiveMap(
                     }
                 }
                 section.items.forEachIndexed { itemIndex, item ->
-                    val done = sectionIndex < session.sectionIndex ||
-                        (currentSection(session, sectionIndex) && itemIndex < session.liveItemIndex) ||
-                        (currentSection(session, sectionIndex) && itemIndex == session.liveItemIndex && session.itemDone)
+                    val done = session.isDoneRow(sectionIndex, itemIndex) ||
+                        (currentSection(session, sectionIndex) &&
+                            itemIndex == session.liveItemIndex && session.itemDone)
                     val liveItem = currentSection(session, sectionIndex) &&
                         itemIndex == session.liveItemIndex
                     item(key = "i$sectionIndex:$itemIndex") {

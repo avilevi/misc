@@ -17,6 +17,9 @@ import org.json.JSONObject
  * one with [PATH_LIVE_REQUEST].
  */
 const val PATH_LIVE_SESSION = "/hcexport/live/session"
+
+/** Where an EMOM movement's split (how long it took) is kept in the results. */
+const val KEY_EMOM_SPLIT = "split"
 const val PATH_LIVE_REQUEST = "/hcexport/live/request"
 
 const val DEVICE_PHONE = "phone"
@@ -50,6 +53,14 @@ data class LiveSessionDto(
     val restRemainingMs: Long = 0L,
     val roundsDone: Int = 0,
     val lastSplitElapsedMs: Long = 0L,
+    /** This session runs one section on its own, not the whole plan. */
+    val singleSection: Boolean = false,
+    /** The section whose rounds use a non-default movement order (-1 none). */
+    val rotationSection: Int = -1,
+    /** The movement that section's rounds start with, 0-based. */
+    val rotationStart: Int = 0,
+    /** The first round of that section's sequence (A/B can begin on B). */
+    val roundStart: Int = 0,
     val resultsJson: String = "{}",
     /** The values this session started from; edits are the difference. */
     val baseResultsJson: String = "{}",
@@ -84,6 +95,10 @@ object LiveSessionCodec {
         put("restMs", session.restRemainingMs)
         put("roundsDone", session.roundsDone)
         put("splitMs", session.lastSplitElapsedMs)
+        put("singleSection", session.singleSection)
+        put("rotationSection", session.rotationSection)
+        put("rotationStart", session.rotationStart)
+        put("roundStart", session.roundStart)
         put("results", session.resultsJson)
         put("baseResults", session.baseResultsJson)
     }.toString()
@@ -120,6 +135,10 @@ object LiveSessionCodec {
             restRemainingMs = obj.optLong("restMs", 0L),
             roundsDone = obj.optInt("roundsDone", 0),
             lastSplitElapsedMs = obj.optLong("splitMs", 0L),
+            singleSection = obj.optBoolean("singleSection", false),
+            rotationSection = obj.optInt("rotationSection", -1),
+            rotationStart = obj.optInt("rotationStart", 0),
+            roundStart = obj.optInt("roundStart", 0),
             resultsJson = obj.optString("results", "{}"),
             baseResultsJson = obj.optString("baseResults", "{}"),
         )

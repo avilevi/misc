@@ -1,0 +1,259 @@
+package com.hcexport
+
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.time.LocalDate
+
+/**
+ * Pulls the Power-Club timetable from Boost, and books/cancels classes there.
+ *
+ * Boost carries the **schedule** (times, coach, spots, price, registration);
+ * the workout programming itself comes from BridgeAthletic. Boost does not
+ * expose participant names — only counts — and the app says so rather than
+ * inventing a roster.
+ */
+object BoostPull {
+
+    private const val TAG = "BoostPull"
+    private const val DAYS_BACK = 14L
+    private const val DAYS_FORWARD = 28L
+
+    data class Result(
+        val ok: Boolean,
+        val skipped: Boolean = false,
+        val classes: Int = 0,
+        val error: String? = null,
+    )
+
+    data class Status(
+        val connected: Boolean,
+        val getUrl: String?,
+        val username: String?,
+        val profileName: String?,
+        val lastPullMs: Long?,
+        val lastSummary: String?,
+        val lastError: String?,
+    )
+
+    data class DetailResult(val row: ScheduledClass? = null, val error: String? = null)
+
+    fun status(ctx: Context): Status = Status(
+        connected = BoostSecretStore.hasCredentials(ctx),
+        getUrl = BoostSecretStore.getGetUrl(ctx),
+        username = BoostSecretStore.getUsername(ctx),
+        profileName = Prefs.getBoostProfileName(ctx),
+        lastPullMs = Prefs.getLastBoostPullMs(ctx),
+        lastSummary = Prefs.getBoostLastSummary(ctx),
+        lastError = Prefs.getBoostLastError(ctx),
+    )
+
+    /** Validate and store a login. Returns the error message, or null on success. */
+    suspend fun connect(
+        ctx: Context,
+        getUrl: String,
+        username: String,
+        password: String,
+    ): String? = withContext(Dispatchers.IO) {
+        try {
+            val token = BoostApi.studioToken(getUrl)
+            val client = BoostApi.Client(token)
+            client.loginPassword(username, password)
+            client.studioData()
+            BoostSecretStore.setCredentials(ctx, token, username, password)
+            client.userName?.let { Prefs.setBoostProfileName(ctx, it) }
+            Prefs.setBoostLastError(ctx, null)
+            null
+        } catch (e: Exception) {
+            Log.e(TAG, "connect failed", e)
+            e.message ?: e::class.java.simpleName
+        }
+    }
+
+    /**
+     * Pull the timetable **one day at a time**.
+     *
+     * Boost's `getClassesData` answers for its current enable window only: a
+     * wide range (say −14…+28 days) comes back empty, and a single day answers
+     * properly. Replacing a whole range from one call would therefore wipe the
+     * timetable; a day is the unit that can be trusted.
+     *
+     * A past day is replaced only when the API actually returns classes for it
+     * — an empty answer for an old date means "outside the window", not "there
+     * never were classes", and the stored history is kept.
+     */
+    suspend fun refresh(
+        ctx: Context,
+        from: LocalDate = LocalDate.now().minusDays(DAYS_BACK),
+        to: LocalDate = LocalDate.now().plusDays(DAYS_FORWARD),
+    ): Result = withContext(Dispatchers.IO) {
+        if (!BoostSecretStore.hasCredentials(ctx)) {
+            return@withContext Result(ok = true, skipped = true)
+        }
+        try {
+            val client = signedIn(ctx)
+            if (client.companyNum <= 0) client.studioData()
+            val today = LocalDate.now()
+            val errors = mutableListOf<String>()
+            var total = 0
+            var cursor = from
+            while (!cursor.isAfter(to)) {
+                try {
+                    val rows = client.classes(cursor, cursor)
+                        .mapNotNull { BoostClasses.fromListing(it) }
+                        .map { it.copy(fetchedMs = System.currentTimeMillis()) }
+                    if (!cursor.isBefore(today) || rows.isNotEmpty()) {
+                        WorkoutScheduleStore.replaceRange(
+                            ctx, ClassSource.BOOST,
+                            cursor.toString(), cursor.toString(), rows,
+                        )
+                    }
+                    total += rows.size
+                } catch (e: Exception) {
+                    val message = e.message ?: e::class.java.simpleName
+                    if (message.contains("Server error", ignoreCase = true)) {
+                        // Boost answers "Server error" for dates past the
+                        // studio's scheduling window. Every later day would
+                        // answer the same, and that is not a sync failure.
+                        SyncLogger.log(ctx, "Boost: scheduling window ends at $cursor")
+                        break
+                    }
+                    errors += "$cursor: $message"
+                }
+                cursor = cursor.plusDays(1)
+            }
+
+            val now = System.currentTimeMillis()
+            val summary = buildString {
+                append("Boost: $total classes")
+                if (errors.isNotEmpty()) append(", ${errors.size} day(s) failed")
+            }
+            Prefs.setLastBoostPullMs(ctx, now)
+            Prefs.setBoostLastSummary(ctx, summary)
+            Prefs.setBoostLastError(ctx, errors.firstOrNull())
+            client.userName?.let { Prefs.setBoostProfileName(ctx, it) }
+            SyncLogger.log(ctx, summary)
+            errors.take(3).forEach { SyncLogger.log(ctx, "ERROR: Boost: $it") }
+
+            Result(ok = errors.isEmpty(), classes = total, error = errors.firstOrNull())
+        } catch (e: Exception) {
+            Log.e(TAG, "pull failed", e)
+            val message = e.message ?: e::class.java.simpleName
+            Prefs.setBoostLastError(ctx, message)
+            SyncLogger.log(ctx, "ERROR: Boost pull failed: $message")
+            Result(ok = false, error = message)
+        }
+    }
+
+    suspend fun refreshDay(ctx: Context, date: LocalDate): Result = refresh(ctx, date, date)
+
+    /**
+     * Fetch one class's full details (coach, price, registration id) and store
+     * them. [fallback] is the row the caller already has: if a sync replaces
+     * the timetable while the dialog is open, its details still load.
+     */
+    suspend fun details(
+        ctx: Context,
+        classId: Long,
+        fallback: ScheduledClass? = null,
+    ): DetailResult = withContext(Dispatchers.IO) {
+        try {
+            val client = signedIn(ctx)
+            val info = client.classInfo(classId)
+            val stored = WorkoutScheduleStore.get(ctx, ClassSource.BOOST, classId) ?: fallback
+                ?: return@withContext DetailResult(error = "that class is not on the timetable")
+            val merged = BoostClasses.mergeDetails(stored, info)
+            WorkoutScheduleStore.upsert(ctx, merged.copy(fetchedMs = System.currentTimeMillis()))
+            DetailResult(row = merged)
+        } catch (e: Exception) {
+            Log.e(TAG, "details failed", e)
+            DetailResult(error = e.message ?: e::class.java.simpleName)
+        }
+    }
+
+    /**
+     * Book a class, using the member's single active subscription the way the
+     * portal does. A null return means the booking was accepted.
+     *
+     * The options call below is Boost's own short hold — a write — so it is
+     * only reached from an explicit Book action.
+     */
+    suspend fun book(ctx: Context, classId: Long, date: String): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                val day = LocalDate.parse(date)
+                val client = signedIn(ctx)
+                if (client.companyNum <= 0) client.studioData()
+                val info = client.classInfo(classId)
+                if (info.optBoolean("unorderable")) {
+                    return@withContext "Boost says this class cannot be booked"
+                }
+                val options = client.purchaseOptions(classId)
+                val data = options.optJSONObject("membershipsData") ?: JSONObject()
+                if (data.optBoolean("exceededLimitations")) {
+                    return@withContext "this membership has no entries left for that class"
+                }
+                val active = data.optJSONObject("userSubscriptions")?.optJSONArray("active")
+                val activeCount = active?.length() ?: 0
+                val classAct = options.optLong("classStudioActId", 0L)
+                if (activeCount == 1 && classAct > 0) {
+                    val activityId = active?.optJSONObject(0)?.optLong("id", 0L) ?: 0L
+                    if (activityId <= 0) {
+                        return@withContext "Boost returned no membership id to book with"
+                    }
+                    client.bookWithActivity(classAct, activityId)
+                } else if (activeCount == 0 && isFree(info)) {
+                    val clientId = client.clientData().optLong("client", 0L)
+                    if (clientId <= 0) return@withContext "Boost returned no client id"
+                    client.bookFree(classId, clientId)
+                } else {
+                    return@withContext "no single active membership to book with; manage it in Boost"
+                }
+                refreshDay(ctx, day)
+                null
+            } catch (e: Exception) {
+                Log.e(TAG, "book failed", e)
+                e.message ?: e::class.java.simpleName
+            }
+        }
+
+    suspend fun cancel(ctx: Context, classId: Long, date: String): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                val day = LocalDate.parse(date)
+                val client = signedIn(ctx)
+                if (client.companyNum <= 0) client.studioData()
+                val info = client.classInfo(classId)
+                val registrationId = info.optLong("user_registration_id", 0L)
+                if (registrationId <= 0) {
+                    return@withContext "you are not registered for that class"
+                }
+                val status = info.optInt("user_registration_status", 0)
+                client.cancel(registrationId, status)
+                refreshDay(ctx, day)
+                null
+            } catch (e: Exception) {
+                Log.e(TAG, "cancel failed", e)
+                e.message ?: e::class.java.simpleName
+            }
+        }
+
+    private fun isFree(info: JSONObject): Boolean {
+        val price = info.optString("price").trim()
+        return price.isEmpty() || price == "0" || price == "0.00"
+    }
+
+    private fun signedIn(ctx: Context): BoostApi.Client {
+        val getUrl = BoostSecretStore.getGetUrl(ctx)
+        val username = BoostSecretStore.getUsername(ctx)
+        val password = BoostSecretStore.getPassword(ctx)
+        if (getUrl.isNullOrBlank() || username.isNullOrBlank() || password.isNullOrBlank()) {
+            throw BoostApi.BoostException("the Boost session is incomplete; sign in again")
+        }
+        val client = BoostApi.Client(getUrl)
+        client.loginPassword(username, password)
+        return client
+    }
+}

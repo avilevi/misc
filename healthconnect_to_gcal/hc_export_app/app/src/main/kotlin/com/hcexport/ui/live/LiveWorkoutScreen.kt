@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -98,6 +99,7 @@ import com.hcexport.LiveRemoteSnapshot
 import com.hcexport.LiveScoring
 import com.hcexport.JournalFeed
 import com.hcexport.LiveItem
+import com.hcexport.LiveOrder
 import com.hcexport.LivePlan
 import com.hcexport.LiveResults
 import com.hcexport.LiveSection
@@ -111,6 +113,7 @@ import com.hcexport.TimeValue
 import com.hcexport.formatLiveClock
 import com.hcexport.formatLiveElapsed
 import com.hcexport.metricHint
+import com.hcexport.ui.AiAdjustSection
 import com.hcexport.ui.ConfirmDialog
 import com.hcexport.ui.DataRefresh
 import com.hcexport.ui.EmptyState
@@ -157,6 +160,9 @@ import kotlin.math.roundToInt
  *  while the screen is being torn down. */
 private val liveSyncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+/** Where an EMOM movement's split is kept in the entry's results. */
+private const val EMOM_SPLIT_KEY = com.hcexport.shared.KEY_EMOM_SPLIT
+
 /**
  * The live workout, full screen: one set or movement at a time, with the
  * timings the plan prescribes and nothing else on the screen.
@@ -175,7 +181,7 @@ fun LiveWorkoutScreen(
     /** Opened from the Start live workout action: choose where to begin. */
     setup: Boolean = false,
 ) {
-    val ai = rememberAiWorkoutState(date = date, typeKey = typeKey)
+    val ai = rememberAiWorkoutState(date = date, typeKey = typeKey, lookupWorkout = true)
     var started by rememberSaveable { mutableStateOf(false) }
     var startKey by rememberSaveable { mutableStateOf("") }
     val chosenStart = remember(startKey) { decodeLiveStart(startKey) }
@@ -197,7 +203,20 @@ fun LiveWorkoutScreen(
                         started = true
                     },
                 )
-                else -> LiveWorkoutBody(ai, onBack, join, chosenStart)
+                else -> LiveWorkoutBody(
+                    ai = ai,
+                    onBack = onBack,
+                    join = join,
+                    start = chosenStart,
+                    onAnother = if (setup && !join) {
+                        {
+                            startKey = ""
+                            started = false
+                        }
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }
@@ -230,10 +249,15 @@ private fun NoLivePlan(onBack: () -> Unit) {
 // ── Where to start ──────────────────────────────────────────────────────────
 
 /**
- * The screen behind "Start live workout": start at the beginning, at a whole
- * section, or resume at a round/set with the clocks set. It never starts
- * anything by itself; [onStart] carries the chosen point (null = the normal
- * first-section start).
+ * The screen behind "Start live workout": one big card per part of the
+ * workout. A metcon first and strength later is normal, and the parts are
+ * independent, so tapping a card runs that part alone. A round-based card
+ * also chooses which movement each round starts with (2-3-1), and every round
+ * of that section follows it. "Run the whole plan" keeps the old walk from
+ * the first section through the last.
+ *
+ * It never starts anything by itself; [onStart] carries the chosen point
+ * (null = the normal whole-plan start).
  */
 @Composable
 private fun LiveStartSetup(
@@ -245,66 +269,26 @@ private fun LiveStartSetup(
     val plan = ai.plan ?: return
     val defaultInterval = remember { Prefs.getLiveSetIntervalSeconds(context) }
     val live = remember(plan, defaultInterval) { LiveWorkout.build(plan, defaultInterval) }
-    val choices = remember(live) { live.sections.filter { it.items.isNotEmpty() } }
-    var selected by remember { mutableIntStateOf(0) }
-    val section = choices.getOrNull(selected) ?: choices.firstOrNull()
-    if (section == null) {
+    val choices = remember(live) {
+        live.sections.withIndex().filter { it.value.items.isNotEmpty() }
+    }
+    if (choices.isEmpty()) {
         NoLivePlan(onBack)
         return
     }
-    var roundsDone by remember(selected) { mutableIntStateOf(0) }
-    var movement by remember(selected) { mutableIntStateOf(0) }
-    var timeText by remember(selected) { mutableStateOf(defaultStartTime(section)) }
-    var showTime by remember { mutableStateOf(false) }
+    var detailIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var rotations by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }
+    var roundStarts by remember { mutableStateOf<Map<Int, Int>>(emptyMap()) }
 
-    val roundItems = remember(section, roundsDone) {
-        when {
-            section.isAmrap -> section.items
-            section.roundCount > 0 ->
-                section.items.filter { it.roundIndex == roundsDone }
-                    .ifEmpty { section.items }
-            else -> section.items
-        }
-    }
-    LaunchedEffect(roundItems) {
-        if (movement > roundItems.lastIndex) movement = 0
-    }
-    val maxRounds = if (section.isAmrap) 99 else (section.roundCount - 1).coerceAtLeast(0)
-    val hasTime = section.roundTimed || section.clocked
-
-    fun sectionFirstItem(): Int = if (section.roundCount > 0 && !section.isAmrap) {
-        section.items.indexOfFirst { it.roundIndex == 0 }.coerceAtLeast(0)
-    } else {
-        0
-    }
-
-    fun startHere(): LiveStart {
-        val chosen = roundItems.getOrNull(movement) ?: roundItems.firstOrNull()
-        val itemIndex = if (chosen != null && !section.isAmrap) {
-            section.items.indexOf(chosen).coerceAtLeast(0)
-        } else {
-            movement.coerceAtLeast(0)
-        }
-        val seconds = startClockSeconds(timeText)
-        val cap = section.timeCapSeconds
-        val elapsedMs = when {
-            section.roundTimed -> 0L
-            section.clocked && cap != null -> (cap - seconds).coerceAtLeast(0) * 1000L
-            section.clocked -> seconds.coerceAtLeast(0) * 1000L
-            else -> 0L
-        }
-        return LiveStart(
-            sectionIndex = live.sections.indexOf(section).coerceAtLeast(0),
-            itemIndex = itemIndex,
-            roundsDone = if (section.isAmrap) roundsDone else 0,
-            currentRound = if (section.roundCount > 0 && !section.isAmrap) roundsDone else 0,
-            elapsedMs = elapsedMs,
-            intervalRemainingMs = if (section.roundTimed) {
-                seconds.coerceAtLeast(0) * 1000L
-            } else {
-                null
-            },
+    val detail = live.sections.getOrNull(detailIndex)
+    if (detailIndex >= 0 && detail != null && detail.items.isNotEmpty()) {
+        LiveStartDetail(
+            live = live,
+            sectionIndex = detailIndex,
+            onBack = { detailIndex = -1 },
+            onStart = onStart,
         )
+        return
     }
 
     Column(
@@ -336,66 +320,483 @@ private fun LiveStartSetup(
             }
         }
         Spacer(Modifier.height(18.dp))
-        PrimaryButton("Start from scratch", onClick = { onStart(null) }, accent = Teal)
-        Spacer(Modifier.height(8.dp))
-        if (!LocalMinimalDesign.current) {
-            Text(
-                "Or begin at a section, or resume from a round and set you already reached.",
-                style = MaterialTheme.typography.bodySmall,
-                color = Slate,
-            )
-            Spacer(Modifier.height(16.dp))
-        }
 
-        choices.forEachIndexed { index, option ->
-            val isSelected = index == selected
+        LiveControlsCard(ai)
+
+        choices.forEach { (sectionIndex, section) ->
+            val accent = sectionAccent(section.kind)
+            val rotation = LiveOrder.clampRotation(section, rotations[sectionIndex] ?: 0)
+            val movements = LiveOrder.roundMovements(section)
+            val roundOptions = LiveOrder.roundOptions(section)
+            val startRound = roundStarts[sectionIndex]
+                ?.takeIf { chosen -> roundOptions.any { it.round == chosen } }
+                ?: roundOptions.firstOrNull()?.round
+                ?: 0
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (isSelected) Teal.copy(alpha = 0.12f) else CardHigh)
-                    .border(
-                        1.dp,
-                        if (isSelected) Teal.copy(alpha = 0.55f) else Hairline,
-                        RoundedCornerShape(16.dp),
-                    )
+                    .padding(bottom = 10.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(CardHigh)
+                    .border(1.dp, Hairline, RoundedCornerShape(18.dp))
                     .clickable {
-                        selected = index
-                        roundsDone = 0
-                        movement = 0
-                        timeText = defaultStartTime(option)
+                        onStart(sectionStart(live, sectionIndex, rotation, startRound))
                     }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        option.title,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Snow,
-                    )
-                    Tag(sectionSummary(option), Teal)
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            section.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Snow,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            sectionDescription(section),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Mist,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Box(
+                        Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.16f))
+                            .border(1.dp, accent.copy(alpha = 0.35f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.PlayArrow,
+                            contentDescription = "Start ${section.title}",
+                            tint = accent,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
                 }
-                if (option.notes.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Tag(sectionSummary(section), accent)
+                    TimingTagText(section)?.let {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Slate,
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { detailIndex = sectionIndex }) {
+                        Text(
+                            "Resume…",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Slate,
+                        )
+                    }
+                }
+                if (roundOptions.size > 1) {
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        option.notes,
+                        "Start with round",
                         style = MaterialTheme.typography.bodySmall,
                         color = Slate,
-                        maxLines = 2,
                     )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        roundOptions.forEach { option ->
+                            MovementChip(
+                                text = option.label,
+                                selected = option.round == startRound,
+                                accent = accent,
+                                onClick = {
+                                    roundStarts = roundStarts + (sectionIndex to option.round)
+                                },
+                            )
+                        }
+                    }
+                }
+                if (movements.size > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    val fullestLabel = roundOptions.maxByOrNull { it.movements }?.label
+                    Text(
+                        if (roundOptions.size > 1 && fullestLabel != null) {
+                            "Exercise order · $fullestLabel"
+                        } else {
+                            "Start with"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        movements.forEachIndexed { position, itemIndex ->
+                            val move = section.items[itemIndex]
+                            MovementChip(
+                                text = "${position + 1} ${move.name}",
+                                selected = position == rotation,
+                                accent = accent,
+                                onClick = {
+                                    rotations = rotations + (sectionIndex to position)
+                                },
+                            )
+                        }
+                    }
+                    if (rotation != 0) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            roundOrder(section, rotation),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent,
+                        )
+                    }
                 }
             }
         }
 
+        Spacer(Modifier.height(4.dp))
+        SecondaryButton(
+            text = "Run the whole plan",
+            onClick = { onStart(null) },
+            accent = Teal,
+        )
+        Spacer(Modifier.height(12.dp))
+        AiAdjustSection(ai)
+        Spacer(Modifier.height(12.dp))
+        if (!LocalMinimalDesign.current) {
+            Text(
+                "Each part is its own session; its numbers are saved to the same journal entry.",
+                style = MaterialTheme.typography.labelSmall,
+                color = Slate,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** The card's one-tap start: this section alone, in the chosen order. */
+private fun sectionStart(
+    live: LivePlan,
+    sectionIndex: Int,
+    rotation: Int,
+    roundStart: Int,
+): LiveStart {
+    val section = live.sections[sectionIndex]
+    val first = if (section.roundCount > 0) {
+        LiveOrder.firstOfRound(section, roundStart, rotation) ?: 0
+    } else {
+        0
+    }
+    return LiveStart(
+        sectionIndex = sectionIndex,
+        itemIndex = first,
+        currentRound = if (section.roundCount > 0 && !section.isAmrap) roundStart else 0,
+        singleSection = true,
+        rotationSection = sectionIndex,
+        rotationStart = rotation,
+        roundStart = roundStart,
+        leadIn = true,
+    )
+}
+
+/** The section's exercises, short enough for a card. */
+private fun sectionDescription(section: LiveSection): String {
+    val parts = if (section.roundCount > 0) {
+        // Rounds repeat; A/B intervals do not, so every distinct movement is
+        // named once, in the order it first appears.
+        val seen = LinkedHashMap<String, String>()
+        section.items.forEach { item ->
+            val text = describeItem(item)
+            if (!seen.containsKey(text)) seen[text] = text
+        }
+        seen.values.toList()
+    } else {
+        val counts = LinkedHashMap<String, Int>()
+        section.items.forEach { counts[it.name] = (counts[it.name] ?: 0) + 1 }
+        counts.map { (name, count) -> if (count > 1) "$name ×$count" else name }
+    }
+    if (parts.isEmpty()) return section.notes
+    val shown = parts.take(4)
+    return shown.joinToString(" · ") + if (parts.size > 4) " · +${parts.size - 4}" else ""
+}
+
+private fun describeItem(item: LiveItem): String {
+    val target = item.target.trim()
+    return if (target.isBlank() || item.name.contains(target, ignoreCase = true)) {
+        item.name
+    } else {
+        "${item.name} $target"
+    }
+}
+
+/** "Round order 2 → 3 → 1" — the plan's movement numbers as they will run. */
+private fun roundOrder(section: LiveSection, rotation: Int): String {
+    val movements = LiveOrder.roundMovements(section)
+    if (movements.size <= 1) return ""
+    val ordered = movements.drop(rotation) + movements.take(rotation)
+    return "Round order " + ordered.joinToString(" → ") { index ->
+        (movements.indexOf(index) + 1).toString()
+    }
+}
+
+@Composable
+private fun MovementChip(
+    text: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) accent.copy(alpha = 0.16f) else Card)
+            .border(
+                1.dp,
+                if (selected) accent.copy(alpha = 0.55f) else Hairline,
+                RoundedCornerShape(50),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) Snow else Mist,
+        )
+    }
+}
+
+/**
+ * Which surfaces the running workout offers on a paired band or watch:
+ * per-set notifications (the default), the band's media controller, or
+ * nothing when the Wear app is running it. The choice is remembered.
+ */
+@Composable
+private fun LiveControlsCard(ai: AiWorkoutState) {
+    val context = LocalContext.current
+    val saved = remember { Prefs.getLiveControls(context) }
+    var media by remember { mutableStateOf(saved == "media" || saved == "both") }
+    var notifications by remember {
+        mutableStateOf(saved == "notifications" || saved == "both")
+    }
+
+    fun persist(mediaOn: Boolean, notificationsOn: Boolean) {
+        val value = when {
+            mediaOn && notificationsOn -> "both"
+            mediaOn -> "media"
+            notificationsOn -> "notifications"
+            else -> "none"
+        }
+        Prefs.setLiveControls(context, value)
+        // The service re-reads the choice; "none" stops it entirely.
+        LiveRemoteHub.start(context, ai.date, ai.typeKey)
+    }
+
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Text(
+            "CONTROLS",
+            style = MaterialTheme.typography.labelMedium,
+            color = Slate,
+        )
         Spacer(Modifier.height(6.dp))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(CardHigh)
+                .border(1.dp, Hairline, RoundedCornerShape(18.dp))
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+        ) {
+            LiveControlRow(
+                title = "Live notifications",
+                detail = "A card per set with Done and Skip",
+                checked = notifications,
+            ) {
+                notifications = !notifications
+                persist(media, notifications)
+            }
+            LiveControlRow(
+                title = "Media controller",
+                detail = "The band's music buttons",
+                checked = media,
+            ) {
+                media = !media
+                persist(media, notifications)
+            }
+            LiveControlRow(
+                title = "None",
+                detail = "Using the watch app",
+                checked = !media && !notifications,
+            ) {
+                media = false
+                notifications = false
+                persist(false, false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveControlRow(
+    title: String,
+    detail: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onToggle)
+            .padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(22.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (checked) Teal.copy(alpha = 0.18f) else Abyss)
+                .border(1.dp, if (checked) Teal else Hairline, RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (checked) {
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = Teal,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Snow,
+            )
+            if (!LocalMinimalDesign.current) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Slate,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "Resume…" behind a section card: start partway through with the clocks set,
+ * the same controls the setup screen always had.
+ */
+@Composable
+private fun LiveStartDetail(
+    live: LivePlan,
+    sectionIndex: Int,
+    onBack: () -> Unit,
+    onStart: (LiveStart) -> Unit,
+) {
+    val section = live.sections.getOrNull(sectionIndex) ?: return
+    var roundsDone by remember(sectionIndex) { mutableIntStateOf(0) }
+    var movement by remember(sectionIndex) { mutableIntStateOf(0) }
+    var timeText by remember(sectionIndex) { mutableStateOf(defaultStartTime(section)) }
+    var showTime by remember { mutableStateOf(false) }
+
+    val roundItems = remember(section, roundsDone) {
+        when {
+            section.isAmrap -> section.items
+            section.roundCount > 0 ->
+                section.items.filter { it.roundIndex == roundsDone }
+                    .ifEmpty { section.items }
+            else -> section.items
+        }
+    }
+    LaunchedEffect(roundItems) {
+        if (movement > roundItems.lastIndex) movement = 0
+    }
+    val maxRounds = if (section.isAmrap) 99 else (section.roundCount - 1).coerceAtLeast(0)
+    val hasTime = section.roundTimed || section.clocked || section.emom
+
+    fun sectionFirstItem(): Int =
+        LiveOrder.firstOfRound(section, 0) ?: 0
+
+    fun startHere(): LiveStart {
+        val chosen = roundItems.getOrNull(movement) ?: roundItems.firstOrNull()
+        val itemIndex = if (chosen != null && !section.isAmrap) {
+            section.items.indexOf(chosen).coerceAtLeast(0)
+        } else {
+            movement.coerceAtLeast(0)
+        }
+        val seconds = startClockSeconds(timeText)
+        val cap = section.timeCapSeconds
+        val elapsedMs = when {
+            // An EMOM's total counter carries on from the movements passed.
+            section.emom -> itemIndex.coerceAtLeast(0) *
+                (section.intervalSeconds ?: 60) * 1000L
+            section.roundTimed -> 0L
+            section.clocked && cap != null -> (cap - seconds).coerceAtLeast(0) * 1000L
+            section.clocked -> seconds.coerceAtLeast(0) * 1000L
+            else -> 0L
+        }
+        return LiveStart(
+            sectionIndex = sectionIndex,
+            itemIndex = itemIndex,
+            roundsDone = if (section.isAmrap) roundsDone else 0,
+            currentRound = if (section.roundCount > 0 && !section.isAmrap) roundsDone else 0,
+            elapsedMs = elapsedMs,
+            intervalRemainingMs = if (section.roundTimed || section.emom) {
+                seconds.coerceAtLeast(0) * 1000L
+            } else {
+                null
+            },
+            singleSection = true,
+        )
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconAction(
+                icon = {
+                    Icon(Icons.Filled.Close, contentDescription = "Back", tint = Snow)
+                },
+                onClick = onBack,
+                border = false,
+            )
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    "Resume",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Snow,
+                )
+                Text(
+                    section.title,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Mist,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         HcCard(contentPadding = PaddingValues(16.dp)) {
             SectionLabel(section.title, color = Teal)
             if (section.roundCount > 0) {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    if (section.isAmrap) "Rounds already done" else "Rounds already done",
+                    "Rounds already done",
                     style = MaterialTheme.typography.bodySmall,
                     color = Slate,
                 )
@@ -469,6 +870,7 @@ private fun LiveStartSetup(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     when {
+                        section.emom -> "Time left in this movement"
                         section.roundTimed -> "Time left in the round"
                         section.clocked && section.timeCapSeconds != null -> "Time left"
                         else -> "Time already done"
@@ -502,12 +904,14 @@ private fun LiveStartSetup(
             }
             Spacer(Modifier.height(16.dp))
             SecondaryButton(
-                text = "Start this section",
+                text = "Start from the top",
                 onClick = {
                     onStart(
                         LiveStart(
-                            sectionIndex = live.sections.indexOf(section),
+                            sectionIndex = sectionIndex,
                             itemIndex = sectionFirstItem(),
+                            singleSection = true,
+                            leadIn = true,
                         ),
                     )
                 },
@@ -579,6 +983,14 @@ private fun startItemLabel(item: LiveItem): String {
 
 private fun sectionSummary(section: LiveSection): String = when {
     section.isAmrap -> "AMRAP"
+    section.emom -> {
+        val window = formatLiveClock((section.intervalSeconds ?: 60) * 1000L)
+        if (section.roundCount > 0) {
+            "${section.roundCount} rounds · every $window"
+        } else {
+            "${section.items.size} movements · every $window"
+        }
+    }
     section.roundTimed -> "${section.roundCount} × ${formatLiveClock((section.roundSeconds ?: 0) * 1000L)}"
     section.roundCount > 0 -> "${section.roundCount} rounds"
     else -> "${section.items.size} sets"
@@ -587,6 +999,7 @@ private fun sectionSummary(section: LiveSection): String = when {
 private fun defaultStartTime(section: LiveSection): String {
     val cap = section.timeCapSeconds
     return when {
+        section.emom -> formatLiveClock((section.intervalSeconds ?: 60) * 1000L)
         section.roundTimed -> formatLiveClock((section.roundSeconds ?: 0) * 1000L)
         section.clocked && cap != null -> formatLiveClock(cap * 1000L)
         else -> "0:00"
@@ -622,6 +1035,16 @@ private data class LiveStart(
     val currentRound: Int = 0,
     val elapsedMs: Long = 0L,
     val intervalRemainingMs: Long? = null,
+    /** Run this section alone, not the whole plan from here on. */
+    val singleSection: Boolean = false,
+    /** The section whose rounds start on a chosen movement (-1 for plan order). */
+    val rotationSection: Int = -1,
+    /** The movement its rounds start with, 0-based. */
+    val rotationStart: Int = 0,
+    /** The first round of the section's sequence (A/B intervals can begin on B). */
+    val roundStart: Int = 0,
+    /** Open on the get-ready countdown rather than already active. */
+    val leadIn: Boolean = false,
 )
 
 private fun LiveStart.encode(): String = listOf(
@@ -631,6 +1054,11 @@ private fun LiveStart.encode(): String = listOf(
     currentRound,
     elapsedMs,
     intervalRemainingMs ?: -1L,
+    if (singleSection) 1 else 0,
+    rotationSection,
+    rotationStart,
+    if (leadIn) 1 else 0,
+    roundStart,
 ).joinToString("|")
 
 private fun decodeLiveStart(raw: String): LiveStart? {
@@ -645,6 +1073,11 @@ private fun decodeLiveStart(raw: String): LiveStart? {
             currentRound = parts[3].toInt(),
             elapsedMs = parts[4].toLong(),
             intervalRemainingMs = parts[5].toLong().takeIf { it >= 0L },
+            singleSection = parts.getOrNull(6) == "1",
+            rotationSection = parts.getOrNull(7)?.toIntOrNull() ?: -1,
+            rotationStart = parts.getOrNull(8)?.toIntOrNull() ?: 0,
+            leadIn = parts.getOrNull(9) == "1",
+            roundStart = parts.getOrNull(10)?.toIntOrNull() ?: 0,
         )
     }.getOrNull()
 }
@@ -678,6 +1111,15 @@ private class LiveSessionState(
     var sessionElapsedMs by mutableLongStateOf(0L)
     var roundsDone by mutableIntStateOf(0)
 
+    /** This session runs one section on its own; finishing it ends the session. */
+    var singleSection by mutableStateOf(start?.singleSection ?: false)
+    /** The section whose rounds start on a chosen movement (-1: plan order). */
+    var rotationSection by mutableIntStateOf(start?.rotationSection ?: -1)
+    /** The movement that section's rounds start with, 0-based. */
+    var rotationStart by mutableIntStateOf(start?.rotationStart ?: 0)
+    /** The first round of that section's sequence (A/B can begin on B). */
+    var roundStart by mutableIntStateOf(start?.roundStart ?: 0)
+
     /** The item the workout is actually on, while a review looks back. */
     var liveItemIndex by mutableIntStateOf(0)
     var restRemainingMs by mutableLongStateOf(0L)
@@ -691,6 +1133,8 @@ private class LiveSessionState(
     var resting by mutableStateOf(false)
     /** Round time at the previous movement's Done, for the next split. */
     var lastSplitElapsedMs by mutableLongStateOf(0L)
+    /** EMOM: how far into the window the movement was marked done. */
+    var emomSplitMs by mutableLongStateOf(0L)
 
     /** The result of the section that just ended, shown until the next begins. */
     var lastResult by mutableStateOf<LiveResultNote?>(null)
@@ -725,6 +1169,10 @@ private class LiveSessionState(
         append(roundWorkDone).append('|')
         append(currentRound).append('|')
         append(roundsDone).append('|')
+        append(singleSection).append('|')
+        append(rotationSection).append('|')
+        append(rotationStart).append('|')
+        append(roundStart).append('|')
         append(InteractiveResults.toJson(ai.results))
     }
 
@@ -753,6 +1201,10 @@ private class LiveSessionState(
         restRemainingMs = restRemainingMs,
         roundsDone = roundsDone,
         lastSplitElapsedMs = lastSplitElapsedMs,
+        singleSection = singleSection,
+        rotationSection = rotationSection,
+        rotationStart = rotationStart,
+        roundStart = roundStart,
         resultsJson = InteractiveResults.toJson(ai.results),
         baseResultsJson = InteractiveResults.toJson(syncBaseResults),
     )
@@ -790,6 +1242,10 @@ private class LiveSessionState(
         restRemainingMs = (remote.restRemainingMs - age).coerceAtLeast(0L)
         roundsDone = remote.roundsDone
         lastSplitElapsedMs = remote.lastSplitElapsedMs
+        singleSection = remote.singleSection
+        rotationSection = remote.rotationSection.coerceIn(-1, live.sections.lastIndex)
+        rotationStart = remote.rotationStart.coerceAtLeast(0)
+        roundStart = remote.roundStart.coerceAtLeast(0)
         // Three-way, like the watch's side: apply what the other device
         // actually changed, never its whole document over newer local values.
         val remoteBase = InteractiveResults.fromJson(remote.baseResultsJson)
@@ -805,8 +1261,7 @@ private class LiveSessionState(
 
     init {
         if (start != null) {
-            // A chosen point (a section, a round, a set) starts active: the
-            // athlete has already done the work before it.
+            // A chosen point (a section, a round, a set) starts at that point.
             sectionIndex = start.sectionIndex.coerceIn(0, live.sections.lastIndex)
             val chosen = live.sections[sectionIndex]
             val chosenInterval = chosen.intervalSeconds
@@ -820,13 +1275,28 @@ private class LiveSessionState(
             }
             started = true
             paused = false
-            phase = LivePhase.ACTIVE
-            itemIndex = start.itemIndex.coerceIn(
-                0, chosen.items.lastIndex.coerceAtLeast(0),
-            )
-            liveItemIndex = itemIndex
-            lastCueSecond = -1
-            enterItem()
+            if (start.leadIn && leadInSeconds > 0) {
+                // A section picked from the chooser gets the same get-ready as
+                // a whole-plan start; the first item is chosen by the walk
+                // order when the countdown ends. Nothing is written until then.
+                started = false
+                phase = LivePhase.GET_READY
+                leadInRemainingMs = leadInSeconds * 1000L
+                itemIndex = walkFirstItem()
+                liveItemIndex = itemIndex
+            } else if (start.leadIn) {
+                beginActive()
+            } else {
+                // Resuming mid-section: the athlete has already done the work
+                // before this point.
+                phase = LivePhase.ACTIVE
+                itemIndex = start.itemIndex.coerceIn(
+                    0, chosen.items.lastIndex.coerceAtLeast(0),
+                )
+                liveItemIndex = itemIndex
+                lastCueSecond = -1
+                enterItem()
+            }
         } else {
             // Pressing "Start live workout" is the start: the first section
             // opens on its get-ready countdown, not on another start button.
@@ -848,13 +1318,44 @@ private class LiveSessionState(
     val item: LiveItem?
         get() = section.items.getOrNull(itemIndex)
 
+    /** The movement the current section's rounds start with (0 = plan order). */
+    fun rotationFor(index: Int = sectionIndex): Int {
+        if (index != rotationSection) return 0
+        val target = live.sections.getOrNull(index) ?: return 0
+        return LiveOrder.clampRotation(target, rotationStart)
+    }
+
+    private fun rotation(): Int = rotationFor()
+
+    /** The first round of the current section's sequence. */
+    fun sequenceStartFor(index: Int = sectionIndex): Int {
+        if (index != rotationSection) return 0
+        val target = live.sections.getOrNull(index) ?: return 0
+        if (target.roundCount <= 0) return 0
+        return roundStart.coerceIn(0, target.roundCount - 1)
+    }
+
+    private fun sequenceRoundStart(): Int = sequenceStartFor()
+
+    /** The first step of the current section under its round order. */
+    private fun walkFirstItem(): Int {
+        if (section.roundCount <= 0) return 0
+        return LiveOrder.firstOfRound(section, sequenceRoundStart(), rotation()) ?: 0
+    }
+
+    private fun walkPosition(index: Int): Int =
+        LiveOrder.position(section, index, rotation(), sequenceRoundStart())
+
+    /** A row's place in the performed order, for pages that style past/future. */
+    fun positionOf(index: Int): Int = walkPosition(index)
+
     /** Looking at an earlier item: the whole session is frozen until resumed. */
     val reviewing: Boolean
-        get() = itemIndex < liveItemIndex
+        get() = walkPosition(itemIndex) < walkPosition(liveItemIndex)
 
     /** Looking ahead at an item that has not started; the live clock keeps running. */
     val previewing: Boolean
-        get() = itemIndex > liveItemIndex
+        get() = walkPosition(itemIndex) > walkPosition(liveItemIndex)
 
     /** The view is on the item the workout is actually on. */
     val onLiveItem: Boolean
@@ -862,6 +1363,18 @@ private class LiveSessionState(
 
     val isLastSection: Boolean
         get() = sectionIndex >= live.sections.lastIndex
+
+    /** How far through the current section the live step is, for the strip. */
+    fun sectionProgress(): Float {
+        val count = section.items.size
+        if (count == 0) return 0.5f
+        return ((walkPosition(liveItemIndex) + 1f) / count).coerceIn(0.12f, 1f)
+    }
+
+    /** Whether a row was passed in this session, in the performed order. */
+    fun isDoneRow(index: Int, item: Int): Boolean =
+        index < sectionIndex || phase == LivePhase.DONE ||
+            (index == sectionIndex && walkPosition(item) < walkPosition(liveItemIndex))
 
     // ── Moving through the plan ─────────────────────────────────────────────
 
@@ -878,6 +1391,7 @@ private class LiveSessionState(
         sectionElapsedMs = 0
         intervalRemainingMs = 0
         leadInRemainingMs = 0
+        emomSplitMs = 0
         paused = false
         phase = LivePhase.OVERVIEW
         lastCueSecond = -1
@@ -912,14 +1426,20 @@ private class LiveSessionState(
         paused = false
         sectionElapsedMs = 0
         roundsDone = 0
-        currentRound = 0
+        currentRound = if (section.roundCount > 0 && !section.isAmrap) {
+            sequenceRoundStart()
+        } else {
+            0
+        }
         itemDone = false
         roundWorkDone = false
         resting = false
         restRemainingMs = 0
         lastSplitElapsedMs = 0
-        itemIndex = 0
-        liveItemIndex = 0
+        emomSplitMs = 0
+        val first = walkFirstItem()
+        itemIndex = first
+        liveItemIndex = first
         val statedInterval = section.intervalSeconds
         intervalRemainingMs = when {
             section.roundTimed -> (section.roundSeconds ?: 0) * 1000L
@@ -1014,6 +1534,7 @@ private class LiveSessionState(
             // the interval boundary, not now. The window keeps counting.
             section.intervalSeconds != null && section.items.isNotEmpty() -> {
                 if (!itemDone) {
+                    if (section.emom) recordEmomSplit()
                     itemDone = true
                     commitCurrentValues()
                 }
@@ -1032,13 +1553,17 @@ private class LiveSessionState(
      */
     fun viewNext() {
         if (phase != LivePhase.ACTIVE) return
-        if (itemIndex < section.items.lastIndex) itemIndex += 1
+        LiveOrder.next(section, itemIndex, rotation(), sequenceRoundStart())?.let {
+            itemIndex = it
+        }
     }
 
     /** Swipe right / Previous: view the previous set. */
     fun viewPrevious() {
         if (phase != LivePhase.ACTIVE) return
-        if (itemIndex > 0) itemIndex -= 1
+        LiveOrder.previous(section, itemIndex, rotation(), sequenceRoundStart())?.let {
+            itemIndex = it
+        }
     }
 
     /**
@@ -1049,6 +1574,7 @@ private class LiveSessionState(
         if (phase != LivePhase.ACTIVE || !onLiveItem || resting || roundWorkDone) return
         if (section.roundTimed || section.intervalSeconds == null) return
         if (!itemDone) {
+            if (section.emom) recordEmomSplit()
             itemDone = true
             val current = item
             if (current != null) {
@@ -1071,6 +1597,9 @@ private class LiveSessionState(
      */
     fun skipLiveTimer() {
         if (phase != LivePhase.ACTIVE || !onLiveItem || resting || roundWorkDone) return
+        // An EMOM runs on the clock: the next movement starts when this
+        // window ends, and nothing may jump it.
+        if (section.emom) return
         when {
             section.roundTimed -> skipRoundMovement()
             section.intervalSeconds != null && section.items.isNotEmpty() -> {
@@ -1082,16 +1611,13 @@ private class LiveSessionState(
     }
 
     private fun skipRoundMovement() {
-        val current = item ?: return
-        val round = current.roundIndex ?: currentRound
-        val lastOfRound = section.items.getOrNull(itemIndex + 1)?.roundIndex != round
-        when {
-            lastOfRound -> endRound()
-            else -> {
-                itemIndex += 1
-                liveItemIndex = itemIndex
-                enterItem()
-            }
+        val next = LiveOrder.nextInRound(section, itemIndex, rotation())
+        if (next == null) {
+            endRound()
+        } else {
+            itemIndex = next
+            liveItemIndex = next
+            enterItem()
         }
     }
 
@@ -1100,14 +1626,16 @@ private class LiveSessionState(
         val current = section
         when {
             current.items.isEmpty() -> finishSection(completed = false)
-            itemIndex < current.items.lastIndex -> {
-                itemIndex += 1
+            LiveOrder.next(current, itemIndex, rotation(), sequenceRoundStart()) != null -> {
+                itemIndex = LiveOrder.next(
+                    current, itemIndex, rotation(), sequenceRoundStart(),
+                )!!
                 liveItemIndex = itemIndex
                 enterItem()
             }
             current.isAmrap -> {
-                itemIndex = 0
-                liveItemIndex = 0
+                itemIndex = LiveOrder.firstOfRound(current, 0, rotation()) ?: 0
+                liveItemIndex = itemIndex
                 ai.replaceResults(LiveScoring.resetRoundValues(ai.results, current))
                 enterItem()
             }
@@ -1116,19 +1644,18 @@ private class LiveSessionState(
     }
 
     private fun completeRoundMovement() {
-        val current = item ?: return
+        if (item == null) return
         recordSplit()
-        val round = current.roundIndex ?: currentRound
-        val lastOfRound = section.items.getOrNull(itemIndex + 1)?.roundIndex != round
+        val next = LiveOrder.nextInRound(section, itemIndex, rotation())
         commitCurrentValues()
-        if (lastOfRound) {
+        if (next == null) {
             // The round's work is done, but its clock is the round's, so it
             // keeps running; the completion screen shows until it ends.
             itemDone = true
             roundWorkDone = true
         } else {
-            itemIndex += 1
-            liveItemIndex = itemIndex
+            itemIndex = next
+            liveItemIndex = next
             enterItem()
         }
     }
@@ -1141,16 +1668,17 @@ private class LiveSessionState(
             finishSection(completed = true)
             return
         }
-        if (itemIndex < current.items.lastIndex) {
-            itemIndex += 1
-            liveItemIndex = itemIndex
+        val next = LiveOrder.next(current, itemIndex, rotation(), sequenceRoundStart())
+        if (next != null) {
+            itemIndex = next
+            liveItemIndex = next
             intervalRemainingMs = (current.intervalSeconds ?: 0) * 1000L
             lastCueSecond = -1
             enterItem()
         } else if (current.isAmrap) {
             roundsDone += 1
-            itemIndex = 0
-            liveItemIndex = 0
+            itemIndex = LiveOrder.firstOfRound(current, 0, rotation()) ?: 0
+            liveItemIndex = itemIndex
             // The reps and checks just entered belong to the round that ended;
             // the same scopes are about to be walked again.
             ai.replaceResults(LiveScoring.resetRoundValues(ai.results, current))
@@ -1167,9 +1695,11 @@ private class LiveSessionState(
         if (commit) commitCurrentValues()
         val current = section
         itemDone = false
-        if (itemIndex < current.items.lastIndex) {
-            itemIndex += 1
-            liveItemIndex = itemIndex
+        emomSplitMs = 0
+        val next = LiveOrder.next(current, itemIndex, rotation(), sequenceRoundStart())
+        if (next != null) {
+            itemIndex = next
+            liveItemIndex = next
             intervalRemainingMs = (current.intervalSeconds ?: 0) * 1000L
             lastCueSecond = -1
             enterItem()
@@ -1181,7 +1711,7 @@ private class LiveSessionState(
     private fun endRound() {
         roundWorkDone = true
         itemDone = false
-        if (currentRound >= section.roundCount - 1) {
+        if (LiveOrder.roundAfter(section, currentRound, sequenceRoundStart()) == null) {
             finishSection(completed = true)
             return
         }
@@ -1196,14 +1726,18 @@ private class LiveSessionState(
     }
 
     private fun startNextRound() {
-        currentRound += 1
+        val nextRound = LiveOrder.roundAfter(section, currentRound, sequenceRoundStart()) ?: run {
+            finishSection(completed = true)
+            return
+        }
+        currentRound = nextRound
         resting = false
         restRemainingMs = 0
         roundWorkDone = false
         itemDone = false
         lastSplitElapsedMs = 0
-        val first = section.items.indexOfFirst { it.roundIndex == currentRound }
-        if (first < 0) {
+        val first = LiveOrder.firstOfRound(section, nextRound, rotation())
+        if (first == null) {
             finishSection(completed = true)
             return
         }
@@ -1232,6 +1766,28 @@ private class LiveSessionState(
      * it took when it is marked done, measured from the previous split. The
      * round clock keeps running; the split is just a lap.
      */
+    /**
+     * An EMOM movement marked done: the time it took is the window minus what
+     * is left. It goes into the movement's own time metric when the plan has
+     * one, and is kept under "split" so the entry never loses it.
+     */
+    private fun recordEmomSplit() {
+        val current = item ?: return
+        val window = (section.intervalSeconds ?: 0) * 1000L
+        val elapsed = (window - intervalRemainingMs).coerceAtLeast(0L)
+        emomSplitMs = elapsed
+        if (elapsed <= 0L) return
+        // Rounded up like the clock above it, so the field and "done in"
+        // never disagree by a second.
+        val text = formatLiveClock(elapsed)
+        // The split is the measurement this Done just made, so it replaces
+        // whatever an older run (or a hand-typed value) left in the field.
+        current.metrics.firstOrNull { it.kind == MetricKind.TIME }?.let { metric ->
+            ai.setValue(current.scope, metric.key, text)
+        }
+        ai.setValue(current.scope, EMOM_SPLIT_KEY, text)
+    }
+
     private fun recordSplit() {
         val current = item ?: return
         val elapsed = when {
@@ -1244,15 +1800,9 @@ private class LiveSessionState(
         lastSplitElapsedMs = elapsed
         if (split <= 0L) return
         val metric = current.metrics.firstOrNull { it.kind == MetricKind.TIME } ?: return
-        if (InteractiveResults.contains(ai.results, current.scope, metric.key)) return
-        ai.setValue(
-            current.scope,
-            metric.key,
-            TimeValue.format(
-                (split / 60_000L).toInt(),
-                ((split / 1000L) % 60L).toInt(),
-            ),
-        )
+        // A split measured now replaces an older value in the field; it is
+        // rounded up like every other live clock.
+        ai.setValue(current.scope, metric.key, formatLiveClock(split))
     }
 
     fun jumpTo(section: Int, item: Int) {
@@ -1318,7 +1868,7 @@ private class LiveSessionState(
         if (section.items.isNotEmpty()) {
             ai.replaceResults(LiveResults.markNotReached(ai.results, section))
         }
-        if (isLastSection) {
+        if (isLastSection || singleSection) {
             phase = LivePhase.DONE
             paused = false
         } else {
@@ -1357,11 +1907,11 @@ private class LiveSessionState(
                 )
                 ai.replaceResults(next)
                 lastResult = resultNoteFor(current, completed = false, partialIndex)
-                markUnreached(sectionIndex + 1)
+                if (!singleSection) markUnreached(sectionIndex + 1)
             }
-            phase == LivePhase.ACTIVE -> markUnreached(sectionIndex + 1)
+            phase == LivePhase.ACTIVE -> if (!singleSection) markUnreached(sectionIndex + 1)
             // Get-ready or the next-session preview: this section never began.
-            else -> markUnreached(sectionIndex)
+            else -> if (!singleSection) markUnreached(sectionIndex)
         }
     }
 
@@ -1405,7 +1955,7 @@ private class LiveSessionState(
         // its own; it must not wipe the score the previous section just earned.
         lastResult = resultNoteFor(current, completed, partialIndex) ?: lastResult
 
-        if (isLastSection) {
+        if (isLastSection || singleSection) {
             phase = LivePhase.DONE
             paused = false
         } else {
@@ -1560,6 +2110,14 @@ private class LiveSessionState(
             // The rest screen has one control; the work controls are gone.
             resting -> listOf(LiveRemoteAction(LiveRemoteHub.ACTION_SKIP_REST, "Skip rest"))
             roundWorkDone -> emptyList()
+            // An EMOM has one control: mark the movement done and wait for
+            // the window to end. No skip, no jumping the round.
+            section.emom -> listOf(
+                LiveRemoteAction(
+                    LiveRemoteHub.ACTION_SET_DONE,
+                    if (itemDone) "🟢 Done · waiting" else "🟢 Done",
+                ),
+            )
             hasRounds -> listOf(
                 LiveRemoteAction(LiveRemoteHub.ACTION_ROUND_DONE, "🟢 Round done"),
                 LiveRemoteAction(LiveRemoteHub.ACTION_SET_DONE, "🟠 Set done"),
@@ -1619,6 +2177,7 @@ private class LiveSessionState(
 
     /** Mark the live interval set done, without the screen's undo toggle. */
     private fun markItemDone() {
+        if (section.emom && !itemDone) recordEmomSplit()
         itemDone = true
         val current = item ?: return
         current.metrics.filter { it.kind == MetricKind.CHECK }.forEach { metric ->
@@ -1642,6 +2201,10 @@ private class LiveSessionState(
         if (!onLiveItem) resumeLive()
         val current = section
         when {
+            // An EMOM's round clock is the windows themselves: marking the
+            // round done marks the movement, and the window still runs out.
+            current.emom -> markItemDone()
+
             current.isAmrap -> {
                 roundsDone += 1
                 itemIndex = 0
@@ -1800,7 +2363,9 @@ private class LiveSessionState(
     private fun remoteResult(): String? = lastResult?.let { "${it.label} · ${it.value}" }
 
     private fun remoteMediaDuration(): Long = when {
-        phase == LivePhase.GET_READY -> leadInRemainingMs.coerceAtLeast(1L)
+        // The band's track is the clock on screen: its length is the whole
+        // window and its position how far the countdown has come.
+        phase == LivePhase.GET_READY -> (leadInSeconds * 1000L).coerceAtLeast(1L)
         phase == LivePhase.ACTIVE && resting ->
             ((section.restSeconds ?: 0) * 1000L).coerceAtLeast(1L)
         phase == LivePhase.ACTIVE && section.roundTimed ->
@@ -1816,7 +2381,8 @@ private class LiveSessionState(
 
     /** Countdowns fill the bar as they empty; clocks simply run. */
     private fun remoteMediaPosition(): Long = when {
-        phase == LivePhase.GET_READY -> 0L
+        phase == LivePhase.GET_READY ->
+            (leadInSeconds * 1000L - leadInRemainingMs).coerceAtLeast(0L)
         phase == LivePhase.ACTIVE && resting ->
             (remoteMediaDuration() - restRemainingMs).coerceAtLeast(0L)
         phase == LivePhase.ACTIVE && section.roundTimed ->
@@ -1857,20 +2423,25 @@ private class LiveSessionState(
             phase == LivePhase.OVERVIEW && lastResult != null -> ""
             else -> result.orEmpty()
         }
+        // The title already names the round (or set); the body is the work
+        // itself. Repeating the title in the expanded text reads as two
+        // "Round 1 of 5" lines.
         val bigText = buildString {
-            append(title)
             if (exercise.isNotBlank() && exercise != title) {
-                append('\n').append(exercise)
+                append(exercise)
             }
-            if (!staticTimer.isNullOrBlank()) append('\n').append(staticTimer)
+            if (!staticTimer.isNullOrBlank()) {
+                if (isNotEmpty()) append('\n')
+                append(staticTimer)
+            }
             if (result != null && result != title && result != exercise) {
-                append('\n').append(result)
+                if (isNotEmpty()) append('\n')
+                append(result)
             }
-        }
-        val mediaArtist = listOfNotNull(exercise, timer)
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
-            .ifBlank { result.orEmpty() }
+        }.ifBlank { title }
+        // The band's track line names the movement and nothing else: a value
+        // that ticks there makes the controller blink every second.
+        val mediaArtist = exercise.ifBlank { result.orEmpty() }
         return LiveRemoteSnapshot(
             date = ai.date,
             typeKey = ai.typeKey,
@@ -1921,6 +2492,10 @@ private fun liveSessionSaver(
             state.lastSplitElapsedMs,
             state.lastResult?.label.orEmpty(),
             state.lastResult?.value.orEmpty(),
+            state.singleSection,
+            state.rotationSection,
+            state.rotationStart,
+            state.roundStart,
         )
     },
     restore = { values ->
@@ -1951,6 +2526,10 @@ private fun liveSessionSaver(
             } else {
                 LiveResultNote(resultLabel, resultValue)
             }
+            singleSection = values.getOrNull(20) as? Boolean ?: false
+            rotationSection = values.getOrNull(21) as? Int ?: -1
+            rotationStart = values.getOrNull(22) as? Int ?: 0
+            roundStart = values.getOrNull(23) as? Int ?: 0
         }
     },
 )
@@ -1963,6 +2542,7 @@ private fun LiveWorkoutBody(
     onBack: () -> Unit,
     join: Boolean,
     start: LiveStart?,
+    onAnother: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val plan = ai.plan ?: return
@@ -2210,6 +2790,7 @@ private fun LiveWorkoutBody(
                 ai = ai,
                 session = session,
                 onDone = leave,
+                onAnother = onAnother,
             )
 
             else -> Column(Modifier.fillMaxSize()) {
@@ -2219,7 +2800,7 @@ private fun LiveWorkoutBody(
                     } else {
                         "LIVE · ${formatLiveElapsed(session.sessionElapsedMs)}"
                     },
-                    title = if (session.phase == LivePhase.OVERVIEW) {
+                    title = if (session.phase == LivePhase.OVERVIEW || session.singleSection) {
                         session.section.title
                     } else {
                         live.title
@@ -2407,19 +2988,18 @@ private fun ProgressStrip(live: LivePlan, session: LiveSessionState) {
         Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        live.sections.forEachIndexed { index, section ->
+        val shown = if (session.singleSection) {
+            listOf(session.sectionIndex)
+        } else {
+            live.sections.indices.toList()
+        }
+        shown.forEach { index ->
+            val section = live.sections[index]
             val done = index < session.sectionIndex || session.phase == LivePhase.DONE
             val current = index == session.sectionIndex && !done
             val inner = when {
                 done -> 1f
-                current && session.phase != LivePhase.OVERVIEW -> {
-                    val count = section.items.size
-                    if (count > 0) {
-                        ((session.liveItemIndex + 1f) / count).coerceIn(0.12f, 1f)
-                    } else {
-                        0.5f
-                    }
-                }
+                current && session.phase != LivePhase.OVERVIEW -> session.sectionProgress()
                 current -> 0.12f
                 else -> 0f
             }
@@ -2799,20 +3379,33 @@ private fun ActiveScreen(
                 ViewBanner(session = session, accent = accent, onResume = session::resumeLive)
             }
             Spacer(Modifier.height(10.dp))
+            val walkNext = LiveOrder.next(
+                section, session.itemIndex, session.rotationFor(), session.sequenceStartFor(),
+            )
+            val walkPrevious = LiveOrder.previous(
+                section, session.itemIndex, session.rotationFor(), session.sequenceStartFor(),
+            )
             SwipeCarousel(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                canSwipeNext = session.itemIndex < section.items.lastIndex,
-                canSwipePrevious = session.itemIndex > 0,
+                canSwipeNext = walkNext != null,
+                canSwipePrevious = walkPrevious != null,
                 onSwitch = { direction ->
                     if (direction > 0) session.viewNext() else session.viewPrevious()
                 },
             ) { step ->
-                StepPage(
-                    live = live,
-                    session = session,
-                    pageIndex = session.itemIndex + step,
-                    accent = accent,
-                )
+                val pageIndex = when (step) {
+                    -1 -> walkPrevious
+                    1 -> walkNext
+                    else -> session.itemIndex
+                }
+                if (pageIndex != null) {
+                    StepPage(
+                        live = live,
+                        session = session,
+                        pageIndex = pageIndex,
+                        accent = accent,
+                    )
+                }
             }
         }
         if (session.paused && session.onLiveItem) {
@@ -2842,8 +3435,8 @@ private fun StepPage(
     val item = section.items.getOrNull(pageIndex)
     val focus = LocalFocusManager.current
     val onLive = pageIndex == session.liveItemIndex
-    val past = pageIndex < session.liveItemIndex
-    val future = pageIndex > session.liveItemIndex
+    val past = session.positionOf(pageIndex) < session.positionOf(session.liveItemIndex)
+    val future = session.positionOf(pageIndex) > session.positionOf(session.liveItemIndex)
     val roundFinished = section.roundTimed &&
         (session.roundWorkDone || session.resting) &&
         onLive
@@ -3011,19 +3604,24 @@ private fun LiveActionsRow(
     enabled: Boolean,
     accent: Color,
 ) {
+    val emom = session.section.emom
     val marked = intervalSet && session.itemDone
+    // An EMOM waits its window out: once the movement is marked there is
+    // nothing more to press until the clock turns over, and no skipping.
+    val waiting = emom && marked && enabled
     val markLabel = when {
         !enabled && session.reviewing -> "Completed"
+        waiting -> "Done · waiting for the window"
         marked -> "Not completed"
         else -> "Mark as complete"
     }
     val markBackground = when {
-        !enabled -> CardHigh
+        waiting || !enabled -> CardHigh
         marked -> Danger
         else -> Success
     }
     val markText = when {
-        !enabled -> Slate
+        waiting || !enabled -> Slate
         marked -> Snow
         else -> Abyss
     }
@@ -3035,21 +3633,23 @@ private fun LiveActionsRow(
             text = markLabel,
             background = markBackground,
             textColor = markText,
-            enabled = enabled,
+            enabled = enabled && !waiting,
             onClick = {
                 if (intervalSet) session.toggleItemDone() else session.completeAndAdvance()
             },
             modifier = Modifier.weight(1f),
         )
-        LiveActionButton(
-            text = if (intervalSet) "Skip timer" else "Skip",
-            background = CardHigh,
-            textColor = if (enabled) Snow else Slate,
-            enabled = enabled,
-            border = true,
-            onClick = session::skipLiveTimer,
-            modifier = Modifier.weight(1f),
-        )
+        if (!emom) {
+            LiveActionButton(
+                text = if (intervalSet) "Skip timer" else "Skip",
+                background = CardHigh,
+                textColor = if (enabled) Snow else Slate,
+                enabled = enabled,
+                border = true,
+                onClick = session::skipLiveTimer,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -3331,6 +3931,17 @@ private fun TimerBlock(session: LiveSessionState) {
             )
         }
 
+        // An EMOM: the big clock is this movement's window; the piece's own
+        // total runs small underneath.
+        section.emom -> {
+            val remaining = session.intervalRemainingMs.coerceAtLeast(0L)
+            Triple(
+                if (session.itemDone) "done · waits out the window" else "left in this movement",
+                formatLiveClock(remaining),
+                (remaining / 1000f / (interval ?: 1)).coerceIn(0f, 1f),
+            )
+        }
+
         interval != null && section.items.isNotEmpty() -> {
             val remaining = session.intervalRemainingMs.coerceAtLeast(0L)
             Triple(
@@ -3388,6 +3999,28 @@ private fun TimerBlock(session: LiveSessionState) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
+                color = Slate,
+                maxLines = 1,
+            )
+        }
+    }
+    if (section.emom) {
+        val total = section.totalSeconds
+        val spare = buildString {
+            if (total != null) {
+                val left = (total * 1000L - session.sectionElapsedMs).coerceAtLeast(0L)
+                append("Total ").append(formatLiveClock(left)).append(" left")
+            }
+            if (session.emomSplitMs > 0L) {
+                if (isNotEmpty()) append(" · ")
+                append("done in ").append(formatLiveClock(session.emomSplitMs))
+            }
+        }
+        if (spare.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                spare,
+                style = MaterialTheme.typography.labelMedium,
                 color = Slate,
                 maxLines = 1,
             )
@@ -3903,13 +4536,19 @@ private fun UpNextCaption(live: LivePlan, session: LiveSessionState) {
         else -> {
             label = "Up next"
             val current = section.items.getOrNull(session.liveItemIndex)
-            val nextItem = section.items.getOrNull(session.liveItemIndex + 1)
+            val nextItem = LiveOrder.next(
+                section,
+                session.liveItemIndex,
+                session.rotationFor(),
+                session.sequenceStartFor(),
+            )?.let { section.items.getOrNull(it) }
             next = when {
                 section.roundTimed && nextItem != null &&
                     nextItem.roundIndex != current?.roundIndex ->
                     "Round ${(nextItem.roundIndex ?: 0) + 1} of ${section.roundCount}"
                 nextItem != null -> nextItem.name
                 section.isAmrap -> "Next round"
+                session.singleSection -> null
                 else -> live.sections.drop(session.sectionIndex + 1)
                     .firstOrNull { it.items.isNotEmpty() || it.metrics.isNotEmpty() }
                     ?.title
@@ -4000,7 +4639,13 @@ private fun WorkoutMap(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 30.dp),
         ) {
-            live.sections.forEachIndexed { sectionIndex, section ->
+            val shown = if (session.singleSection) {
+                listOf(session.sectionIndex)
+            } else {
+                live.sections.indices.toList()
+            }
+            shown.forEach { sectionIndex ->
+                val section = live.sections[sectionIndex]
                 val sectionDone = sectionIndex < session.sectionIndex ||
                     session.phase == LivePhase.DONE
                 item(key = "s$sectionIndex") {
@@ -4035,9 +4680,7 @@ private fun WorkoutMap(
                             accent = sectionAccent(section.kind),
                             current = current,
                             viewed = viewed,
-                            done = sectionDone ||
-                                (sectionIndex == session.sectionIndex &&
-                                    itemIndex < session.liveItemIndex),
+                            done = session.isDoneRow(sectionIndex, itemIndex),
                             onClick = { session.jumpTo(sectionIndex, itemIndex) },
                         )
                     }
@@ -4205,9 +4848,11 @@ private fun DoneScreen(
     ai: AiWorkoutState,
     session: LiveSessionState,
     onDone: () -> Unit,
+    onAnother: (() -> Unit)? = null,
 ) {
     val plan = ai.plan
     val totals = plan?.let { JournalFeed.aiPlan(it, ai.results) }
+    val single = session.singleSection
     Column(
         Modifier
             .fillMaxSize()
@@ -4236,41 +4881,61 @@ private fun DoneScreen(
         }
         Spacer(Modifier.height(22.dp))
         Text(
-            "Workout complete",
+            if (single) "Section complete" else "Workout complete",
             style = MaterialTheme.typography.displaySmall,
             color = Snow,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            live.title,
+            if (single) session.section.title else live.title,
             style = MaterialTheme.typography.titleMedium,
             color = Mist,
             textAlign = TextAlign.Center,
         )
+        session.lastResult?.let { result ->
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "${result.label} · ${result.value}",
+                style = MaterialTheme.typography.titleSmall,
+                color = Teal,
+                textAlign = TextAlign.Center,
+            )
+        }
         Spacer(Modifier.height(26.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        if (single) {
+            // The plan's other parts were not part of this session, so a
+            // plan-wide set/volume total would be misleading.
             DoneStat(
                 label = "TIME",
                 value = formatLiveElapsed(session.sessionElapsedMs),
                 accent = Teal,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
-            DoneStat(
-                label = "SETS",
-                value = totals?.let { "${it.loggedSets}/${it.totalSets}" } ?: "—",
-                accent = Periwinkle,
-                modifier = Modifier.weight(1f),
-            )
-            DoneStat(
-                label = "VOLUME",
-                value = totals?.totalVolumeKg?.let { "${JournalFeed.formatVolume(it)} kg" } ?: "—",
-                accent = Amber,
-                modifier = Modifier.weight(1f),
-            )
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DoneStat(
+                    label = "TIME",
+                    value = formatLiveElapsed(session.sessionElapsedMs),
+                    accent = Teal,
+                    modifier = Modifier.weight(1f),
+                )
+                DoneStat(
+                    label = "SETS",
+                    value = totals?.let { "${it.loggedSets}/${it.totalSets}" } ?: "—",
+                    accent = Periwinkle,
+                    modifier = Modifier.weight(1f),
+                )
+                DoneStat(
+                    label = "VOLUME",
+                    value = totals?.totalVolumeKg?.let { "${JournalFeed.formatVolume(it)} kg" } ?: "—",
+                    accent = Amber,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         Spacer(Modifier.height(18.dp))
         if (!LocalMinimalDesign.current) {
@@ -4282,6 +4947,14 @@ private fun DoneScreen(
             )
         }
         Spacer(Modifier.height(30.dp))
+        if (onAnother != null) {
+            SecondaryButton(
+                text = "Start another part",
+                onClick = onAnother,
+                accent = Teal,
+            )
+            Spacer(Modifier.height(10.dp))
+        }
         PrimaryButton("Back to journal", onClick = onDone, accent = Teal)
         Spacer(Modifier.height(24.dp))
     }

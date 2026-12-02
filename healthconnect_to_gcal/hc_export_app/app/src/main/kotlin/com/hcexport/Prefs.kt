@@ -126,6 +126,13 @@ object Prefs {
 
     // ── Workout database ───────────────────────────────────────────────────
 
+    /** "hypr" (default) or "power" — the workout source tab Workouts opens in. */
+    fun getWorkoutClub(ctx: Context): String =
+        prefs(ctx).getString("workout_club", "hypr") ?: "hypr"
+
+    fun setWorkoutClub(ctx: Context, club: String) =
+        prefs(ctx).edit().putString("workout_club", club).apply()
+
     /** "week" (default), "month" or "day" — the calendar view Workouts opens in. */
     fun getDefaultWorkoutView(ctx: Context): String =
         prefs(ctx).getString("default_workout_view", "week") ?: "week"
@@ -286,6 +293,24 @@ object Prefs {
     fun setLiveRemoteRenewMinutes(ctx: Context, minutes: Int) =
         prefs(ctx).edit().putInt("live_remote_renew_minutes", minutes.coerceIn(0, 60)).apply()
 
+    /**
+     * Which remote surfaces a live workout offers: "notifications" (the
+     * default), "media" (the band's music controller), "both", or "none"
+     * (the watch app is running it). Chosen on the start screen.
+     */
+    fun getLiveControls(ctx: Context): String =
+        prefs(ctx).getString("live_controls", LIVE_CONTROLS_NOTIFICATIONS)
+            ?.takeIf { it in LIVE_CONTROLS_ALL }
+            ?: LIVE_CONTROLS_NOTIFICATIONS
+
+    fun setLiveControls(ctx: Context, value: String) {
+        if (value !in LIVE_CONTROLS_ALL) return
+        prefs(ctx).edit().putString("live_controls", value).apply()
+    }
+
+    private const val LIVE_CONTROLS_NOTIFICATIONS = "notifications"
+    private val LIVE_CONTROLS_ALL = setOf("notifications", "media", "both", "none")
+
     // ── BridgeAthletic ─────────────────────────────────────────────────────
 
     fun getLastBridgePullMs(ctx: Context): Long? {
@@ -341,6 +366,62 @@ object Prefs {
 
     fun setFitrProfileName(ctx: Context, name: String) =
         prefs(ctx).edit().putString("fitr_profile_name", name).apply()
+
+    // ── Arbox (HYPR) ───────────────────────────────────────────────────────
+
+    fun getLastArboxPullMs(ctx: Context): Long? {
+        val v = prefs(ctx).getLong("arbox_last_pull_ms", -1L)
+        return if (v == -1L) null else v
+    }
+
+    fun setLastArboxPullMs(ctx: Context, ms: Long) =
+        prefs(ctx).edit().putLong("arbox_last_pull_ms", ms).apply()
+
+    fun getArboxLastSummary(ctx: Context): String? =
+        prefs(ctx).getString("arbox_last_summary", null)
+
+    fun setArboxLastSummary(ctx: Context, summary: String?) =
+        prefs(ctx).edit().putString("arbox_last_summary", summary).apply()
+
+    fun getArboxLastError(ctx: Context): String? =
+        prefs(ctx).getString("arbox_last_error", null)?.takeIf { it.isNotBlank() }
+
+    fun setArboxLastError(ctx: Context, error: String?) =
+        prefs(ctx).edit().putString("arbox_last_error", error).apply()
+
+    fun getArboxProfileName(ctx: Context): String? =
+        prefs(ctx).getString("arbox_profile_name", null)?.takeIf { it.isNotBlank() }
+
+    fun setArboxProfileName(ctx: Context, name: String) =
+        prefs(ctx).edit().putString("arbox_profile_name", name).apply()
+
+    // ── Boost (Power-Club) ─────────────────────────────────────────────────
+
+    fun getLastBoostPullMs(ctx: Context): Long? {
+        val v = prefs(ctx).getLong("boost_last_pull_ms", -1L)
+        return if (v == -1L) null else v
+    }
+
+    fun setLastBoostPullMs(ctx: Context, ms: Long) =
+        prefs(ctx).edit().putLong("boost_last_pull_ms", ms).apply()
+
+    fun getBoostLastSummary(ctx: Context): String? =
+        prefs(ctx).getString("boost_last_summary", null)
+
+    fun setBoostLastSummary(ctx: Context, summary: String?) =
+        prefs(ctx).edit().putString("boost_last_summary", summary).apply()
+
+    fun getBoostLastError(ctx: Context): String? =
+        prefs(ctx).getString("boost_last_error", null)?.takeIf { it.isNotBlank() }
+
+    fun setBoostLastError(ctx: Context, error: String?) =
+        prefs(ctx).edit().putString("boost_last_error", error).apply()
+
+    fun getBoostProfileName(ctx: Context): String? =
+        prefs(ctx).getString("boost_profile_name", null)?.takeIf { it.isNotBlank() }
+
+    fun setBoostProfileName(ctx: Context, name: String) =
+        prefs(ctx).edit().putString("boost_profile_name", name).apply()
 
     // ── Sync schedules ─────────────────────────────────────────────────────
 

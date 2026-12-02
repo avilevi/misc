@@ -190,6 +190,26 @@ object WorkoutStore {
         return getByDate(ctx, date).firstOrNull { "WOD" in it.typeLabel.uppercase() }
     }
 
+    /**
+     * Remove a user-written workout. This database is append-only for synced
+     * rows — it is the only permanent copy of workouts the site has rotated
+     * out — but a custom row exists only because the athlete wrote it, so
+     * deleting its journal entry deletes the row with it. The custom prefix
+     * guard means a synced row can never be removed here, whatever the caller.
+     */
+    fun deleteCustom(ctx: Context, date: String, typeKey: String) {
+        if (!WorkoutTypes.isCustom(typeKey)) return
+        val db = db(ctx)
+        db.beginTransaction()
+        try {
+            db.delete(VIDEO_TABLE, "date = ? AND type_key = ?", arrayOf(date, typeKey))
+            db.delete(TABLE, "date = ? AND type_key = ?", arrayOf(date, typeKey))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun count(ctx: Context): Int =
         db(ctx).rawQuery("SELECT COUNT(*) FROM $TABLE", null).use { c ->
             if (c.moveToFirst()) c.getInt(0) else 0

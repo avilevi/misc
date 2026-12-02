@@ -138,11 +138,20 @@ object AiClient {
            movements marked done and the values entered. Do NOT add a total-time
            metric to an AMRAP: its clock is fixed by the workout, so the time is
            not a result.
-        4. An EMOM whose movements rotate through a numbered list (e.g. "9:00 EMOM"
-           followed by "1) A 2) B 3) C") is rounds too: one round per full cycle,
-           containing those movements in order. A fixed work interval such as
-           "40s Work / 20s Rest" is the same work in every cycle and needs no
-           number recorded — use a single `check` metric on each movement.
+        4. An EMOM is rounds — one round per FULL CYCLE, never one round per
+           minute. The movements rotate every window, so a cycle repeats: "A
+           20-minute EMOM rotating A, B, C and D every minute" is 5 rounds, each
+           of A, B, C, D (20 minutes ÷ 4 movements), and "9:00 EMOM" followed by
+           "1) A 2) B 3) C" is 3 rounds of A, B, C. Every movement in an EMOM
+           gets its own window on the minute, so the live clock reads the EMOM
+           from the section's title or notes: keep the total and the interval
+           there ("20 min EMOM", "E2MOM", "every minute", "every 1:30"). Give
+           each EMOM movement a `time` metric labelled "Split" so the moment it
+           is marked done records how long it took. Do not add a total-time
+           metric to an EMOM; it is not scored on the clock. A fixed work
+           interval such as "40s Work / 20s Rest" is the same work in every
+           cycle and needs no number recorded — use a single `check` metric on
+           each movement.
         5. Use `exercises` only for movements performed on their own, one movement at
            a time (strength sets, a single-movement metcon). Never emit a section
            with the same movement in both `rounds` and `exercises`.
@@ -177,6 +186,25 @@ object AiClient {
            `hint` out.
     """.trimIndent()
 
+    /**
+     * The parsing rules above, plus the one difference that matters for a
+     * revision: everything the user did not ask about stays exactly as it was.
+     */
+    private val ADJUST_PROMPT = SYSTEM_PROMPT + """
+
+        REVISION MODE
+        You are revising the supplied plan, not parsing the workout again from
+        scratch. Apply ONLY the change the user asks for. Keep every section
+        title and kind, exercise, round label, movement order, target, metric and
+        weight hint that the user did not ask to change exactly as it is. When the
+        user asks for an order, reorder the existing rounds or movements; do not
+        invent replacements. When the change concerns TIMING — an EMOM's window,
+        a time cap, rest, intervals — the section's title and notes must state
+        the new timing ("20 min EMOM", "every 1:30", "cap 14:00"): the live
+        clock is read from that text, so leaving it unchanged leaves the old
+        timer. Return the complete revised JSON plan in the same schema.
+    """.trimIndent()
+
     suspend fun generatePlan(ctx: Context, workout: Workout): Result<GeneratedPlan> =
         withContext(Dispatchers.IO) {
             val config = AiConfigStore.getActive(ctx)
@@ -193,20 +221,7 @@ object AiClient {
                     maxTokens = planTokenBudget(config.protocol),
                     jsonMode = true,
                 )
-                val json = extractJsonObject(raw)
-                    ?: return@withContext Result.failure(
-                        AiException("The AI provider returned a plan that could not be read. Try regenerating.")
-                    )
-                val plan = InteractivePlan.fromJson(json)
-                    ?: return@withContext Result.failure(
-                        AiException("The AI plan had no usable sections. Try regenerating.")
-                    )
-                if (plan.isEmpty) {
-                    return@withContext Result.failure(
-                        AiException("The AI provider could not find sets in this workout. Try regenerating.")
-                    )
-                }
-                Result.success(GeneratedPlan(plan, config.displayName))
+                parsePlan(raw, config.displayName)
             } catch (e: AiException) {
                 Result.failure(e)
             } catch (e: Exception) {
@@ -215,6 +230,61 @@ object AiClient {
                 )
             }
         }
+
+    /**
+     * Revise a plan the user already has. The whole plan is sent back to the
+     * model with the user's instruction; the model returns the complete plan
+     * with only the requested change — the same workout, adjusted.
+     */
+    suspend fun adjustPlan(
+        ctx: Context,
+        workout: Workout?,
+        plan: InteractivePlan,
+        instruction: String,
+    ): Result<GeneratedPlan> = withContext(Dispatchers.IO) {
+        val config = AiConfigStore.getActive(ctx)
+        val key = AiKeyStore.getApiKey(ctx, config.providerKey)
+            ?: return@withContext Result.failure(
+                AiException("Add an API key for ${config.provider.label} in Settings → AI.")
+            )
+        if (instruction.isBlank()) {
+            return@withContext Result.failure(AiException("Say what should change first."))
+        }
+        try {
+            val raw = callModel(
+                config = config,
+                apiKey = key,
+                system = ADJUST_PROMPT,
+                user = adjustPrompt(workout, plan, instruction),
+                maxTokens = planTokenBudget(config.protocol),
+                jsonMode = true,
+            )
+            parsePlan(raw, config.displayName)
+        } catch (e: AiException) {
+            Result.failure(e)
+        } catch (e: Exception) {
+            Result.failure(
+                AiException("Could not adjust the plan: ${e.message ?: "unknown error"}", e)
+            )
+        }
+    }
+
+    private fun parsePlan(raw: String, displayName: String): Result<GeneratedPlan> {
+        val json = extractJsonObject(raw)
+            ?: return Result.failure(
+                AiException("The AI provider returned a plan that could not be read. Try again.")
+            )
+        val plan = InteractivePlan.fromJson(json)
+            ?: return Result.failure(
+                AiException("The AI plan had no usable sections. Try again.")
+            )
+        if (plan.isEmpty) {
+            return Result.failure(
+                AiException("The AI provider could not find sets in this workout. Try again.")
+            )
+        }
+        return Result.success(GeneratedPlan(plan, displayName))
+    }
 
     /** How many output tokens a plan may use on [protocol], thinking included. */
     internal fun planTokenBudget(protocol: AiProtocol): Int = when (protocol) {
@@ -273,6 +343,32 @@ object AiClient {
         append(workout.content)
         append("\n\"\"\"\n\n")
         append("Return the JSON plan.")
+    }
+
+    /** The revision request: the plan as it stands, the source text, and the change. */
+    internal fun adjustPrompt(
+        workout: Workout?,
+        plan: InteractivePlan,
+        instruction: String,
+    ): String = buildString {
+        append("Workout date: ").append(workout?.date.orEmpty()).append('\n')
+        if (workout != null) {
+            append("Workout type: ")
+                .append(WorkoutText.displayType(workout.typeLabel))
+                .append('\n')
+        }
+        append("Current plan JSON (the starting point):\n")
+        append(plan.toJson().toString())
+        append("\n\n")
+        if (workout != null && workout.content.isNotBlank()) {
+            append("The workout text it came from:\n\"\"\"\n")
+            append(workout.content)
+            append("\n\"\"\"\n\n")
+        }
+        append("The adjustment to apply:\n\"\"\"\n")
+        append(instruction.trim())
+        append("\n\"\"\"\n\n")
+        append("Return the complete revised JSON plan.")
     }
 
     internal fun callModel(

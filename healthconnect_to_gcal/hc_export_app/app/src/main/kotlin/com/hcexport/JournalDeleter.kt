@@ -7,9 +7,9 @@ import android.content.Context
  *
  * The journal merges several sources, so deleting means more than hiding a row:
  * the app's own schedule (and the calendar event it created), the AI plan and
- * its values, a merged watch session, and a legacy WOD row are removed; the
- * key is remembered in [JournalHiddenStore] so a calendar event elsewhere or a
- * later sync cannot bring the entry straight back.
+ * its values, a merged watch session, a legacy WOD row and a user-written
+ * workout are removed; the key is remembered in [JournalHiddenStore] so a
+ * calendar event elsewhere or a later sync cannot bring the entry straight back.
  */
 object JournalDeleter {
 
@@ -31,6 +31,9 @@ object JournalDeleter {
                 }
                 // A WOD that only the journal remembers.
                 item.sourceEntryId?.let { JournalStorage.deleteEntry(ctx, it) }
+                // A workout the athlete wrote exists only for this entry; a
+                // synced one stays in the archive (deleteCustom ignores it).
+                WorkoutStore.deleteCustom(ctx, item.date, item.typeKey)
                 JournalNotesStore.remove(ctx, item.key)
             }
 

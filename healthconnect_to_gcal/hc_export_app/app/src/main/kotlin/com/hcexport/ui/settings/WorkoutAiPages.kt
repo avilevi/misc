@@ -49,6 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.hcexport.AiClient
 import com.hcexport.AiKeyStore
+import com.hcexport.ArboxPull
+import com.hcexport.ArboxSecretStore
+import com.hcexport.BoostPull
+import com.hcexport.BoostSecretStore
 import com.hcexport.BridgePull
 import com.hcexport.BridgeSecretStore
 import com.hcexport.FitrPull
@@ -93,6 +97,23 @@ fun WorkoutSettingsPage() {
     var firstDay by remember { mutableStateOf(Prefs.getFirstDayOfWeek(context)) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    var arboxEmail by remember { mutableStateOf(ArboxSecretStore.getEmail(context).orEmpty()) }
+    var arboxPassword by remember { mutableStateOf("") }
+    var arboxReveal by remember { mutableStateOf(false) }
+    var arboxBusy by remember { mutableStateOf(false) }
+    var arboxError by remember { mutableStateOf<String?>(null) }
+    val arbox by produceState<ArboxPull.Status?>(null, refreshKey) {
+        value = withContext(Dispatchers.IO) { ArboxPull.status(context) }
+    }
+    var boostUrl by remember { mutableStateOf(BoostSecretStore.getGetUrl(context).orEmpty()) }
+    var boostUser by remember { mutableStateOf(BoostSecretStore.getUsername(context).orEmpty()) }
+    var boostPassword by remember { mutableStateOf("") }
+    var boostReveal by remember { mutableStateOf(false) }
+    var boostBusy by remember { mutableStateOf(false) }
+    var boostError by remember { mutableStateOf<String?>(null) }
+    val boost by produceState<BoostPull.Status?>(null, refreshKey) {
+        value = withContext(Dispatchers.IO) { BoostPull.status(context) }
+    }
     var bridgeEmail by remember { mutableStateOf(BridgeSecretStore.getEmail(context).orEmpty()) }
     var bridgePassword by remember { mutableStateOf("") }
     var bridgeReveal by remember { mutableStateOf(false) }
@@ -227,17 +248,137 @@ fun WorkoutSettingsPage() {
             }
         }
 
-        item { SettingsSectionHeader("Fitr (HYPR workouts)") }
+        item { SettingsSectionHeader("Arbox (HYPR)") }
+        item {
+            val current = arbox
+            when {
+                current == null -> com.hcexport.ui.LoadingLine("Reading Arbox status…", Teal)
+                !current.connected -> SettingsCard(contentPadding = PaddingValues(16.dp)) {
+                    Text(
+                        "Pull the WOD, HYROX and Pump programming — and the live class " +
+                            "timetable with coach, spots and participants — straight from " +
+                            "Arbox, the app HYPR itself uses. While Arbox is connected it is " +
+                            "the HYPR workout source, and booking a class here books it at " +
+                            "HYPR. The login is kept encrypted on this phone.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    SettingsTextField(
+                        value = arboxEmail,
+                        onValueChange = {
+                            arboxEmail = it
+                            arboxError = null
+                        },
+                        label = "Arbox email",
+                        accent = Teal,
+                        keyboardType = KeyboardType.Email,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SettingsTextField(
+                        value = arboxPassword,
+                        onValueChange = {
+                            arboxPassword = it
+                            arboxError = null
+                        },
+                        label = "Password",
+                        accent = Teal,
+                        keyboardType = KeyboardType.Password,
+                        visualTransformation = if (arboxReveal) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            Text(
+                                if (arboxReveal) "HIDE" else "SHOW",
+                                modifier = Modifier
+                                    .clickable { arboxReveal = !arboxReveal }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Teal,
+                            )
+                        },
+                    )
+                    arboxError?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = Danger)
+                    }
+                }
+                else -> SettingsCard {
+                    SettingsRow(
+                        title = "Account",
+                        subtitle = current.profileName ?: current.email,
+                        value = null,
+                    )
+                    SettingsDivider()
+                    SettingsRow(
+                        title = "Last pull",
+                        subtitle = current.lastSummary,
+                        value = formatSettingsTime(current.lastPullMs) ?: "Never",
+                    )
+                    current.lastError?.let {
+                        SettingsDivider()
+                        SettingsRow(title = "Last error", subtitle = it)
+                    }
+                }
+            }
+        }
+        item {
+            val connected = arbox?.connected == true
+            Column(Modifier.padding(top = 10.dp)) {
+                if (!connected) {
+                    SettingsPrimaryAction(
+                        if (arboxBusy) "Connecting…" else "Connect Arbox",
+                        Teal,
+                    ) {
+                        if (arboxBusy) return@SettingsPrimaryAction
+                        if (arboxEmail.isBlank() || arboxPassword.isBlank()) {
+                            arboxError = "Enter your Arbox email and password"
+                            return@SettingsPrimaryAction
+                        }
+                        arboxBusy = true
+                        arboxError = null
+                        scope.launch {
+                            val error = ArboxPull.connect(context, arboxEmail, arboxPassword)
+                            arboxBusy = false
+                            if (error == null) {
+                                arboxPassword = ""
+                                Toast.makeText(context, "Connected to Arbox", Toast.LENGTH_SHORT).show()
+                                WorkoutFetchWorker.enqueue(context)
+                                refreshKey += 1
+                            } else {
+                                arboxError = error
+                            }
+                        }
+                    }
+                } else {
+                    SettingsPrimaryAction("Pull Arbox now", Teal) {
+                        WorkoutFetchWorker.enqueue(context)
+                        Toast.makeText(context, "Pulling Arbox…", Toast.LENGTH_SHORT).show()
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SettingsSecondaryAction("Disconnect Arbox", Teal) {
+                        ArboxSecretStore.clearCredentials(context)
+                        arboxPassword = ""
+                        Toast.makeText(context, "Arbox disconnected", Toast.LENGTH_SHORT).show()
+                        refreshKey += 1
+                    }
+                }
+            }
+        }
+
+        item { SettingsSectionHeader("Fitr (legacy HYPR source)") }
         item {
             val current = fitr
             when {
                 current == null -> com.hcexport.ui.LoadingLine("Reading Fitr status…", Teal)
                 !current.connected -> SettingsCard(contentPadding = PaddingValues(16.dp)) {
                     Text(
-                        "Pull the WOD, HYROX, Pump and Weightlifting workouts straight from Fitr, " +
-                            "where the HYPR programming is written. While Fitr is connected the " +
-                            "HYPR workout page is no longer used. The login is kept encrypted on " +
-                            "this phone and is only used to read your workouts.",
+                        "The old HYPR source. Fitr is only pulled when Arbox is not " +
+                            "connected; connect Arbox above for the current programming and " +
+                            "class timetable. The login is kept encrypted on this phone and " +
+                            "is only used to read your workouts.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Slate,
                     )
@@ -363,6 +504,138 @@ fun WorkoutSettingsPage() {
                         FitrSecretStore.clearCredentials(context)
                         fitrPassword = ""
                         Toast.makeText(context, "Fitr disconnected", Toast.LENGTH_SHORT).show()
+                        refreshKey += 1
+                    }
+                }
+            }
+        }
+
+        item { SettingsSectionHeader("Boost (Power-Club classes)") }
+        item {
+            val current = boost
+            when {
+                current == null -> com.hcexport.ui.LoadingLine("Reading Boost status…", Periwinkle)
+                !current.connected -> SettingsCard(contentPadding = PaddingValues(16.dp)) {
+                    Text(
+                        "Pull the Power-Club (Boost) class timetable — times, coach, spots " +
+                            "and your bookings — and book or cancel a class from here. " +
+                            "The Studio link is the GetUrl token in the Boost member " +
+                            "address (…?GetUrl=…). The password is kept encrypted on this " +
+                            "phone.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    SettingsTextField(
+                        value = boostUrl,
+                        onValueChange = {
+                            boostUrl = it
+                            boostError = null
+                        },
+                        label = "Studio link (GetUrl)",
+                        accent = Periwinkle,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SettingsTextField(
+                        value = boostUser,
+                        onValueChange = {
+                            boostUser = it
+                            boostError = null
+                        },
+                        label = "Username (email)",
+                        accent = Periwinkle,
+                        keyboardType = KeyboardType.Email,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SettingsTextField(
+                        value = boostPassword,
+                        onValueChange = {
+                            boostPassword = it
+                            boostError = null
+                        },
+                        label = "Password",
+                        accent = Periwinkle,
+                        keyboardType = KeyboardType.Password,
+                        visualTransformation = if (boostReveal) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            Text(
+                                if (boostReveal) "HIDE" else "SHOW",
+                                modifier = Modifier
+                                    .clickable { boostReveal = !boostReveal }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Periwinkle,
+                            )
+                        },
+                    )
+                    boostError?.let {
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = Danger)
+                    }
+                }
+                else -> SettingsCard {
+                    SettingsRow(
+                        title = "Account",
+                        subtitle = current.profileName ?: current.username,
+                        value = null,
+                    )
+                    SettingsDivider()
+                    SettingsRow(
+                        title = "Last pull",
+                        subtitle = current.lastSummary,
+                        value = formatSettingsTime(current.lastPullMs) ?: "Never",
+                    )
+                    current.lastError?.let {
+                        SettingsDivider()
+                        SettingsRow(title = "Last error", subtitle = it)
+                    }
+                }
+            }
+        }
+        item {
+            val connected = boost?.connected == true
+            Column(Modifier.padding(top = 10.dp)) {
+                if (!connected) {
+                    SettingsPrimaryAction(
+                        if (boostBusy) "Connecting…" else "Connect Boost",
+                        Periwinkle,
+                    ) {
+                        if (boostBusy) return@SettingsPrimaryAction
+                        if (boostUrl.isBlank() || boostUser.isBlank() || boostPassword.isBlank()) {
+                            boostError = "Enter the studio link, username and password"
+                            return@SettingsPrimaryAction
+                        }
+                        boostBusy = true
+                        boostError = null
+                        scope.launch {
+                            val error = BoostPull.connect(
+                                context, boostUrl, boostUser, boostPassword,
+                            )
+                            boostBusy = false
+                            if (error == null) {
+                                boostPassword = ""
+                                Toast.makeText(context, "Connected to Boost", Toast.LENGTH_SHORT).show()
+                                WorkoutFetchWorker.enqueue(context)
+                                refreshKey += 1
+                            } else {
+                                boostError = error
+                            }
+                        }
+                    }
+                } else {
+                    SettingsPrimaryAction("Pull Boost now", Periwinkle) {
+                        WorkoutFetchWorker.enqueue(context)
+                        Toast.makeText(context, "Pulling Boost…", Toast.LENGTH_SHORT).show()
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SettingsSecondaryAction("Disconnect Boost", Periwinkle) {
+                        BoostSecretStore.clearCredentials(context)
+                        boostPassword = ""
+                        Toast.makeText(context, "Boost disconnected", Toast.LENGTH_SHORT).show()
                         refreshKey += 1
                     }
                 }

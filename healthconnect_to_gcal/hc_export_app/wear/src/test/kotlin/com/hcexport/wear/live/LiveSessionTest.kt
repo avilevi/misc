@@ -91,6 +91,31 @@ class LiveSessionTest {
         ),
     )
 
+    private fun emomPlan(): InteractivePlan = InteractivePlan(
+        title = "20 min EMOM",
+        sections = listOf(
+            InteractiveSection(
+                title = "METCON",
+                kind = "metcon",
+                notes = "20 min EMOM: one movement per minute, " +
+                    "repeating the 4-movement cycle 5 times.",
+                rounds = (1..5).map { round ->
+                    InteractiveRound(
+                        label = "Round $round",
+                        movements = listOf("Air Squats", "Row", "Sit-ups", "Swings")
+                            .map { name ->
+                                InteractiveMovement(
+                                    name = name,
+                                    target = "15",
+                                    metrics = listOf(reps, time),
+                                )
+                            },
+                    )
+                },
+            ),
+        ),
+    )
+
     private fun session(plan: InteractivePlan) = LiveSession(
         live = LiveWorkout.build(plan, defaultIntervalSeconds = 90),
         leadInSeconds = 0,
@@ -167,6 +192,49 @@ class LiveSessionTest {
         // the unfinished round is what the score needs.
         assertEquals(null, session.results[InteractiveKeys.section(0)]?.get("time"))
         assertEquals("0", session.results[InteractiveKeys.section(0)]?.get("partial"))
+    }
+
+    @Test
+    fun anEmomRunsEachMovementAsItsOwnWindowAndWaits() {
+        val session = session(emomPlan())
+        val section = session.live.sections.single()
+        // The piece is rounds of the cycle, and every movement is a window.
+        assertEquals(5, section.roundCount)
+        assertTrue(section.emom)
+        assertEquals(60, section.intervalSeconds)
+        assertEquals(1200, section.totalSeconds)
+        assertTrue(!section.clocked)
+        assertEquals("Round 1 of 5", session.item?.position)
+        assertEquals(60_000L, session.intervalRemainingMs)
+
+        // Marking done logs how long it took and does not move on.
+        session.tick(42_000)
+        session.completeAndAdvance()
+        assertTrue(session.itemDone)
+        assertEquals(0, session.itemIndex)
+        val scope = InteractiveKeys.round(0, 0, 0)
+        assertEquals("0:42", session.results[scope]?.get("split"))
+        assertEquals("0:42", session.results[scope]?.get("time"))
+
+        // Nothing may jump the window.
+        session.skipLiveTimer()
+        assertTrue(session.itemDone)
+        assertEquals(0, session.itemIndex)
+
+        // The next movement starts when the window ends.
+        session.tick(18_000)
+        assertEquals(1, session.itemIndex)
+        assertTrue(!session.itemDone)
+        assertEquals(60_000L, session.intervalRemainingMs)
+    }
+
+    @Test
+    fun anEmomWindowThatRunsOutWithNoDoneStillAdvances() {
+        val session = session(emomPlan())
+        assertEquals(0, session.itemIndex)
+        session.tick(60_000)
+        assertEquals(1, session.itemIndex)
+        assertEquals(60_000L, session.intervalRemainingMs)
     }
 
     @Test
@@ -257,5 +325,218 @@ class LiveSessionTest {
         // Adoption must not look like a new local stage.
         watch.lastSyncFingerprint = watch.syncFingerprint()
         assertEquals(watch.lastSyncFingerprint, watch.syncFingerprint())
+    }
+
+    private fun circuitPlan(rounds: Int = 3, movements: Int = 3): InteractivePlan = InteractivePlan(
+        title = "Circuit",
+        sections = listOf(
+            InteractiveSection(
+                title = "Circuit",
+                kind = "metcon",
+                notes = "$rounds rounds",
+                rounds = (1..rounds).map { round ->
+                    InteractiveRound(
+                        label = "Round $round",
+                        movements = (1..movements).map { movement ->
+                            InteractiveMovement(
+                                name = "Move $movement",
+                                target = "10",
+                                metrics = listOf(reps),
+                            )
+                        },
+                    )
+                },
+            ),
+        ),
+    )
+
+    private fun phoneStage(
+        section: Int = 0,
+        item: Int = 0,
+        currentRound: Int = 0,
+        rotationSection: Int = -1,
+        rotationStart: Int = 0,
+        roundStart: Int = 0,
+        singleSection: Boolean = false,
+    ): com.hcexport.shared.LiveSessionDto {
+        val now = System.currentTimeMillis()
+        return com.hcexport.shared.LiveSessionDto(
+            sessionId = "rotation-session",
+            origin = DEVICE_PHONE,
+            date = "2026-11-24",
+            typeKey = "metcon",
+            startedAt = now,
+            updatedAt = now,
+            phase = "active",
+            sectionIndex = section,
+            itemIndex = item,
+            liveItemIndex = item,
+            started = true,
+            currentRound = currentRound,
+            singleSection = singleSection,
+            rotationSection = rotationSection,
+            rotationStart = rotationStart,
+            roundStart = roundStart,
+        )
+    }
+
+    @Test
+    fun aChosenRoundOrderIsFollowedByEveryRound() {
+        val live = LiveWorkout.build(circuitPlan(rounds = 3, movements = 3), 90)
+        val watch = LiveSession(live, 0)
+        watch.adopt(phoneStage(item = 1, rotationSection = 0, rotationStart = 1))
+
+        assertEquals("Move 2", watch.item?.name)
+        watch.completeAndAdvance()
+        assertEquals("Move 3", watch.item?.name)
+        watch.completeAndAdvance()
+        assertEquals("Move 1", watch.item?.name)
+        watch.completeAndAdvance()
+
+        // The next round opens on the same chosen movement, not on 1.
+        assertEquals("Move 2", watch.item?.name)
+    }
+
+    @Test
+    fun aRestartedRoundStartsOnTheChosenMovement() {
+        val plan = InteractivePlan(
+            title = "Round clock",
+            sections = listOf(
+                InteractiveSection(
+                    title = "Erg intervals",
+                    kind = "metcon",
+                    notes = "4 x 5:00 rounds with 1:00 rest",
+                    rounds = (1..4).map { round ->
+                        InteractiveRound(
+                            label = "Round $round",
+                            movements = listOf(
+                                InteractiveMovement("Row", "500m", metrics = listOf(time)),
+                                InteractiveMovement("Squats", "15", metrics = listOf(reps)),
+                                InteractiveMovement("Burpees", "10", metrics = listOf(reps)),
+                            ),
+                        )
+                    },
+                ),
+            ),
+        )
+        val watch = LiveSession(LiveWorkout.build(plan, 90), 0)
+        watch.adopt(phoneStage(item = 1, rotationSection = 0, rotationStart = 1))
+
+        // The round runs 2-3-1; after the last movement it rests and restarts
+        // the next round on movement 2 again.
+        watch.completeAndAdvance()
+        watch.completeAndAdvance()
+        watch.completeAndAdvance()
+        assertTrue(watch.roundWorkDone)
+        watch.tick(300_000)
+        assertEquals(0, watch.currentRound)
+        assertTrue(watch.resting)
+        watch.skipRest()
+        assertEquals(1, watch.currentRound)
+        assertEquals("Squats", watch.item?.name)
+    }
+
+    @Test
+    fun aChosenRoundStartRunsTheRoundSequenceFromThere() {
+        // Four identical rounds, but the session begins on round 2 and then
+        // continues 2, 3, 4, 1.
+        val watch = LiveSession(LiveWorkout.build(roundPlan(), 90), 0)
+        watch.adopt(
+            phoneStage(
+                item = 2,
+                currentRound = 1,
+                rotationSection = 0,
+                roundStart = 1,
+            ),
+        )
+
+        assertEquals(1, watch.currentRound)
+        assertEquals("Row", watch.item?.name)
+        watch.completeAndAdvance()
+        watch.completeAndAdvance()
+        assertTrue(watch.roundWorkDone)
+        watch.tick(300_000)
+        assertTrue(watch.resting)
+        watch.skipRest()
+        assertEquals(2, watch.currentRound)
+    }
+
+    @Test
+    fun aSingleSectionSessionEndsAfterThatSection() {
+        val plan = InteractivePlan(
+            title = "Two parts",
+            sections = listOf(
+                InteractiveSection(
+                    title = "Metcon",
+                    kind = "metcon",
+                    rounds = listOf(
+                        InteractiveRound(
+                            label = "Round 1",
+                            movements = listOf(
+                                InteractiveMovement("Burpees", "10", metrics = listOf(reps)),
+                                InteractiveMovement("Sit-ups", "15", metrics = listOf(reps)),
+                            ),
+                        ),
+                    ),
+                ),
+                InteractiveSection(
+                    title = "Strength",
+                    kind = "strength",
+                    exercises = listOf(
+                        InteractiveExercise(
+                            name = "Deadlift",
+                            metrics = listOf(weight, reps),
+                            sets = (1..2).map { InteractiveSet(target = "5 reps") },
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val watch = LiveSession(LiveWorkout.build(plan, 90), 0)
+        watch.adopt(phoneStage(singleSection = true))
+
+        watch.completeAndAdvance()
+        watch.completeAndAdvance()
+        assertEquals(LivePhase.DONE, watch.phase)
+        assertEquals(null, watch.results[InteractiveKeys.marker(1)])
+    }
+
+    @Test
+    fun leavingASingleSectionSessionDoesNotTouchTheOtherSections() {
+        val plan = InteractivePlan(
+            title = "Two parts",
+            sections = listOf(
+                InteractiveSection(
+                    title = "Metcon",
+                    kind = "metcon",
+                    rounds = listOf(
+                        InteractiveRound(
+                            label = "Round 1",
+                            movements = listOf(
+                                InteractiveMovement("Burpees", "10", metrics = listOf(reps)),
+                                InteractiveMovement("Sit-ups", "15", metrics = listOf(reps)),
+                            ),
+                        ),
+                    ),
+                ),
+                InteractiveSection(
+                    title = "Strength",
+                    kind = "strength",
+                    exercises = listOf(
+                        InteractiveExercise(
+                            name = "Deadlift",
+                            metrics = listOf(weight, reps),
+                            sets = listOf(InteractiveSet(target = "5 reps")),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val watch = LiveSession(LiveWorkout.build(plan, 90), 0)
+        watch.adopt(phoneStage(singleSection = true))
+        watch.completeAndAdvance()
+        watch.finalizeBeforeExit()
+
+        assertEquals(null, watch.results[InteractiveKeys.marker(1)])
     }
 }

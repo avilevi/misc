@@ -103,6 +103,33 @@ object InteractiveStore {
         db(ctx).update(TABLE, values, "date = ? AND type_key = ?", arrayOf(date, typeKey))
     }
 
+    /**
+     * Replace a plan without treating the workout as new: the creation time is
+     * kept, and so are the entered values when the revision fills the same rows
+     * ([keepResults]). "Adjust with AI" uses this rather than [savePlan].
+     */
+    fun replacePlan(
+        ctx: Context,
+        date: String,
+        typeKey: String,
+        planJson: String,
+        model: String,
+        keepResults: Boolean,
+    ) {
+        val existing = get(ctx, date, typeKey)
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("date", date)
+            put("type_key", typeKey)
+            put("plan_json", planJson)
+            put("results_json", if (keepResults) existing?.resultsJson ?: "{}" else "{}")
+            put("model", model)
+            put("created_at", existing?.createdAtMs ?: now)
+            put("updated_at", now)
+        }
+        db(ctx).insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
     fun count(ctx: Context): Int =
         db(ctx).rawQuery("SELECT COUNT(*) FROM $TABLE", null).use { c ->
             if (c.moveToFirst()) c.getInt(0) else 0

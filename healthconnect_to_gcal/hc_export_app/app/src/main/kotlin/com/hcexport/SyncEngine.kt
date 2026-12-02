@@ -27,7 +27,9 @@ object SyncEngine {
 
     data class Report(
         val pull: WorkoutPull.Result?,
+        val arbox: ArboxPull.Result?,
         val fitr: FitrPull.Result?,
+        val boost: BoostPull.Result?,
         val bridge: BridgePull.Result?,
         val calendar: HealthConnectToCalendar.Result?,
         val wodFilled: Int,
@@ -45,14 +47,30 @@ object SyncEngine {
     ): Report = withContext(Dispatchers.IO) {
         val errors = mutableListOf<String>()
 
-        // 1. Workouts -> DB. Fitr is the source whenever it is connected; the
-        //    website scraper only runs for installs that have not connected it.
+        // 1. Workouts -> DB. Arbox is the HYPR source whenever it is connected;
+        //    Fitr is the fallback, and the website scraper runs only for installs
+        //    that have connected neither.
+        val freshAllowed = !pullOnly && !forceCalendar && !forceJournal
+        val arboxConnected = ArboxSecretStore.hasCredentials(ctx)
+        val arbox = if (!arboxConnected) {
+            ArboxPull.Result(ok = true, skipped = true)
+        } else {
+            val last = Prefs.getLastArboxPullMs(ctx)
+            if (freshAllowed && last != null && System.currentTimeMillis() - last < FRESH_PULL_MS) {
+                ArboxPull.Result(ok = true)
+            } else {
+                runCatching { ArboxPull.refresh(ctx) }
+                    .getOrElse { ArboxPull.Result(ok = false, error = it.message ?: "failed") }
+            }
+        }
+        if (!arbox.ok) errors += "arbox: ${arbox.error}"
+
         val fitrConnected = FitrSecretStore.hasCredentials(ctx)
-        val fitr = if (!fitrConnected) {
+        val fitr = if (arboxConnected || !fitrConnected) {
             FitrPull.Result(ok = true, skipped = true)
         } else {
             val lastFitr = Prefs.getLastFitrPullMs(ctx)
-            val fitrFresh = !pullOnly && !forceCalendar && !forceJournal && lastFitr != null &&
+            val fitrFresh = freshAllowed && lastFitr != null &&
                 System.currentTimeMillis() - lastFitr < FRESH_PULL_MS
             if (fitrFresh) {
                 FitrPull.Result(ok = true)
@@ -64,9 +82,9 @@ object SyncEngine {
         if (!fitr.ok) errors += "fitr: ${fitr.error}"
 
         val lastPull = Prefs.getLastWorkoutPullMs(ctx)
-        val pull = if (fitrConnected) {
+        val pull = if (arboxConnected || fitrConnected) {
             WorkoutPull.Result(ok = true, notModified = true)
-        } else if (!pullOnly && !forceCalendar && !forceJournal && lastPull != null &&
+        } else if (freshAllowed && lastPull != null &&
             System.currentTimeMillis() - lastPull < FRESH_PULL_MS
         ) {
             WorkoutPull.Result(ok = true, notModified = true)
@@ -75,7 +93,21 @@ object SyncEngine {
         }
         if (!pull.ok) errors += "workouts: ${pull.error}"
 
-        // 1b. BridgeAthletic -> DB (only when connected)
+        // 1b. Boost -> live Power-Club timetable (only when connected)
+        val boost = if (!BoostSecretStore.hasCredentials(ctx)) {
+            BoostPull.Result(ok = true, skipped = true)
+        } else {
+            val last = Prefs.getLastBoostPullMs(ctx)
+            if (freshAllowed && last != null && System.currentTimeMillis() - last < FRESH_PULL_MS) {
+                BoostPull.Result(ok = true)
+            } else {
+                runCatching { BoostPull.refresh(ctx) }
+                    .getOrElse { BoostPull.Result(ok = false, error = it.message ?: "failed") }
+            }
+        }
+        if (!boost.ok) errors += "boost: ${boost.error}"
+
+        // 1c. BridgeAthletic -> DB (only when connected)
         val bridge = runCatching { BridgePull.refresh(ctx) }
             .getOrElse { BridgePull.Result(ok = false, error = it.message ?: "failed") }
         if (!bridge.ok) errors += "bridgeathletic: ${bridge.error}"
@@ -84,9 +116,10 @@ object SyncEngine {
             val watchOk = WearSnapshotPublisher.publish(ctx)
             if (!watchOk) errors += "watch push failed"
             return@withContext Report(
-                pull = pull, fitr = fitr, bridge = bridge, calendar = null, wodFilled = 0,
+                pull = pull, arbox = arbox, fitr = fitr, boost = boost, bridge = bridge,
+                calendar = null, wodFilled = 0,
                 journal = null, watchOk = watchOk, errors = errors,
-                summary = pullSummary(pull, fitr, bridge, errors),
+                summary = pullSummary(pull, arbox, fitr, boost, bridge, errors),
             )
         }
 
@@ -125,8 +158,14 @@ object SyncEngine {
                 append("\nWODs filled: $wodFilled")
                 append("\nJournal: ${journal.created} new, ${journal.updated} updated")
                 append("\nWorkouts: ${WorkoutStore.count(ctx)} in database")
+                if (!arbox.skipped) {
+                    append("\nArbox: ${arbox.created} new, ${arbox.updated} updated")
+                }
                 if (!fitr.skipped) {
                     append("\nFitr: ${fitr.created} new, ${fitr.updated} updated")
+                }
+                if (!boost.skipped) {
+                    append("\nBoost: ${boost.classes} classes")
                 }
                 if (!bridge.skipped) {
                     append("\nBridgeAthletic: ${bridge.created} new, ${bridge.updated} updated")
@@ -148,7 +187,9 @@ object SyncEngine {
 
         Report(
             pull = pull,
+            arbox = arbox,
             fitr = fitr,
+            boost = boost,
             bridge = bridge,
             calendar = calendar,
             wodFilled = wodFilled,
@@ -161,7 +202,9 @@ object SyncEngine {
 
     private fun pullSummary(
         pull: WorkoutPull.Result,
+        arbox: ArboxPull.Result,
         fitr: FitrPull.Result,
+        boost: BoostPull.Result,
         bridge: BridgePull.Result,
         errors: List<String>,
     ): String = buildString {
@@ -169,8 +212,14 @@ object SyncEngine {
             if (pull.notModified) "Workouts unchanged"
             else "Workouts: ${pull.created} new, ${pull.updated} updated"
         )
+        if (!arbox.skipped) {
+            append("\nArbox: ${arbox.created} new, ${arbox.updated} updated")
+        }
         if (!fitr.skipped) {
             append("\nFitr: ${fitr.created} new, ${fitr.updated} updated")
+        }
+        if (!boost.skipped) {
+            append("\nBoost: ${boost.classes} classes")
         }
         if (!bridge.skipped) {
             append("\nBridgeAthletic: ${bridge.created} new, ${bridge.updated} updated")

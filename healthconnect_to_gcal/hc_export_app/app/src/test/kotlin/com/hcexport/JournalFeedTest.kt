@@ -203,6 +203,48 @@ class JournalFeedTest {
     }
 
     @Test
+    fun `a user-written workout is in the journal with no other evidence`() {
+        val item = day(
+            workouts = listOf(workout("custom-lx3f", "Home WOD", "5 rounds of burpees")),
+        ).items.single() as JournalItem.Workout
+
+        assertEquals("custom-lx3f", item.typeKey)
+        assertEquals("Home WOD", item.typeLabel)
+        assertEquals("5 rounds of burpees", item.content)
+        assertTrue(item.canOpenAi)
+        assertNull(item.plan)
+        assertNull(item.startMs)
+    }
+
+    @Test
+    fun `a user-written workout keeps a watch session out until a calendar event names it`() {
+        val start = base + 7 * hour
+        val entry = exerciseEntry("watch-1", start, start + 45 * minute)
+        val items = day(
+            workouts = listOf(workout("custom-lx3f", "Home WOD", "Burpees")),
+            entries = listOf(entry),
+        ).items
+
+        // The session is not accounted for by an event, so it stays its own entry.
+        assertEquals(2, items.size)
+        assertTrue(items.any { it is JournalItem.Activity })
+        val workoutItem = items.filterIsInstance<JournalItem.Workout>().single()
+        assertTrue(workoutItem.biometrics.isEmpty())
+    }
+
+    @Test
+    fun `the month marks a day whose only workout the athlete wrote`() {
+        val marks = JournalFeed.marks(
+            workouts = listOf(workout("custom-lx3f", "Home WOD", "Burpees")),
+            calendarEvents = emptyList(),
+            entries = emptyList(),
+            sessions = emptyList(),
+            notes = emptyMap(),
+        )
+        assertEquals(listOf("custom-lx3f"), marks[date]?.workoutTypes)
+    }
+
+    @Test
     fun `an AI plan without values is not enough to enter the journal`() {
         val day = day(
             workouts = listOf(workout("pumping", "PUMP", "Five by five")),
@@ -923,6 +965,80 @@ class JournalFeedTest {
             entries = listOf(wodEntry(startMs = base, endMs = base + hour, content = "Text")),
             sessions = emptyList(),
             notes = emptyMap(),
+        )
+        assertEquals(listOf("wod"), marks.getValue(date).workoutTypes)
+    }
+
+    // ── Booked classes ──────────────────────────────────────────────────────
+
+    private fun bookedClass(
+        typeKey: String = "wod",
+        label: String = "WOD",
+        start: String = "07:00",
+        end: String = "08:00",
+    ) = ScheduledClass(
+        source = ClassSource.ARBOX,
+        classId = 42,
+        date = date,
+        startTime = start,
+        endTime = end,
+        typeLabel = label,
+        typeKey = typeKey,
+        booked = true,
+        bookingId = 99,
+    )
+
+    private fun classStartMs(hourOfDay: Int): Long =
+        java.time.LocalDate.parse(date)
+            .atTime(hourOfDay, 0)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+
+    @Test
+    fun `a booked class puts its workout in the journal and anchors the time`() {
+        val day = JournalFeed.buildDay(
+            date = date,
+            workouts = listOf(workout("wod", "WOD", "Text")),
+            calendarEvents = emptyList(),
+            entries = emptyList(),
+            sessions = emptyMap(),
+            notes = emptyMap(),
+            bookedClasses = listOf(bookedClass()),
+        )
+
+        val item = day.items.filterIsInstance<JournalItem.Workout>().single()
+        assertEquals(classStartMs(7), item.startMs)
+        assertEquals(classStartMs(7) + hour, item.endMs)
+    }
+
+    @Test
+    fun `a watch session overlapping the booked class merges into the workout`() {
+        val start = classStartMs(7)
+        val day = JournalFeed.buildDay(
+            date = date,
+            workouts = listOf(workout("wod", "WOD", "Text")),
+            calendarEvents = emptyList(),
+            entries = listOf(exerciseEntry("e1", start, start + hour)),
+            sessions = emptyMap(),
+            notes = emptyMap(),
+            bookedClasses = listOf(bookedClass()),
+        )
+
+        val item = day.items.filterIsInstance<JournalItem.Workout>().single()
+        assertEquals(1, item.biometrics.size)
+        assertTrue(day.items.none { it is JournalItem.Activity })
+    }
+
+    @Test
+    fun `a booked class marks its day even with no calendar event`() {
+        val marks = JournalFeed.marks(
+            workouts = listOf(workout("wod", "WOD", "Text")),
+            calendarEvents = emptyList(),
+            entries = emptyList(),
+            sessions = emptyList(),
+            notes = emptyMap(),
+            bookedTypeKeysByDate = mapOf(date to setOf("wod")),
         )
         assertEquals(listOf("wod"), marks.getValue(date).workoutTypes)
     }

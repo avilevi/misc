@@ -130,9 +130,22 @@ account already on the device.
     (total time) is only offered where the piece is scored as a whole — a For Time
     or AMRAP section — never on strength or accessory work. Every key is stored
     encrypted with the
-    Android Keystore. Only the workout's date, type and text are sent.
+    Android Keystore. **Adjust with AI** sits in the workout itself: type what is
+    different today — an order, a swapped exercise, fewer reps, another load — and
+    the plan is revised in place with the same provider, keeping everything the
+    instruction did not mention. Entered values survive a revision that fills the
+    same rows; a structural change starts them over. Only the workout's date, type,
+    text and (for an adjustment) the plan's own structure are sent.
   - **Live workout** plays the AI plan one set or movement at a time, full screen.
-    The first section opens on a get-ready countdown (10 s by default; Settings →
+    **Start live workout** opens a part chooser: one big card per section with a
+    short description of its exercises, and tapping a card runs that part alone —
+    a metcon first and strength later is normal, and each part is its own session
+    on the same journal entry. A round-based card also chooses the movement its
+    rounds start with (2 → 3 → 1, say), and every round of that part follows the
+    same order. When the rounds differ — "every 4:00 x 6 alternating A & B" — the
+    card offers the A and B blocks too, so the sequence can begin on either; the
+    exercise order applies inside the blocks that hold several movements. A card
+    opens on a get-ready countdown (10 s by default; Settings →
     Live workout changes it), then each step shows the movement large, the weight and
     reps with steppers that carry the last weight forward, and the timer the workout
     itself prescribes — "every 1:30", an EMOM, a time cap, an AMRAP, or repeated
@@ -148,8 +161,10 @@ account already on the device.
     the timer run out or skipping completes the step — its circle turns green with a
     white check, and its buttons grey out while its fields stay editable. When a
     round's work is done early the next line names the rest ("1:00 min rest"); after
-    the round clock, the rest counts down before the next round (a **Skip rest** button starts the next round immediately). Between sections a
-    preview shows the shape ("4 rounds of … · 1:00 rest") with a Start button. Values
+    the round clock, the rest counts down before the next round (a **Skip rest** button starts the next round immediately). When a chosen part ends,
+    **Start another part** returns to the chooser; **Run the whole plan** at the
+    bottom of the chooser keeps the old start-to-finish walk, with a preview
+    between sections. Values
     are the plan's own, so a live session fills the journal and the records exactly
     as typing them would; ending early keeps every value and marks the last set
     reached, and sections the session never got to stay out of the totals.

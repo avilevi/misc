@@ -141,6 +141,11 @@ object WearSnapshotPublisher {
         val scheduled = runCatching {
             ScheduledSessionStore.getAll(ctx).filter { it.date in fromIso..toIso }
         }.getOrDefault(emptyList())
+        // A class booking is journal evidence on the phone; the watch's copy of
+        // the journal must agree with it.
+        val booked = runCatching {
+            WorkoutScheduleStore.getBookedBetween(ctx, fromIso, toIso)
+        }.getOrDefault(emptyList())
         val notes = runCatching { JournalNotesStore.getAll(ctx) }.getOrDefault(emptyMap())
         val hidden = runCatching { JournalHiddenStore.getAll(ctx) }.getOrDefault(emptySet())
         val sleepPriority = runCatching { Prefs.getSleepSourcePriority(ctx) }.getOrDefault(emptyList())
@@ -151,6 +156,7 @@ object WearSnapshotPublisher {
         val entriesByDate = entries.groupBy { it.date }
         val sessionsByDate = sessions.groupBy { it.date }
         val scheduledByDate = scheduled.groupBy { it.date }
+        val bookedByDate = booked.groupBy { it.date }
         val entriesById = entries.associateBy { it.id }
         val sessionsByKey = sessions.associateBy { it.date to it.typeKey }
 
@@ -182,6 +188,7 @@ object WearSnapshotPublisher {
                 sleepSourcePriority = sleepPriority,
                 scheduledSessions = scheduledByDate[iso].orEmpty(),
                 hiddenKeys = hidden,
+                bookedClasses = bookedByDate[iso].orEmpty(),
             ).items
             if (items.isNotEmpty()) {
                 dayItems.getOrPut(iso) { mutableListOf() } += items.map { item ->

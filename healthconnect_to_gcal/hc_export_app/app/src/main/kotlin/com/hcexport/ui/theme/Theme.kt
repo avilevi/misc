@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hcexport.R
+import com.hcexport.WorkoutTypes
 
 // ── Refined Deep Ocean ───────────────────────────────────────────────────────
 // Near-black navy depth, one refined grotesque (Barlow), and a small family of
@@ -114,5 +115,6 @@ fun workoutAccent(typeKey: String): Color = when {
     typeKey == "hyrox" -> Periwinkle
     typeKey == "pump" || typeKey == "pump_blend" -> Amber
     typeKey == "weightlifting" -> Coral
+    WorkoutTypes.isCustom(typeKey) -> Periwinkle
     else -> Slate
 }

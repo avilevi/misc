@@ -12,7 +12,12 @@ object WorkoutText {
     private val HEADER_COLON = Regex("^[^:]{2,44}:$")
     private val LETTER_HEADER = Regex("^[A-Z]\\)$")
 
+    /** A legacy row whose source handed org.json a JSON null reads literally "null". */
+    private fun isNullText(content: String): Boolean =
+        content.trim().equals("null", ignoreCase = true)
+
     fun parse(content: String): List<WorkoutBlock> {
+        if (isNullText(content)) return emptyList()
         val blocks = mutableListOf<WorkoutBlock>()
         val paragraph = mutableListOf<String>()
 
@@ -53,6 +58,7 @@ object WorkoutText {
 
     /** The first useful line, for a card subtitle. */
     fun summary(content: String): String {
+        if (isNullText(content)) return ""
         for (block in parse(content)) {
             when (block) {
                 is WorkoutBlock.Body -> return block.text.lineSequence()
