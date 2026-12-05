@@ -15,6 +15,57 @@ import java.time.LocalDate
  * expose participant names — only counts — and the app says so rather than
  * inventing a roster.
  */
+/**
+ * Which days a pull asks for, and how.
+ *
+ * Boost serves no class history: its `getClassesData` window starts at the
+ * first class the studio has open for booking, so past dates answer with an
+ * empty success. The timetable therefore has to be *kept* — a day stored while
+ * it was still ahead stays in `schedule.db` after it passes, and no refresh
+ * ever clears it. A past day is only ever written when the club's answer names
+ * classes for it, which is one best-effort request covering the whole trailing
+ * range, not one per day.
+ */
+internal data class PullPlan(
+    /** First day of the one trailing request; null when nothing past is asked for. */
+    val trailingFrom: LocalDate?,
+    /** Last day of the trailing request (inclusive); null with [trailingFrom]. */
+    val trailingTo: LocalDate?,
+    /** First day replaced day by day — never before today. */
+    val forwardFrom: LocalDate,
+)
+
+internal fun planPull(from: LocalDate, to: LocalDate, today: LocalDate): PullPlan {
+    val lastPast = today.minusDays(1)
+    val trailingTo = if (to.isBefore(today)) to else lastPast
+    val trailingFrom = if (!from.isAfter(trailingTo)) from else null
+    return PullPlan(
+        trailingFrom = trailingFrom,
+        trailingTo = if (trailingFrom != null) trailingTo else null,
+        forwardFrom = if (from.isBefore(today)) today else from,
+    )
+}
+
+/**
+ * Whether today's answer for [day] may replace what is stored for it.
+ *
+ * A day with classes is always written. An empty answer clears a day only
+ * when the answer demonstrably covers it: today when Boost's window still
+ * reaches it ([earliestClassDate] on or before the day), and any future day.
+ * An empty answer for a day the window no longer serves keeps the stored
+ * classes — the window rolls forward through the evening, and the day's own
+ * history must not be erased by it.
+ */
+internal fun mayReplaceDay(
+    day: LocalDate,
+    today: LocalDate,
+    rows: Int,
+    earliestClassDate: LocalDate?,
+): Boolean =
+    rows > 0 ||
+        day.isAfter(today) ||
+        (day == today && earliestClassDate != null && !day.isBefore(earliestClassDate))
+
 object BoostPull {
 
     private const val TAG = "BoostPull"
@@ -73,16 +124,19 @@ object BoostPull {
     }
 
     /**
-     * Pull the timetable **one day at a time**.
+     * Pull the timetable **one day at a time**, forward only.
      *
      * Boost's `getClassesData` answers for its current enable window only: a
      * wide range (say −14…+28 days) comes back empty, and a single day answers
      * properly. Replacing a whole range from one call would therefore wipe the
      * timetable; a day is the unit that can be trusted.
      *
-     * A past day is replaced only when the API actually returns classes for it
-     * — an empty answer for an old date means "outside the window", not "there
-     * never were classes", and the stored history is kept.
+     * Past days are not refreshed any more. They were stored while they were
+     * still ahead, and an old date answers empty ("outside the window"), so
+     * refreshing them could only replace real history with nothing. One trailing
+     * request per pull still asks for the whole past range at once — should the
+     * club's window ever include a past day, that day is written; a past day the
+     * answer does not name is left exactly as stored.
      */
     suspend fun refresh(
         ctx: Context,
@@ -96,15 +150,42 @@ object BoostPull {
             val client = signedIn(ctx)
             if (client.companyNum <= 0) client.studioData()
             val today = LocalDate.now()
+            val plan = planPull(from, to, today)
             val errors = mutableListOf<String>()
             var total = 0
-            var cursor = from
+
+            plan.trailingFrom?.let { trailingFrom ->
+                val trailingTo = plan.trailingTo ?: trailingFrom
+                try {
+                    val past = client.classes(trailingFrom, trailingTo)
+                        .mapNotNull { BoostClasses.fromListing(it) }
+                        .map { it.copy(fetchedMs = System.currentTimeMillis()) }
+                    // Only days the answer actually names are written; every
+                    // other past day keeps what it had.
+                    past.groupBy { it.date }.forEach { (dayIso, dayRows) ->
+                        WorkoutScheduleStore.replaceRange(
+                            ctx, ClassSource.BOOST, dayIso, dayIso, dayRows,
+                        )
+                    }
+                    total += past.size
+                } catch (e: Exception) {
+                    val message = e.message ?: e::class.java.simpleName
+                    if (!message.contains("Server error", ignoreCase = true)) {
+                        errors += "past: $message"
+                    }
+                }
+            }
+
+            var cursor = plan.forwardFrom
             while (!cursor.isAfter(to)) {
                 try {
                     val rows = client.classes(cursor, cursor)
                         .mapNotNull { BoostClasses.fromListing(it) }
                         .map { it.copy(fetchedMs = System.currentTimeMillis()) }
-                    if (!cursor.isBefore(today) || rows.isNotEmpty()) {
+                    // Today and ahead are the truth for their day — a class
+                    // removed from the timetable disappears here too — unless
+                    // the window has already rolled past the day.
+                    if (mayReplaceDay(cursor, today, rows.size, client.earliestClassDate)) {
                         WorkoutScheduleStore.replaceRange(
                             ctx, ClassSource.BOOST,
                             cursor.toString(), cursor.toString(), rows,

@@ -28,6 +28,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
@@ -62,6 +64,7 @@ import com.hcexport.ArboxSecretStore
 import com.hcexport.BoostSecretStore
 import com.hcexport.BridgeAthletic
 import com.hcexport.ClassSource
+import com.hcexport.DayPart
 import com.hcexport.Prefs
 import com.hcexport.R
 import com.hcexport.InteractiveStore
@@ -92,12 +95,15 @@ import com.hcexport.ui.SwipeCarousel
 import com.hcexport.ui.Tag
 import com.hcexport.ui.theme.Amber
 import com.hcexport.ui.theme.CardHigh
+import com.hcexport.ui.theme.Coral
 import com.hcexport.ui.theme.Hairline
 import com.hcexport.ui.theme.Mist
 import com.hcexport.ui.theme.Periwinkle
+import com.hcexport.ui.theme.Sky
 import com.hcexport.ui.theme.Slate
 import com.hcexport.ui.theme.Snow
 import com.hcexport.ui.theme.Teal
+import com.hcexport.ui.theme.Warning
 import com.hcexport.ui.theme.workoutAccent
 import com.hcexport.ui.journal.ScheduleSessionDialog
 import kotlinx.coroutines.Dispatchers
@@ -165,6 +171,13 @@ private fun LocalDate.iso(): String = format(ISO)
 enum class WorkoutClub(val key: String, val label: String) {
     HYPR("hypr", "Hypr"),
     POWER("power", "Power-Club");
+
+    /** The club's own gentle tint: Hypr warm orange, Power-Club sky blue. */
+    val tint: Color
+        get() = when (this) {
+            HYPR -> Amber
+            POWER -> Sky
+        }
 
     fun includesType(typeKey: String): Boolean =
         if (WorkoutTypes.isCustom(typeKey)) {
@@ -346,17 +359,6 @@ fun WorkoutsScreen(
                     .padding(horizontal = ScreenPadding)
             ) {
                 SegmentedControl(
-                    options = WorkoutClub.entries,
-                    selected = club,
-                    label = { it.label },
-                    onSelect = {
-                        clubKey = it.key
-                        Prefs.setWorkoutClub(context, it.key)
-                    },
-                    accent = accent,
-                )
-                Spacer(Modifier.height(10.dp))
-                SegmentedControl(
                     options = CalendarView.entries,
                     selected = view,
                     label = { it.label },
@@ -431,7 +433,11 @@ fun WorkoutsScreen(
                         date = pageDate,
                         workouts = workoutsFor(pageDate),
                         classes = classes.filter { it.date == pageDate.iso() },
-                        clubLabel = club.label,
+                        club = club,
+                        onSelectClub = { picked ->
+                            clubKey = picked.key
+                            Prefs.setWorkoutClub(context, picked.key)
+                        },
                         scheduleConnected = scheduleConnected,
                         refreshing = refreshingDay,
                         onRefresh = { refreshDay(pageDate) },
@@ -489,7 +495,8 @@ private fun WorkoutsDayPage(
     date: LocalDate,
     workouts: List<Workout>,
     classes: List<ScheduledClass>,
-    clubLabel: String,
+    club: WorkoutClub,
+    onSelectClub: (WorkoutClub) -> Unit,
     scheduleConnected: Boolean,
     refreshing: Boolean,
     onRefresh: () -> Unit,
@@ -506,6 +513,10 @@ private fun WorkoutsDayPage(
     onSync: () -> Unit,
 ) {
     val minimal = LocalMinimalDesign.current
+    // Each half of the day is its own section, collapsed until asked for.
+    // Keyed by date and club, so another day or club starts collapsed again.
+    var morningOpen by rememberSaveable(date.iso(), club.key) { mutableStateOf(false) }
+    var afternoonOpen by rememberSaveable(date.iso(), club.key) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         if (showHeading) {
             DayHeading(
@@ -518,14 +529,26 @@ private fun WorkoutsDayPage(
             Spacer(Modifier.height(12.dp))
         }
 
+        // Which club's day this is sits right under the day's title and above
+        // the timetable it governs.
+        SegmentedControl(
+            options = WorkoutClub.entries,
+            selected = club,
+            label = { it.label },
+            onSelect = onSelectClub,
+            accent = accent,
+            colorOf = { it.tint },
+        )
+        Spacer(Modifier.height(14.dp))
+
         // The club's live timetable: times, coach, spots and the athlete's own
         // booking. It is real server state, refreshed on demand.
         if (scheduleConnected && loaded) {
             ScheduleSectionHeader(
-                title = "Schedule · $clubLabel",
+                title = "Schedule · ${club.label}",
                 busy = refreshing,
                 onRefresh = onRefresh,
-                accent = accent,
+                accent = club.tint,
             )
             Spacer(Modifier.height(10.dp))
             if (classes.isEmpty()) {
@@ -538,9 +561,28 @@ private fun WorkoutsDayPage(
                     )
                 }
             } else {
-                classes.forEach { cls ->
-                    ClassCard(cls = cls, onClick = { onOpenClass(cls) })
-                    Spacer(Modifier.height(CardGap))
+                val byPart = remember(classes) { DayPart.group(classes) }
+                DayPart.entries.forEach { part ->
+                    val partClasses = byPart[part].orEmpty()
+                    if (partClasses.isNotEmpty()) {
+                        DayPartGroup(
+                            part = part,
+                            classes = partClasses,
+                            expanded = when (part) {
+                                DayPart.MORNING -> morningOpen
+                                DayPart.AFTERNOON -> afternoonOpen
+                            },
+                            onToggle = {
+                                when (part) {
+                                    DayPart.MORNING -> morningOpen = !morningOpen
+                                    DayPart.AFTERNOON -> afternoonOpen = !afternoonOpen
+                                }
+                            },
+                            onOpenClass = onOpenClass,
+                            accent = part.tint,
+                        )
+                        Spacer(Modifier.height(CardGap))
+                    }
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -584,6 +626,80 @@ private fun WorkoutsDayPage(
                     )
                     Spacer(Modifier.height(CardGap))
                 }
+            }
+        }
+    }
+}
+
+/** Morning wears a soft sunrise yellow; the afternoon a sunset coral. */
+private val DayPart.tint: Color
+    get() = when (this) {
+        DayPart.MORNING -> Warning
+        DayPart.AFTERNOON -> Coral
+    }
+
+/**
+ * One half of a day's timetable. Closed it is a single row — how many
+ * sessions, and a booking marker so a booked class is never hidden; open it
+ * lists the classes, each one a tap away from its details and booking.
+ */
+@Composable
+private fun DayPartGroup(
+    part: DayPart,
+    classes: List<ScheduledClass>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenClass: (ScheduledClass) -> Unit,
+    accent: Color,
+) {
+    val shape = RoundedCornerShape(15.dp)
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(CardHigh.copy(alpha = 0.55f))
+                .border(1.dp, accent.copy(alpha = 0.24f), shape)
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(accent)
+            )
+            Spacer(Modifier.width(9.dp))
+            Text(
+                part.label.uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.labelMedium,
+                color = accent,
+            )
+            Spacer(Modifier.width(9.dp))
+            Text(
+                if (classes.size == 1) "1 session" else "${classes.size} sessions",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall,
+                color = Slate,
+            )
+            if (classes.any { it.booked }) {
+                Tag("BOOKED", Teal)
+                Spacer(Modifier.width(8.dp))
+            }
+            Icon(
+                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = if (expanded) "Collapse ${part.label}" else "Expand ${part.label}",
+                tint = accent.copy(alpha = 0.8f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        if (expanded) {
+            Spacer(Modifier.height(8.dp))
+            classes.forEach { cls ->
+                ClassCard(cls = cls, onClick = { onOpenClass(cls) })
+                Spacer(Modifier.height(CardGap))
             }
         }
     }

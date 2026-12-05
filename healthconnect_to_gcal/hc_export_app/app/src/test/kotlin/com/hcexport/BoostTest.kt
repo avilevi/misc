@@ -172,4 +172,67 @@ class BoostTest {
         assertEquals("Full · waitlist", ClassText.spotShort(row.copy(free = 0, standby = 2)))
         assertEquals("Full", ClassText.spotShort(row.copy(free = 0, standby = 0)))
     }
+
+    // ── The pull plan: history is kept, past days are not refreshed ────────
+
+    private val today = java.time.LocalDate.of(2026, 12, 3)
+
+    @Test
+    fun `a full pull asks for the past once and refreshes from today on`() {
+        val plan = planPull(today.minusDays(14), today.plusDays(28), today)
+        assertEquals(today.minusDays(14), plan.trailingFrom)
+        assertEquals(today.minusDays(1), plan.trailingTo)
+        assertEquals(today, plan.forwardFrom)
+    }
+
+    @Test
+    fun `a pull that starts today asks for no past range`() {
+        val plan = planPull(today, today.plusDays(28), today)
+        assertNull(plan.trailingFrom)
+        assertNull(plan.trailingTo)
+        assertEquals(today, plan.forwardFrom)
+    }
+
+    @Test
+    fun `refreshing a past day is a trailing-only best effort`() {
+        val day = today.minusDays(3)
+        val plan = planPull(day, day, today)
+        assertEquals(day, plan.trailingFrom)
+        assertEquals(day, plan.trailingTo)
+        // The forward loop starts at today, which is after `to` — it never runs.
+        assertEquals(today, plan.forwardFrom)
+    }
+
+    @Test
+    fun `refreshing today replaces today and asks for no past`() {
+        val plan = planPull(today, today, today)
+        assertNull(plan.trailingFrom)
+        assertEquals(today, plan.forwardFrom)
+    }
+
+    @Test
+    fun `a fully past range keeps the forward loop out of it`() {
+        val plan = planPull(today.minusDays(10), today.minusDays(5), today)
+        assertEquals(today.minusDays(10), plan.trailingFrom)
+        assertEquals(today.minusDays(5), plan.trailingTo)
+        assertEquals(today, plan.forwardFrom)
+    }
+
+    @Test
+    fun `an empty answer clears today only while the window reaches it`() {
+        // Boost's window has rolled to tomorrow: the empty answer says nothing
+        // about today, so today's stored classes survive.
+        assertFalse(mayReplaceDay(today, today, rows = 0, earliestClassDate = today.plusDays(1)))
+        // No window metadata at all is equally no evidence.
+        assertFalse(mayReplaceDay(today, today, rows = 0, earliestClassDate = null))
+        // The window still covers today: an empty answer is a real rest day.
+        assertTrue(mayReplaceDay(today, today, rows = 0, earliestClassDate = today))
+        // Named classes are always written, covered or not.
+        assertTrue(mayReplaceDay(today, today, rows = 3, earliestClassDate = today.plusDays(1)))
+        // Future days stay refreshable, empty answers included.
+        assertTrue(mayReplaceDay(today.plusDays(3), today, rows = 0, earliestClassDate = null))
+        // Past days are never cleared, and written only when named.
+        assertFalse(mayReplaceDay(today.minusDays(1), today, rows = 0, earliestClassDate = null))
+        assertTrue(mayReplaceDay(today.minusDays(1), today, rows = 2, earliestClassDate = null))
+    }
 }

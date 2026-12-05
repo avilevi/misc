@@ -371,7 +371,14 @@ fun SecondaryButton(
     }
 }
 
-/** Pill segmented control used for Week / Month / Day, 1RM / 2RM / 3RM, etc. */
+/**
+ * Pill segmented control used for Week / Month / Day, 1RM / 2RM / 3RM, etc.
+ *
+ * [colorOf] gives each option its own tint (the club switch is orange for
+ * Hypr, blue for Power-Club): the selected pill fills with it and every label
+ * keeps a muted version, so the choice reads at a glance. Without it the whole
+ * control uses [accent].
+ */
 @Composable
 fun <T> SegmentedControl(
     options: List<T>,
@@ -380,6 +387,7 @@ fun <T> SegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     accent: Color = Teal,
+    colorOf: ((T) -> Color)? = null,
 ) {
     Row(
         modifier
@@ -392,13 +400,18 @@ fun <T> SegmentedControl(
     ) {
         options.forEach { option ->
             val isSelected = option == selected
+            val optionAccent = colorOf?.invoke(option) ?: accent
             val container by animateColorAsState(
-                if (isSelected) accent.copy(alpha = 0.20f) else Color.Transparent,
+                if (isSelected) optionAccent.copy(alpha = 0.20f) else Color.Transparent,
                 tween(180),
                 label = "segmentContainer",
             )
             val contentColor by animateColorAsState(
-                if (isSelected) accent else Mist,
+                when {
+                    isSelected -> optionAccent
+                    colorOf != null -> optionAccent.copy(alpha = 0.55f)
+                    else -> Mist
+                },
                 tween(180),
                 label = "segmentContent",
             )
@@ -408,7 +421,7 @@ fun <T> SegmentedControl(
                     .clip(RoundedCornerShape(11.dp))
                     .background(container)
                     .then(
-                        if (isSelected) Modifier.border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(11.dp))
+                        if (isSelected) Modifier.border(1.dp, optionAccent.copy(alpha = 0.38f), RoundedCornerShape(11.dp))
                         else Modifier
                     )
                     .clickable { onSelect(option) }

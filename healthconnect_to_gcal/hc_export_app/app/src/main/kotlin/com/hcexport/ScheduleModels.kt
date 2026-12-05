@@ -17,6 +17,25 @@ object ClassSource {
     }
 }
 
+/**
+ * The two halves of a training day. A session that starts before noon is
+ * morning; everything from noon on is afternoon. The day page keeps each half
+ * collapsed behind its own header, so a long timetable never buries the day.
+ */
+enum class DayPart(val label: String) {
+    MORNING("Morning"),
+    AFTERNOON("Afternoon");
+
+    companion object {
+        fun of(cls: ScheduledClass): DayPart =
+            if ((cls.startsAt()?.hour ?: 0) < 12) MORNING else AFTERNOON
+
+        /** The day's classes split by half, in the order the store returned them. */
+        fun group(classes: List<ScheduledClass>): Map<DayPart, List<ScheduledClass>> =
+            classes.groupBy(::of)
+    }
+}
+
 /** One person registered to a class, with their photo when the club has one. */
 data class ClassParticipant(
     val name: String,

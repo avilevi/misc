@@ -136,6 +136,15 @@ object BoostApi {
             return companyNum
         }
 
+        /**
+         * The first date the studio's booking window served in the last
+         * [classes] answer, or null when the answer named none. A day before
+         * it is outside the window: an empty answer for such a day says
+         * nothing about it.
+         */
+        var earliestClassDate: LocalDate? = null
+            private set
+
         fun classes(start: LocalDate, end: LocalDate): List<JSONObject> {
             val payload = action(
                 "/controllerAction/OrderClasses.php", "getClassesData",
@@ -144,6 +153,9 @@ object BoostApi {
                     .put("end_date", end.toString()),
             )
             val data = payload.optJSONObject("data") ?: return emptyList()
+            earliestClassDate = data.optString("earliestClassDate").take(10)
+                .takeIf { it.length == 10 }
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             val classes = data.optJSONArray("classes") ?: return emptyList()
             // The endpoint reports the whole enabled window (enableDays), not
             // just the requested dates, so trim it here.
