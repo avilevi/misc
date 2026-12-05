@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reading the current DND filter needs no permission; changing it does. Granted
+         through Settings → Do Not Disturb access (or `adb shell cmd notification
+         allow_dnd <pkg>`). -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- Sleep extras: grayscale while the watch is in Bedtime Mode. Granted over adb
+         for a sideloaded app (signature|privileged|development). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+
+    <application
+        android:name=".PhoneApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SettingsSync">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Wakes for DataItems from the watch even when the app is closed. -->
+        <service
+            android:name=".SyncListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:scheme="wear"
+                    android:host="*"
+                    android:pathPrefix="/settings_sync" />
+            </intent-filter>
+        </service>
+
+        <!-- Keeps a process alive and reports DND changes made outside the app. Needs
+             Notification access (Settings → Special app access, or adb
+             `cmd notification allow_listener`). Without it the app still works while
+             open, but changes made in the quick panel while it is killed are missed
+             until the next open. -->
+        <!-- exported so the system can bind it; the BIND permission is signature-only,
+             so nothing else can. -->
+        <service
+            android:name=".DndListenerService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
