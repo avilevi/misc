@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The themed-icon layer (Android 13+), where the system throws the whole thing away and
+     re-tints it a single colour on its own background.
+
+     That is why this is a separate drawing and not the foreground reused. In the coloured
+     icon the page is white and the writing is teal — two colours doing the work. Tinted
+     flat, white-on-teal becomes one flat silhouette and the writing vanishes into the page.
+     So the page is drawn as an *outline* here and the writing as solid strokes: line art,
+     which survives being reduced to one colour because nothing depends on a colour
+     difference to be visible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:pathData="M36,22 h36 a6,6 0 0 1 6,6 v52 a6,6 0 0 1 -6,6 h-36 a6,6 0 0 1 -6,-6 v-52 a6,6 0 0 1 6,-6 z" />
+
+    <path android:fillColor="#FFFFFF" android:pathData="M38,32 h26 v4 h-26 z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M38,43 h30 v4 h-30 z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M38,54 h32 v5 h-32 z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M38,66 h22 v4 h-22 z" />
+
+</vector>

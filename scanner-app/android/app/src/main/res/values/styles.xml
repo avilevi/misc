@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The platform theme, not Material3: every screen is Compose, so the XML theme only
+         has to get out of the way before the first frame. Matches the reference projects,
+         and means no AppCompat theme dependency for a Compose-only app. -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorBackground">#FF0F1416</item>
+        <item name="android:statusBarColor">#FF0F1416</item>
+        <item name="android:navigationBarColor">#FF0F1416</item>
+    </style>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the share sheet may read. Exports only: a document that has been shared has been
+     shared, but the pages it was built from stay out of reach of any other app. -->
+<paths>
+    <files-path
+        name="exports"
+        path="exports/" />
+</paths>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A page with a scan bar moving down it.
+
+     Everything sits inside the 66dp circle an adaptive icon is guaranteed to show, so no
+     mask shape — circle, squircle, rounded square — can clip it. The page is 48x64 with the
+     bar crossing it, which is what carries at 48dp: the bars read as a document and the
+     crossing bar reads as "this is being scanned", with no lettering to go illegible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- The page. Rounded, because a square corner at this size reads as a filled block. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,22 h36 a6,6 0 0 1 6,6 v52 a6,6 0 0 1 -6,6 h-36 a6,6 0 0 1 -6,-6 v-52 a6,6 0 0 1 6,-6 z" />
+
+    <!-- Lines of writing, above and below the bar. Muted so the bar is the thing you see
+         first. -->
+    <path
+        android:fillColor="#9BD1CE"
+        android:pathData="M38,32 h26 v4 h-26 z" />
+    <path
+        android:fillColor="#9BD1CE"
+        android:pathData="M38,43 h30 v4 h-30 z" />
+    <path
+        android:fillColor="#9BD1CE"
+        android:pathData="M38,66 h22 v4 h-22 z" />
+
+    <!-- The scan bar. Faded at both ends rather than a hard-edged rectangle, so it reads as
+         something moving across the page rather than as a fourth line of text. -->
+    <path android:pathData="M34,53 h40 v7 h-40 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="34" android:startY="0"
+                android:endX="74" android:endY="0"
+                android:startColor="#0012A5A1"
+                android:centerColor="#FF12A5A1"
+                android:endColor="#0012A5A1" />
+        </aapt:attr>
+    </path>
+
+</vector>

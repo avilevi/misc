@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ⚠️ This app DOES declare CAMERA, and parking-reminder's manifest carries the
+         opposite rule in capitals. Both are correct, and the difference is the whole
+         reason it is worth writing down.
+
+         There, the camera is reached with MediaStore.ACTION_IMAGE_CAPTURE — an intent to
+         another app — and declaring CAMERA makes that intent throw unless the user has
+         granted it, for a permission the app never uses itself. Here the camera is driven
+         directly through CameraX, so the permission is genuinely ours and genuinely
+         required. Deleting this line does not simplify anything; it stops the camera
+         opening. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Without this, the Play listing quietly excludes tablets and Chromebooks, and the
+         app installs on a device with no camera only to fail at the first tap.
+         Deliberately NOT required for the front camera: every path here is the back one,
+         because Preview mirrors the front camera and ImageCapture does not, which puts the
+         detected outline and the saved photo a horizontal flip apart. -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="true" />
+
+    <!-- Nothing here reaches the network. There is deliberately no INTERNET permission:
+         a scanner that cannot upload is a scanner whose output stays on the phone, and
+         that is a property worth being able to state rather than promise. -->
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <!-- No android:screenOrientation on purpose. Locking it would break the rotation
+             path the capture screen depends on: CameraX reports the analysis frame's
+             rotation from the display, and a locked activity makes that report wrong. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- What the share sheet reads a finished PDF through. Two directories rather than
+             the cache-root grant NovaLife uses: scans are the originals and must not be
+             writable by anything the user shares to. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>

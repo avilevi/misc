@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Scanner</string>
+
+    <!-- Library -->
+    <string name="library_title">Documents</string>
+    <string name="library_empty_title">No documents yet</string>
+    <string name="library_empty_body">Scan a page with the camera, or bring in a photo you already have.</string>
+    <string name="library_new_scan">New scan</string>
+    <string name="library_import">From photos</string>
+    <string name="library_imported_name">Imported</string>
+    <string name="library_scan_name">Scan</string>
+    <string name="library_page_count">%1$d pages</string>
+    <string name="library_page_count_one">1 page</string>
+
+    <!-- Document -->
+    <string name="document_pages">Pages</string>
+    <string name="document_add_page">Add page</string>
+    <string name="document_export_pdf">Export PDF</string>
+    <string name="document_share">Share</string>
+    <string name="document_rename">Rename</string>
+    <string name="document_delete">Delete</string>
+    <string name="document_delete_confirm">Delete this document and its pages?</string>
+    <string name="document_delete_yes">Delete</string>
+    <string name="document_exported">PDF saved</string>
+    <string name="document_export_failed">Could not write the PDF</string>
+    <string name="document_no_pages">This document has no pages left.</string>
+
+    <!-- Capture -->
+    <string name="capture_permission_title">Camera access needed</string>
+    <string name="capture_permission_body">Scanning uses the camera to photograph a page. Nothing is uploaded — the photos never leave this phone.</string>
+    <string name="capture_permission_grant">Allow camera</string>
+    <string name="capture_permission_settings">Open settings</string>
+    <string name="capture_permission_settings_body">The camera permission has been turned off for Scanner. It can only be re-enabled in Android\'s settings.</string>
+    <string name="capture_shutter">Capture</string>
+    <string name="capture_camera_failed">Could not start the camera on this device.</string>
+
+    <!-- Crop -->
+    <string name="crop_title">Adjust edges</string>
+    <string name="crop_rotate">Rotate</string>
+    <string name="crop_reset">Auto-detect</string>
+    <string name="crop_next">Next</string>
+
+    <!-- Filters -->
+    <string name="filter_title">Enhance</string>
+    <string name="filter_original">Original</string>
+    <string name="filter_magic_color">Magic colour</string>
+    <string name="filter_grayscale">Grayscale</string>
+    <string name="filter_bw">Black &amp; white</string>
+    <string name="filter_done">Done</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="retry">Retry</string>
+    <string name="rename_hint">Name</string>
+</resources>
