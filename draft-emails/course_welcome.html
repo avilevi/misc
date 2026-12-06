@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>NovaLife &mdash; תכנית ההכשרה השנתית</title>
+<!--[if mso]>
+<style>body,table,td,a{font-family:Arial,Helvetica,sans-serif !important}</style>
+<![endif]-->
+<!-- Heebo (design rules §3) loads from a <link>, NOT an @import inside <style>.
+     Gmail strips @import and can drop the whole stylesheet with it, which is what
+     silently killed every media query below and left a fixed 640px card on a
+     phone. A <link> it discards harmlessly; the rest of the sheet survives. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+  body { margin:0; padding:0; width:100% !important; background:#F5F5F5; }
+  img { border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; }
+  a { text-decoration:none; }
+  table { border-collapse:collapse; }
+
+  /* 680, not 620: the card is 640 wide and sits in a 12px gutter, so anything
+     under 664 needs the fluid layout or the email scrolls sideways. */
+  @media screen and (max-width:680px) {
+    .wrap  { width:100% !important; }
+    .pad   { padding-left:14px !important; padding-right:14px !important; }
+    .title { font-size:21px !important; }
+    .logo  { width:190px !important; height:auto !important; }
+    .cta a { display:block !important; }
+
+    /* schedule columns: the desktop widths (118+78+74) plus a large date
+       overflow a phone. Shrink them so four columns still fit. */
+    /* these are content-driven in auto table layout, so the widths only bite
+       if the text itself shrinks too */
+    .sd { width:76px !important;  font-size:14px !important; padding-left:2px !important; padding-right:2px !important; }
+    .st { width:54px !important;  font-size:11px !important; padding-left:2px !important; padding-right:2px !important; }
+    .sm { width:48px !important;  padding-left:2px !important; padding-right:2px !important; }
+    /* long Hebrew words would otherwise set a floor on the table's width
+       and push the whole card past the viewport */
+    .sn, .sdesc { font-size:13px !important; overflow-wrap:break-word !important; word-break:break-word !important; }
+    .bdg { font-size:10px !important; padding:2px 5px !important; }
+  }
+</style>
+</head>
+<body dir="rtl" style="margin:0;padding:0;background:#F5F5F5;font-family:'Heebo','Arial Hebrew',Arial,Helvetica,sans-serif;">
+
+<!-- preview text -->
+<div style="display:none;font-size:1px;color:#F5F5F5;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+  כל הפרטים והמשאבים לתכנית ההכשרה השנתית &mdash; האזור האישי, סופרוויז&#39;ן, הרצאות בלייב ומפגשים פרונטליים.
+  &#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;&#8203;&#847;
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5F5F5;">
+<tr><td align="center" style="padding:26px 12px;">
+
+  <!-- The card is fluid from inline styles alone (width:100% + max-width:640px),
+       NOT from a media query. Gmail's app can drop the <style> block, and its
+       reading view does not scroll the body at all — a fixed 640px card was
+       simply cut off, losing the left half of the RTL text. Outlook ignores
+       max-width, so it gets a fixed 640px table from the conditional below.
+       No overflow:hidden either: it silently clipped the schedule table. -->
+  <!--[if mso]><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+  <table role="presentation" class="wrap" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background:#FFFFFF;border-radius:12px;">
+
+    <!-- ══ logo — rules §1: source file, on a light background, unaltered ══ -->
+    <tr>
+      <td align="center" class="pad" style="padding:34px 40px 26px 40px;background:#FFFFFF;">
+        <img class="logo" src="cid:novalife-logo" width="230" height="80"
+             alt="NovaLife &mdash; פוריות האישה והגבר"
+             style="display:block;width:230px;max-width:100%;height:auto;border:0;">
+      </td>
+    </tr>
+
+    <!-- ══ title band — #1A717D takes white text at any size; #779600 rule is graphic ══ -->
+    <tr>
+      <td align="center" class="pad"
+          style="padding:24px 40px;background:#1A717D;border-bottom:5px solid #779600;">
+        <div class="title" style="font-size:25px;font-weight:700;color:#FFFFFF;line-height:1.45;letter-spacing:0.2px;">
+          תכנית ההכשרה השנתית
+        </div>
+      </td>
+    </tr>
+
+    <!-- ══ greeting ══ -->
+    <tr>
+      <td class="pad" align="right" style="padding:38px 40px 0 40px;">
+        <div style="font-size:19px;font-weight:700;color:#383F51;line-height:1.6;">שלום,</div>
+        <p style="margin:14px 0 0 0;font-size:16px;line-height:1.9;color:#383F51;">
+          אנו שמחות מאוד על הצטרפותך לתכנית ההכשרה השנתית שלנו!<br>
+          אנו מצפות ללמידה משותפת ומעמיקה במהלך השנה הקרובה.
+        </p>
+      </td>
+    </tr>
+
+    <!-- ══ section label ══ -->
+    <tr>
+      <td class="pad" align="right" style="padding:28px 40px 16px 40px;">
+        <div style="font-size:17px;font-weight:700;color:#086000;line-height:1.6;">
+          להלן ריכוז הפרטים והמשאבים העומדים לרשותך:
+        </div>
+      </td>
+    </tr>
+
+    <!-- ══ items — page-background tints from rules §2 ══ -->
+    <tr>
+      <td class="pad" style="padding:0 40px;">
+
+        <!-- 1 -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="margin:0 0 12px 0;background:#E6F3EC;border-radius:10px;">
+          <tr>
+            <td width="54" valign="top" align="center" style="padding:20px 0 20px 0;">
+              <div style="width:32px;height:32px;border-radius:50%;background:#1A717D;color:#FFFFFF;font-size:15px;font-weight:700;line-height:32px;text-align:center;font-family:Arial,Helvetica,sans-serif;">1</div>
+            </td>
+            <td align="right" valign="top" style="padding:20px 0 20px 22px;">
+              <div style="font-size:16px;font-weight:700;color:#086000;line-height:1.6;padding-bottom:6px;">גישה לאזור האישי</div>
+              <div style="font-size:15px;line-height:1.8;color:#383F51;">
+                תכני הקורסים המוקלטים זמינים עבורך כעת באזור האישי באתר.
+              </div>
+              <!-- CTA: white on #00A2B8 is allowed only at 24px+ bold (rules §2) -->
+              <div style="padding-top:18px;" class="cta">
+                <a href="https://novalife.co.il/courses"
+                   style="display:inline-block;background:#00A2B8;color:#FFFFFF;font-size:24px;font-weight:700;padding:12px 30px;border-radius:8px;letter-spacing:0.2px;">כניסה לאזור האישי</a>
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- 2 -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="margin:0 0 12px 0;background:#DBF0F3;border-radius:10px;">
+          <tr>
+            <td width="54" valign="top" align="center" style="padding:20px 0 20px 0;">
+              <div style="width:32px;height:32px;border-radius:50%;background:#1A717D;color:#FFFFFF;font-size:15px;font-weight:700;line-height:32px;text-align:center;font-family:Arial,Helvetica,sans-serif;">2</div>
+            </td>
+            <td align="right" valign="top" style="padding:20px 0 20px 22px;">
+              <div style="font-size:16px;font-weight:700;color:#086000;line-height:1.6;padding-bottom:6px;">פגישת סופרוויז&#39;ן</div>
+              <div style="font-size:15px;line-height:1.8;color:#383F51;">
+                עומדת לרשותך פגישת סופרוויז&#39;ן אישית. ניתן לתאם אותה מול אירנה בעת הצורך (למימוש עד סוף שנת 2027).
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- 3 -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="margin:0 0 12px 0;background:#EBF2FF;border-radius:10px;">
+          <tr>
+            <td width="54" valign="top" align="center" style="padding:20px 0 20px 0;">
+              <div style="width:32px;height:32px;border-radius:50%;background:#1A717D;color:#FFFFFF;font-size:15px;font-weight:700;line-height:32px;text-align:center;font-family:Arial,Helvetica,sans-serif;">3</div>
+            </td>
+            <td align="right" valign="top" style="padding:20px 0 20px 22px;">
+              <div style="font-size:16px;font-weight:700;color:#086000;line-height:1.6;padding-bottom:6px;">הרצאות בלייב (זום)</div>
+              <div style="font-size:15px;line-height:1.8;color:#383F51;">
+                יום לפני כל הרצאה יישלח אליך מייל עם קישור להתחברות.
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- 4 -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="margin:0 0 12px 0;background:#E7EDCF;border-radius:10px;">
+          <tr>
+            <td width="54" valign="top" align="center" style="padding:20px 0 20px 0;">
+              <div style="width:32px;height:32px;border-radius:50%;background:#1A717D;color:#FFFFFF;font-size:15px;font-weight:700;line-height:32px;text-align:center;font-family:Arial,Helvetica,sans-serif;">4</div>
+            </td>
+            <td align="right" valign="top" style="padding:20px 0 20px 22px;">
+              <div style="font-size:16px;font-weight:700;color:#086000;line-height:1.6;padding-bottom:6px;">מפגשים פרונטליים</div>
+              <div style="font-size:15px;line-height:1.8;color:#383F51;">
+                שבוע לפני כל מפגש יישלחו אליך פרטים מלאים ודרכי הגעה.
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- 5 -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="margin:0;background:#F5F5F5;border-radius:10px;">
+          <tr>
+            <td width="54" valign="top" align="center" style="padding:20px 0 20px 0;">
+              <div style="width:32px;height:32px;border-radius:50%;background:#1A717D;color:#FFFFFF;font-size:15px;font-weight:700;line-height:32px;text-align:center;font-family:Arial,Helvetica,sans-serif;">5</div>
+            </td>
+            <td align="right" valign="top" style="padding:20px 0 20px 22px;">
+              <div style="font-size:16px;font-weight:700;color:#086000;line-height:1.6;padding-bottom:6px;">תעודת השתתפות</div>
+              <div style="font-size:15px;line-height:1.8;color:#383F51;">
+                עם סיום תכנית ההכשרה, תוענק לך תעודת השתתפות רשמית מטעם NovaLife.
+              </div>
+            </td>
+          </tr>
+        </table>
+
+      </td>
+    </tr>
+
+    <!-- ══ schedule ══ -->
+    <tr>
+      <td class="pad" align="right" style="padding:34px 40px 0 40px;">
+        <div style="font-size:17px;font-weight:700;color:#086000;line-height:1.6;">לוח המפגשים</div>
+        <div style="font-size:14px;color:#383F51;line-height:1.8;padding-top:6px;">
+          כל המפגשים מתקיימים בימי שני. יום לפני כל הרצאה בזום יישלח אליך קישור התחברות,
+          ושבוע לפני כל מפגש פרונטלי יישלחו פרטים מלאים ודרכי הגעה.
+        </div>
+      </td>
+    </tr>
+
+    <tr>
+      <td class="pad" style="padding:16px 40px 0 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="border-collapse:collapse;border:1px solid #DBF0F3;">
+
+          <tr>
+            <td class="sd" width="118" style="background:#1A717D;color:#FFFFFF;font-size:13px;font-weight:700;padding:11px 6px;text-align:center;border-top-right-radius:10px;">תאריך</td>
+            <td class="sn" style="background:#1A717D;color:#FFFFFF;font-size:13px;font-weight:700;padding:11px 12px;text-align:right;">נושא</td>
+            <td class="st" width="78" style="background:#1A717D;color:#FFFFFF;font-size:13px;font-weight:700;padding:11px 6px;text-align:center;">מעבירה</td>
+            <td class="sm" width="74" style="background:#1A717D;color:#FFFFFF;font-size:13px;font-weight:700;padding:11px 6px;text-align:center;border-top-left-radius:10px;">אופן</td>
+          </tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">19.10.2026</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">תזונה לפוריות</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">חגית</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#DBF0F3;color:#1A717D;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">זום</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;"><div style="font-size:13px;line-height:1.75;">תזונה וסביבה מטבולית לפוריות האישה והגבר: מהתיאוריה לקליניקה.</div><div style="font-size:13px;line-height:1.75;padding-top:9px;">מה הקשר בין תזונה, חילוף החומרים ופוריות &ndash; ומה באמת צריך הגוף כדי לתמוך בתפקוד רבייתי תקין?</div><div style="font-size:13px;line-height:1.75;padding-top:9px;">בהרצאה זו נבין מהי ה&quot;סביבה המטבולית&quot; שתומכת במערכת הרבייה, ונלמד איך מתרגמים את הפיזיולוגיה והמדע לעקרונות מעשיים ולבניית המלצות תזונתיות מותאמות אישית.</div></td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">23.11.2026</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מחזור לא סדיר &ndash; זיהוי הגורם</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#DBF0F3;color:#1A717D;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">זום</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">מחזור לא סדיר או היעדר מחזור (אמנוריאה) אינם אבחנה בפני עצמם, אלא סימן שיכול לנבוע ממגוון גורמים ומנגנונים שונים. בהרצאה נלמד שיטת אבחון מעשית לזיהוי מדויק של שורש הבעיה: כיצד לחבר בין הסימנים הקליניים, ההיסטוריה, הבדיקות והמאפיינים ההורמונליים כדי לפענח את התמונה המלאה. הבנה מדויקת של המנגנון העומד מאחורי התסמינים תאפשר לכם להרכיב טיפול מותאם אישית שיביא תוצאות אופטימליות למטופלות שלכם.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">14.12.2026</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">פוריות הגבר</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#DBF0F3;color:#1A717D;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">זום</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">אתגרים בפוריות הגבר דורשים הרבה מעבר להסתכלות יבשה על טווחי הייחוס בבדיקות. בהרצאה נלמד גישה סדורה לקריאה ולפענוח של בדיקות זרע ומדדים קליניים מרכזיים, כדי לזהות בביטחון את שורש הבעיה. הבנה מדויקת של המנגנון הפיזיולוגי תאפשר לכם להרכיב תוכנית טיפול ממוקדת שיביאו לתוצאות אופטימליות עבור המטופלים שלכם.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">25.01.2027</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">טיפולי פוריות &ndash; פרוטוקולים</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#DBF0F3;color:#1A717D;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">זום</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">כדי להעניק מענה טיפולי שלם ומדויק, מטפלים חייבים להכיר לעומק את המתרחש בעולם הרפואה הקונבנציונלית. בקורס נלמד להכיר ולפענח את התרופות השונות והפרוטוקולים המקובלים בטיפולי פוריות. נבין את מנגנוני הפעולה ההורמונליים, את שיקולי הדעת של הרופא/ה בבחירת הפרוטוקול, וכיצד לקרוא נכון את מפת הטיפול. הבנה מעמיקה זו תאפשר לכם לסנכרן את הטיפול שלכם בצורה אופטימלית, לתמוך במטופלות בכל שלב ולהשיג תוצאות קליניות טובות יותר.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">08.02.2027</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מעקבי זקיקים &ndash; מתיאוריה לפרקטיקה</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#E7EDCF;color:#086000;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">פרונטלי</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">מעקב זקיקים הוא אחד הכלים העוצמתיים ביותר להבנת התגובה השחלתית והחלון הפורה, אך היישום שלו בקליניקה דורש מיומנות ותרגול מעשי. במפגש התרגול נרד לשטח וננתח מקרי בוחן אמיתיים: נלמד לשלב ביעילות בין מדדי האולטרסאונד (גודל זקיקים ועובי רירית) לבין הפרופיל ההורמונלי הדינמי (E2, פרוגסטרון ו-LH). התרגול המעשי יחדד את היכולת שלכם לפענח בביטחון את שלבי המחזור, לזהות חריגות בזמן אמת ולדייק את התזמון הטיפולי עבור המטופלות שלכם.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">29.03.2027</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">תמיכה בטיפולי פוריות עם פורמולות NovaLife</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#DBF0F3;color:#1A717D;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">זום</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">שילוב רפואה משלימה וצמחית בזמן טיפולי פוריות קונבנציונליים דורש זהירות רבה, מיומנות וידע קליני מדויק. בהרצאה נלמד כיצד להשתמש בפורמולות של NovaLife ככלי תמיכה עוצמתי ובטוח לאורך שלבי הטיפול השונים. נעמוד בצורה ברורה על מה מותר ומה אסור לשלב בזמן טיפולים, ונבין איזה פורמולה מתאימה לכל אתגר ואתגר &ndash; כדי להעניק למטופלות שלכם מענה מותאם אישית, בטוח ואפקטיבי.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">12.04.2027</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">תרגול מעשי דרך תיאורי מקרה</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה / חגית</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#E7EDCF;color:#086000;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">פרונטלי</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">תרגול קליני דרך מקרים אמיתיים הוא הדרך הטובה ביותר ללמוד כדי שתוכלו ליישם את הידע בקליניקה שלכם. במפגש התרגול הפרונטלי נעבוד עם תיאורי מקרה אמיתיים: ננתח נתונים דינמיים, נחבר בין מדדי האולטרסאונד לפרופיל ההורמונלי, ונתרגל זיהוי של שלבי המחזור וחריגות בזמן אמת. תרגול זה יבסס את המיומנות האבחונית שלכם ויעניק לכם ביטחון מלא בפענוח מעקבים בקליניקה.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">17.05.2027</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">אבחון זוג בלתי פורה</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#DBF0F3;color:#1A717D;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">זום</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">אבחון פוריות אפקטיבי דורש התבוננות רחבה על הזוג כמערכת אחת, תוך בירור מעמיק של כל אחד מבני הזוג בנפרד. בהרצאה נעבור בצורה מסודרת על כל השלבים הנדרשים בבירור הזוגי: נבין מה חשוב לבדוק אצל כל אחד מבני הזוג, איך לא להחמיץ גורמים מעכבים נסתרים, וכיצד למפות את כלל האתגרים הקליניים. ראייה היקפית זו תאפשר לכם להבין בדיוק איפה ממוקם שורש הבעיה ולהרכיב אסטרטגיה טיפולית מדויקת ואפקטיבית.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">07.06.2027</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">תרגול מעשי דרך תיאורי מקרה</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">מרינה / חגית</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#E7EDCF;color:#086000;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">פרונטלי</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">תרגול קליני דרך מקרים אמיתיים הוא הדרך הטובה ביותר ללמוד כדי שתוכלו ליישם את הידע בקליניקה שלכם. במפגש התרגול הפרונטלי נעבוד עם תיאורי מקרה אמיתיים: ננתח נתונים דינמיים, נחבר בין מדדי האולטרסאונד לפרופיל ההורמונלי, ונתרגל זיהוי של שלבי המחזור וחריגות בזמן אמת. תרגול זה יבסס את המיומנות האבחונית שלכם ויעניק לכם ביטחון מלא בפענוח מעקבים בקליניקה.</td></tr>
+
+          <tr>
+            <td class="sd" dir="ltr" style="padding:12px 6px;text-align:center;font-size:19.5px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">05.07.2027</td>
+            <td class="sn" style="padding:12px;text-align:right;font-size:14px;font-weight:700;color:#086000;line-height:1.6;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">אנדומטריוזיס ואדנומיוזיס</td>
+            <td class="st" style="padding:12px 6px;text-align:center;font-size:13px;color:#383F51;border-top:1px solid #E6F3EC;overflow-wrap:anywhere;word-break:break-word;">חגית</td>
+            <td class="sm" style="padding:12px 6px;text-align:center;border-top:1px solid #E6F3EC;"><span class="bdg" style="display:inline-block;background:#DBF0F3;color:#1A717D;font-size:12px;font-weight:700;padding:3px 9px;border-radius:11px;">זום</span></td>
+          </tr>
+          <tr><td class="sdesc" colspan="4" style="padding:0 12px 12px 12px;text-align:right;font-size:13px;color:#383F51;line-height:1.75;overflow-wrap:anywhere;word-break:break-word;">אנדומטריוזיס ואדנומיוזיס מציבים אתגר קליני מורכב ודורשים הבנה מעמיקה של המנגנונים הדלקתיים, ההורמונליים והאימונולוגיים המעורבים בהם. בהרצאה נלמד כיצד לזהות ולהבדיל בין השניים, לפענח את התסמינים הקליניים והממצאים, ולהבין את השפעתם הישירה על הפוריות ואיכות החיים. הבנת עומק של המנגנונים העומדים בבסיס הטיפול תאפשר לכם להרכיב תוכנית טיפולית מותאמת אישית, להקל על התסמינים ולהביא לתוצאות קליניות מיטביות.</td></tr>
+
+        </table>
+      </td>
+    </tr>
+
+    <!-- ══ closing ══ -->
+    <tr>
+      <td class="pad" style="padding:30px 40px 0 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="background:#E6F3EC;border-radius:10px;border-right:4px solid #779600;">
+          <tr>
+            <td align="right" style="padding:24px 26px;">
+              <div style="font-size:16px;line-height:1.9;color:#383F51;">מאחלות לך הדרכה פורייה ומוצלחת,</div>
+              <div style="font-size:16px;font-weight:700;color:#086000;line-height:1.9;padding-top:2px;">צוות NovaLife</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- ══ footer — white on #383F51 is explicitly sanctioned (rules §2) ══ -->
+    <tr>
+      <td class="pad" align="center" style="padding:30px 40px 34px 40px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="background:#383F51;border-radius:10px;">
+          <tr>
+            <td align="center" style="padding:26px 24px;">
+              <div style="font-size:14px;line-height:2.1;color:#FFFFFF;">
+                <a href="https://novalife.co.il/" style="color:#FFFFFF;text-decoration:none;font-weight:500;">novalife.co.il</a><br>
+                מזכירות:&nbsp;<a href="tel:+972584301077" dir="ltr" style="color:#FFFFFF;text-decoration:none;font-weight:500;">058-4301077</a><br>
+                <a href="mailto:info@novalife.co.il" dir="ltr" style="color:#FFFFFF;text-decoration:none;font-weight:500;">info@novalife.co.il</a>
+              </div>
+              <div style="font-size:12px;color:#DBF0F3;line-height:1.8;padding-top:14px;">
+                זאב ז&#39;בוטינסקי 43, רמת גן &nbsp;&middot;&nbsp; פוריות האישה והגבר
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+
+</td></tr>
+</table>
+
+</body>
+</html>

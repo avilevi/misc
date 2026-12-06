@@ -1,0 +1,7 @@
+# credentials — never commit
+client_secret.json
+token.pickle
+.oauth_state.json
+
+# build output
+*.eml
