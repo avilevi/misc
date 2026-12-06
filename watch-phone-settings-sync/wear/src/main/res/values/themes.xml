@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws everything; this only covers the window before the first frame. -->
+    <style name="Theme.SettingsSync" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B1121</item>
+    </style>
+</resources>

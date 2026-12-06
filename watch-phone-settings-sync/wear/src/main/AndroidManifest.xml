@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Keeps this APK off the phone, and the phone APK off the watch. With both sharing
+         an applicationId, installing the wrong one is otherwise an easy mistake. -->
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <!-- The official Wear mode APIs. Reading and writing Bedtime Mode / DND through
+         ModeManager needs these; a watch that refuses them falls back to the
+         NotificationManager / Settings.Global paths below. -->
+    <uses-permission android:name="com.google.wear.permission.READ_FOCUS_MODES" />
+    <uses-permission android:name="com.google.wear.permission.WRITE_FOCUS_MODES" />
+
+    <!-- Fallbacks when the mode permissions are not grantable. ACCESS_NOTIFICATION_POLICY
+         and WRITE_SECURE_SETTINGS are provisioned once over adb (see README). -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+
+    <application
+        android:name=".WearApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SettingsSync">
+
+        <!-- Provided by the watch. required=false so the app still starts (in fallback
+             mode) if the library is ever absent. -->
+        <uses-library
+            android:name="wear-sdk"
+            android:required="false" />
+
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Receives the phone's DataItems whether or not the app is open. -->
+        <service
+            android:name=".SyncListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:scheme="wear"
+                    android:host="*"
+                    android:pathPrefix="/settings_sync" />
+            </intent-filter>
+        </service>
+
+        <!-- Keeps a process alive so the mode listeners keep firing, and receives DND
+             changes made in the watch's own quick settings. Needs Notification access,
+             provisioned over adb (see README). -->
+        <!-- exported so the system can bind it; the BIND permission is signature-only,
+             so nothing else can. -->
+        <service
+            android:name=".DndListenerService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

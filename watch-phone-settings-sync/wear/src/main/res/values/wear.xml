@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The other half of the phone's capability. -->
+    <string-array name="android_wear_capabilities">
+        <item>settings_sync</item>
+    </string-array>
+</resources>
