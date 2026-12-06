@@ -66,3 +66,12 @@ hc_export_app/captures/
 # output). Notes and code live in personal-assistant/taxi; nothing here is
 # meant to be committed.
 /taxi/
+
+# uber/ — reverse-engineering scratch for the Uber API (XAPKs, jadx output,
+# decompiled tree). Like /taxi/, nothing here is meant to be committed.
+/uber/
+
+# digital-book-screenshooting/ — the Kotar book pipeline writes the book's own
+# PDFs and page images (hundreds of MB, and the book is copyrighted). The
+# project is deliberately untracked; the CLAUDE.md row documents its scripts.
+/digital-book-screenshooting/
