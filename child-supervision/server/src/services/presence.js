@@ -43,6 +43,8 @@ async function snapshot(accountId) {
     label: d.label,
     online: isOnline(d.id),
     mic_ready: d.micReady,
+    mic_state: d.micState ?? null,
+    call_capture: Boolean(d.callCapture),
     battery_pct: d.batteryPct,
     is_charging: d.isCharging,
     last_seen_at: d.lastSeenAt ? d.lastSeenAt.getTime() : null,

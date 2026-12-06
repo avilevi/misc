@@ -236,6 +236,8 @@ async function completeHandshake({ ws, state, device, role, hello, helloTimer, a
       data: {
         lastSeenAt: new Date(),
         micReady: hello.mic_ready ?? device.micReady,
+        micState: hello.mic_state ?? device.micState,
+        callCapture: hello.call_capture ?? device.callCapture,
         fgsTypes: hello.fgs_types ?? device.fgsTypes,
         batteryPct: hello.battery_pct ?? device.batteryPct,
         isCharging: hello.is_charging ?? device.isCharging,
@@ -246,6 +248,8 @@ async function completeHandshake({ ws, state, device, role, hello, helloTimer, a
       },
     });
     conn.micReady = hello.mic_ready ?? device.micReady;
+    conn.micState = hello.mic_state ?? device.micState;
+    conn.callCapture = hello.call_capture ?? device.callCapture;
   }
 
   hub.register(conn);
@@ -334,6 +338,8 @@ const childHandlers = {
       data: {
         lastSeenAt: new Date(),
         ...(payload.mic_ready !== undefined ? { micReady: payload.mic_ready } : {}),
+        ...(payload.mic_state !== undefined ? { micState: payload.mic_state } : {}),
+        ...(payload.call_capture !== undefined ? { callCapture: payload.call_capture } : {}),
         ...(payload.fgs_types !== undefined ? { fgsTypes: payload.fgs_types } : {}),
         ...(payload.battery_pct !== undefined ? { batteryPct: payload.battery_pct } : {}),
         ...(payload.is_charging !== undefined ? { isCharging: payload.is_charging } : {}),
@@ -341,6 +347,8 @@ const childHandlers = {
       },
     });
     state.conn.micReady = device.micReady;
+    state.conn.micState = device.micState;
+    state.conn.callCapture = device.callCapture;
     hub.pushDeviceState(device.accountId, device, state.device.id);
   },
 

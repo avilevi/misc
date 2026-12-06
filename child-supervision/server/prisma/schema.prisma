@@ -68,6 +68,13 @@ model Device {
   //                 platform forbids restoring it unattended. The parent UI must never
   //                 imply audio is available when this is false.
   micReady   Boolean   @default(false)
+  // micState is the live microphone state: free | in_call | in_use. It is
+  // deliberately separate from micReady: micReady is whether the FGS holds the
+  // microphone *type*; this is whether the microphone is actually free now.
+  micState   String?
+  // callCapture is the accessibility service being enabled and connected. It is
+  // a capability, not a promise: the phone may still silence the capture.
+  callCapture Boolean  @default(false)
   fgsTypes   Int?
   batteryPct Int?
   isCharging Boolean?

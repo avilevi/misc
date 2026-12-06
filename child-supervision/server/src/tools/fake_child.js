@@ -26,11 +26,15 @@ function parseArgs(argv) {
     server: 'http://localhost:8090',
     interval: 10_000,
     micReady: false,
+    micState: 'free',
+    callCapture: false,
     offline: 0,
   };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--mic-ready') out.micReady = true;
+    else if (a === '--call-capture') out.callCapture = true;
+    else if (a === '--mic-state') out.micState = argv[++i];
     else if (a === '--offline') out.offline = Number(argv[++i]);
     else if (a.startsWith('--')) out[a.slice(2)] = argv[++i];
   }
@@ -157,6 +161,11 @@ function connect(creds) {
           // + microphone(128) when armed full. The server stores this verbatim.
           fgs_types: args.micReady ? 8 | 128 | 0x40000000 : 8 | 0x40000000,
           mic_ready: args.micReady,
+          // `--mic-state in_call` + `--call-capture` reproduces the call path
+          // without a phone: the server stores it and the parent UI blocks or
+          // offers call listening accordingly.
+          mic_state: args.micState,
+          call_capture: args.callCapture,
           battery_pct: 77,
           is_charging: false,
         },

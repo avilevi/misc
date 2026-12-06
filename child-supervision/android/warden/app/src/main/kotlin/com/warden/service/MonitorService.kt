@@ -18,12 +18,18 @@ import com.warden.Prefs
 import com.warden.api.LinkState
 import com.warden.api.WsMessage
 import com.warden.api.WebSocketManager
+import com.warden.audio.AndroidMicStateProbe
 import com.warden.audio.AudioSessionManager
 import com.warden.audio.AudioSink
+import com.warden.audio.CallCaptureGate
+import com.warden.audio.MicState
 import com.warden.child.LocationPipeline
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -57,6 +63,21 @@ class MonitorService : LifecycleService() {
     private var settings = ServerIntervalDefaults
 
     private var batteryReceiver: BroadcastReceiver? = null
+
+    /** Live microphone state, reported so the parent can tell a call from silence. */
+    private val micProbe by lazy { AndroidMicStateProbe(this) }
+    private var micPollJob: Job? = null
+
+    private val callCaptureGate = object : CallCaptureGate {
+        override fun available(): Boolean =
+            CallCaptureAccessibilityService.isReady(this@MonitorService)
+
+        override fun acquireOverlay(): Boolean =
+            CallCaptureAccessibilityService.acquireOverlay()
+
+        override fun releaseOverlay() =
+            CallCaptureAccessibilityService.releaseOverlay()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -126,11 +147,15 @@ class MonitorService : LifecycleService() {
                 // is listening — which, with the indicator only lighting during capture,
                 // is the same thing the status bar is showing.
                 publishListening(state != null)
+                captureSessionId = state?.audioSessionId
             },
+            micStateProvider = { own -> micProbe.current(own) },
+            callCaptureGate = callCaptureGate,
         )
 
         ws.start()
         publishListening(false)
+        startMicStatePolling()
 
         registerBatteryReceiver()
 
@@ -354,17 +379,61 @@ class MonitorService : LifecycleService() {
         )
     }
 
+    // ── Microphone state ──────────────────────────────────────────────────────
+
+    /**
+     * Report calls and other microphone users as they come and go.
+     *
+     * The child stays authoritative: this is for the parent's button, not a reason
+     * for the server to refuse a session. A state observed while the socket is down
+     * is retried, because dropping it would leave the parent looking at a stale
+     * "free" for as long as the call lasted.
+     */
+    private fun startMicStatePolling() {
+        micPollJob?.cancel()
+        micPollJob = lifecycleScope.launch {
+            var lastMic: MicState? = null
+            var lastCapture: Boolean? = null
+
+            while (isActive) {
+                val mic = runCatching { micProbe.current(audio?.captureSessionId) }
+                    .getOrElse { MicState.FREE }
+                val callCapture = CallCaptureAccessibilityService.isReady(this@MonitorService)
+
+                if (mic != lastMic || callCapture != lastCapture) {
+                    val sent = ws.sendState(
+                        mapOf(
+                            "mic_state" to mic.wire,
+                            "call_capture" to callCapture,
+                        )
+                    )
+                    if (sent) {
+                        lastMic = mic
+                        lastCapture = callCapture
+                    }
+                }
+
+                delay(MIC_POLL_MS)
+            }
+        }
+    }
+
     // ── Capability reporting ──────────────────────────────────────────────────
 
     /**
      * What the server needs to know to render this device truthfully.
      *
-     * `mic_ready` is the important one: it is what lets a parent see "waiting for a tap
-     * on the child's phone" instead of tapping Listen and getting silence.
+     * `mic_ready` is the FGS microphone type; `mic_state` is whether the microphone
+     * is actually free right now. `call_capture` is the accessibility capability —
+     * a permission to try, not a promise that Android will deliver audio.
      */
     private fun capabilitySnapshot(): Map<String, Any?> = mapOf(
         "fgs_types" to appliedTypes,
         "mic_ready" to FgsTypes.hasMic(appliedTypes),
+        "mic_state" to runCatching { micProbe.current(audio?.captureSessionId) }
+            .getOrElse { MicState.FREE }
+            .wire,
+        "call_capture" to CallCaptureAccessibilityService.isReady(this),
         "battery_pct" to batteryPercent(),
         "is_charging" to isCharging(),
         "screen_on" to isScreenOn(),
@@ -436,6 +505,9 @@ class MonitorService : LifecycleService() {
         batteryReceiver?.let { runCatching { unregisterReceiver(it) } }
         batteryReceiver = null
 
+        micPollJob?.cancel()
+        micPollJob = null
+
         // Before the socket, so the session ends with a reason the server can record
         // rather than looking like a disconnect.
         audio?.shutdown()
@@ -460,6 +532,9 @@ class MonitorService : LifecycleService() {
 
     companion object {
         private const val TAG = "MonitorService"
+
+        /** The parent's button is the only consumer; a few seconds is enough. */
+        private const val MIC_POLL_MS = 3_000L
 
         const val ACTION_ARM_FULL = "com.warden.action.ARM_FULL"
         const val ACTION_ARM_DEGRADED = "com.warden.action.ARM_DEGRADED"
@@ -501,6 +576,15 @@ class MonitorService : LifecycleService() {
         internal fun publishListening(value: Boolean) {
             _listening.value = value
         }
+
+        /**
+         * The active `AudioRecord` session id, mirrored so the child status screen
+         * can ask the microphone probe to exclude our own capture. The parent path
+         * reads the session manager directly.
+         */
+        @Volatile
+        var captureSessionId: Int? = null
+            internal set
 
         /** Used until the server sends its own settings in `hello_ack`. */
         private val ServerIntervalDefaults = com.warden.api.ServerSettings()

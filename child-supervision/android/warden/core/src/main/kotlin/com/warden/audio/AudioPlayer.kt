@@ -77,6 +77,15 @@ class AudioPlayer(
 
     private var lastSeq: Int? = null
 
+    /**
+     * Playback volume, 0..1, applied to the track.
+     *
+     * Kept here rather than read once at start because the parent can move it mid-session,
+     * and because a new session builds a new track that has to inherit it.
+     */
+    @Volatile
+    private var volume: Float = 1f
+
     @Volatile
     var state: State = State.Idle
         private set
@@ -118,6 +127,8 @@ class AudioPlayer(
                 }
             }
 
+            // A volume set before the session started must survive into the new track.
+            track?.setVolume(volume)
             track?.play()
             running = true
             setState(State.Playing(codec, sampleRate, channels))
@@ -163,6 +174,28 @@ class AudioPlayer(
         teardown()
         lastSeq = null
         setState(State.Idle)
+    }
+
+    /**
+     * Set how loud the child's room is played back, 0..1.
+     *
+     * Scales **this track only**, deliberately. The watch's media-stream volume is the
+     * wrong instrument: Wear devices may declare media volume fixed, in which case
+     * `setStreamVolume` silently does nothing, and moving it would move every sound on
+     * the watch — including an alarm — rather than just the parent's listening. Track
+     * volume needs no permission and takes effect on the next frame, so it is also the
+     * one control that works the same on a speaker and on Bluetooth.
+     *
+     * Safe to call before [start]: the value is held and applied to the track it builds.
+     */
+    fun setVolume(value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        volume = clamped
+
+        // A track released underneath us is an ordinary stop, not a failure; the stored
+        // value is what the next track will use.
+        val audio = track ?: return
+        runCatching { audio.setVolume(clamped) }
     }
 
     private fun teardown() {

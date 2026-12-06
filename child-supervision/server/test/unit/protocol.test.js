@@ -71,6 +71,25 @@ test('hello validation', async (t) => {
     const wrongRole = parseInbound(frame(C2S.HELLO, { token: 'x'.repeat(20), role: 'parent' }), 'child');
     assert.equal(wrongRole.ok, false);
   });
+
+  await t.test('a child hello may report the live microphone state', () => {
+    const ok = parseInbound(
+      frame(C2S.HELLO, {
+        token: 'x'.repeat(20),
+        role: 'child',
+        mic_state: 'in_call',
+        call_capture: true,
+      }),
+      'child'
+    );
+    assert.equal(ok.ok, true);
+
+    const invented = parseInbound(
+      frame(C2S.HELLO, { token: 'x'.repeat(20), role: 'child', mic_state: 'ringing' }),
+      'child'
+    );
+    assert.equal(invented.ok, false, 'only the three documented states are meaningful');
+  });
 });
 
 test('location validation', async (t) => {
@@ -125,6 +144,52 @@ test('state and ack validation', async (t) => {
     // It would be a message that says nothing and costs a round trip.
     assert.equal(parseInbound(frame(C2S.STATE, {}), 'child').ok, false);
     assert.equal(parseInbound(frame(C2S.STATE, { battery_pct: 50 }), 'child').ok, true);
+  });
+
+  await t.test('a state update may carry the live microphone state', () => {
+    assert.equal(
+      parseInbound(frame(C2S.STATE, { mic_state: 'in_call', call_capture: true }), 'child').ok,
+      true
+    );
+    assert.equal(
+      parseInbound(frame(C2S.STATE, { mic_state: 'free' }), 'child').ok,
+      true
+    );
+    assert.equal(
+      parseInbound(frame(C2S.STATE, { mic_state: 'talking' }), 'child').ok,
+      false
+    );
+    assert.equal(
+      parseInbound(frame(C2S.STATE, { call_capture: 'yes' }), 'child').ok,
+      false
+    );
+  });
+
+  await t.test('audio_stop accepts the call reasons and the parent-stop echo', () => {
+    // parent_stop is what the child sends when the server ends a session; it
+    // used to fall outside the enum and be rejected as a bad payload.
+    for (const reason of [
+      'child_stop',
+      'error',
+      'permission_lost',
+      'timeout',
+      'in_call',
+      'mic_busy',
+      'call_blocked',
+      'mic_muted',
+      'parent_stop',
+    ]) {
+      assert.equal(
+        parseInbound(frame(C2S.AUDIO_STOP, { session_id: 1, reason }), 'child').ok,
+        true,
+        `reason ${reason} should be accepted`
+      );
+    }
+
+    assert.equal(
+      parseInbound(frame(C2S.AUDIO_STOP, { session_id: 1, reason: 'bored' }), 'child').ok,
+      false
+    );
   });
 
   await t.test('command_ack requires a status from the allowed set', () => {
@@ -220,6 +285,8 @@ test('deviceView', async (t) => {
         role: 'child',
         label: 'Phone',
         micReady: true,
+        micState: 'in_call',
+        callCapture: true,
         batteryPct: null,
         isCharging: null,
         lastSeenAt: new Date(1_700_000_000_000),
@@ -233,6 +300,8 @@ test('deviceView', async (t) => {
     assert.equal(view.device_id, 'device-1');
     assert.equal(view.online, true);
     assert.equal(view.mic_ready, true);
+    assert.equal(view.mic_state, 'in_call');
+    assert.equal(view.call_capture, true);
     assert.equal(view.battery_pct, null);
     assert.equal(view.last_seen_at, 1_700_000_000_000);
     assert.equal(view.last_loc_at, 1_700_000_001_000);
@@ -246,5 +315,7 @@ test('deviceView', async (t) => {
     assert.equal(view.last_seen_at, null);
     assert.equal(view.last_loc_at, null);
     assert.equal(view.online, false);
+    assert.equal(view.mic_state, null, 'an older child reports no state');
+    assert.equal(view.call_capture, false);
   });
 });

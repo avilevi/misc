@@ -175,6 +175,35 @@ async function refresh({ refreshToken: rawToken }) {
   return sessionResponse(row.account, device, rotated);
 }
 
+/**
+ * Mint a session for a secondary parent client — the Wear OS watch app.
+ *
+ * The watch presents a short-lived *access* token that the phone handed it over the
+ * Wearable Data Layer. It never receives the phone's refresh token: refresh tokens are
+ * single-use and rotation revokes the previous one, so two clients sharing one would
+ * invalidate each other on every refresh, and the phone's ApiClient mutex cannot
+ * serialise across devices. Here the watch gets its own refresh token and rotates it
+ * independently.
+ *
+ * The device row is keyed on the watch's own install id, so re-pairing updates the same
+ * row instead of adding another device to the family every time.
+ */
+async function watchSession({ account, device }) {
+  const watchDevice = await devices.upsertParentDevice(account.id, {
+    ...device,
+    platform: 'wear',
+    label: device?.label || device?.model || 'Warden watch',
+  });
+
+  const refreshToken = await createRefreshToken(prisma, account.id, {
+    deviceId: watchDevice.id,
+    userAgent: device?.user_agent ?? null,
+  });
+
+  log.info(`watch session for account ${account.id} (${watchDevice.id})`);
+  return sessionResponse(account, watchDevice, refreshToken);
+}
+
 /** Idempotent — logging out twice is not an error. */
 async function logout({ refreshToken: rawToken }) {
   if (!rawToken) return;
@@ -183,4 +212,4 @@ async function logout({ refreshToken: rawToken }) {
     .catch(() => {});
 }
 
-module.exports = { register, login, refresh, logout };
+module.exports = { register, login, refresh, logout, watchSession };

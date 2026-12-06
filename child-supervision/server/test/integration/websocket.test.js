@@ -55,10 +55,17 @@ test('the handshake', async (t) => {
   await t.test('the reported capability is persisted', async () => {
     const family = await api.family();
     const child = await TestSocket.open(server.wsUrl);
-    await child.hello(family.childToken, 'child', { mic_ready: true, battery_pct: 66 });
+    await child.hello(family.childToken, 'child', {
+      mic_ready: true,
+      mic_state: 'in_call',
+      call_capture: true,
+      battery_pct: 66,
+    });
 
     const device = await prisma.device.findUnique({ where: { id: family.childDeviceId } });
     assert.equal(device.micReady, true);
+    assert.equal(device.micState, 'in_call');
+    assert.equal(device.callCapture, true);
     assert.equal(device.batteryPct, 66);
     assert.ok(device.lastSeenAt);
 
@@ -281,6 +288,37 @@ test('presence', async (t) => {
     const update = await parent.next('peer_status');
     assert.equal(update.d.event, 'state');
     assert.equal(update.d.device.battery_pct, 15);
+
+    parent.close();
+    child.close();
+  });
+
+  await t.test('a microphone state change is pushed and persisted', async () => {
+    // The parent's Listen button depends on this arriving live: a call that starts
+    // while the screen is open must not leave the button claiming the mic is free.
+    const family = await api.family();
+
+    const parent = await TestSocket.open(server.wsUrl);
+    await parent.hello(family.token, 'parent', { install_id: 'mic-state-parent' });
+
+    const child = await TestSocket.open(server.wsUrl);
+    await child.hello(family.childToken, 'child', {
+      mic_ready: true,
+      mic_state: 'free',
+      call_capture: false,
+    });
+    await parent.next('peer_status');
+
+    child.send('state', { mic_state: 'in_call', call_capture: true });
+
+    const update = await parent.next('peer_status');
+    assert.equal(update.d.event, 'state');
+    assert.equal(update.d.device.mic_state, 'in_call');
+    assert.equal(update.d.device.call_capture, true);
+
+    const device = await prisma.device.findUnique({ where: { id: family.childDeviceId } });
+    assert.equal(device.micState, 'in_call');
+    assert.equal(device.callCapture, true);
 
     parent.close();
     child.close();

@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const { startServer } = require('../helpers/server');
 const { resetDatabase, disconnect } = require('../helpers/db');
 const { Api } = require('../helpers/api');
+const { resetAllLimiters } = require('../../src/middleware/rateLimit');
 
 let server;
 let api;
@@ -21,6 +22,10 @@ after(async () => {
 });
 
 beforeEach(async () => {
+  // Credential limiters are per-process, and this file registers and logs in many times
+  // in a row. Without the reset, a later test inherits an exhausted bucket and fails with
+  // a 429 that has nothing to do with what it is testing.
+  resetAllLimiters();
   await resetDatabase();
 });
 
@@ -178,6 +183,118 @@ test('refresh tokens', async (t) => {
 
     const { status } = await api.post('/auth/refresh', { refresh_token: parent.refresh_token });
     assert.equal(status, 401);
+  });
+});
+
+test('watch sessions', async (t) => {
+  const WATCH_DEVICE = {
+    install_id: 'watch-install-abcdef',
+    label: 'Galaxy Watch Ultra',
+    model: 'SM-L705F',
+    app_version: '1.0',
+    sdk_int: 36,
+  };
+
+  await t.test('exchanges a phone access token for a separate watch session', async () => {
+    // The watch must not reuse the phone's refresh token: rotation is single-use, and
+    // two clients sharing one would invalidate each other on every refresh.
+    const parent = await api.registerParent({ email: EMAIL });
+
+    const { status, body } = await api.post(
+      '/auth/watch-session',
+      { device: WATCH_DEVICE },
+      { token: parent.access_token }
+    );
+
+    assert.equal(status, 201);
+    assert.ok(body.access_token, 'the watch gets its own access token');
+    assert.ok(body.refresh_token, 'the watch gets its own refresh token');
+    assert.notEqual(body.refresh_token, parent.refresh_token);
+    assert.notEqual(body.device_id, parent.device_id, 'the watch is its own device row');
+    assert.equal(body.account.email, EMAIL);
+  });
+
+  await t.test('leaves the phone session untouched', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+    const watch = await api.post(
+      '/auth/watch-session',
+      { device: WATCH_DEVICE },
+      { token: parent.access_token }
+    );
+
+    assert.equal(watch.status, 201);
+
+    // The phone's refresh token still rotates. If the watch had stolen it, this would
+    // be the request that failed.
+    const rotated = await api.post('/auth/refresh', { refresh_token: parent.refresh_token });
+    assert.equal(rotated.status, 200);
+
+    // And the watch's own token rotates independently.
+    const watchRotated = await api.post('/auth/refresh', {
+      refresh_token: watch.body.refresh_token,
+    });
+    assert.equal(watchRotated.status, 200);
+  });
+
+  await t.test('the watch token can read the family and list itself as a parent', async () => {
+    const parent = await api.registerParent({ email: EMAIL });
+    const watch = await api.post(
+      '/auth/watch-session',
+      { device: WATCH_DEVICE },
+      { token: parent.access_token }
+    );
+
+    const devices = await api.get('/devices', { token: watch.body.access_token });
+    assert.equal(devices.status, 200);
+
+    const watchRow = devices.body.devices.find((d) => d.device_id === watch.body.device_id);
+    assert.ok(watchRow, 'the watch appears in the family list');
+    assert.equal(watchRow.role, 'parent');
+    assert.ok(
+      devices.body.devices.some((d) => d.device_id === parent.device_id),
+      'the phone is still there too'
+    );
+  });
+
+  await t.test('re-pairing the same watch reuses its device row', async () => {
+    // The watch keeps one install id across re-pairs. Without that key a new row would
+    // appear in the family list every time the user sent the settings again.
+    const parent = await api.registerParent({ email: EMAIL });
+
+    const first = await api.post(
+      '/auth/watch-session',
+      { device: WATCH_DEVICE },
+      { token: parent.access_token }
+    );
+    const second = await api.post(
+      '/auth/watch-session',
+      { device: WATCH_DEVICE },
+      { token: parent.access_token }
+    );
+
+    assert.equal(second.status, 201);
+    assert.equal(second.body.device_id, first.body.device_id);
+
+    const devices = await api.get('/devices', { token: parent.access_token });
+    const watches = devices.body.devices.filter((d) => d.model === WATCH_DEVICE.model);
+    assert.equal(watches.length, 1);
+  });
+
+  await t.test('requires authentication', async () => {
+    const { status } = await api.post('/auth/watch-session', { device: WATCH_DEVICE });
+    assert.equal(status, 401);
+  });
+
+  await t.test('requires an install id', async () => {
+    // Without one the server would fall back to a model-derived id, which could collide
+    // with the phone that introduced the watch.
+    const parent = await api.registerParent({ email: EMAIL });
+    const { status } = await api.post(
+      '/auth/watch-session',
+      { device: { label: 'Watch' } },
+      { token: parent.access_token }
+    );
+    assert.equal(status, 400);
   });
 });
 

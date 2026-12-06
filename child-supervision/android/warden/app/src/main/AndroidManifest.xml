@@ -145,6 +145,24 @@
                 android:value="Continuous parental supervision of a minor's device, enabled by the device's owner." />
         </service>
 
+        <!-- Deliberately empty: it reads no screen content and handles no events.
+             It exists only so the audio policy's accessibility branch can share the
+             microphone during a call (VOICE_RECOGNITION, on-top UID). The user must
+             enable it in Settings → Accessibility; the app cannot do that itself. -->
+        <service
+            android:name=".service.CallCaptureAccessibilityService"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
         <!-- Restarts a DEGRADED service after reboot. It may NOT start the microphone
              type: Android bars boot receivers from launching mic-typed services on
              targetSdk 34+, which is why listen-in needs a tap after a reboot. -->

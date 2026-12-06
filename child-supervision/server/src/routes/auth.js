@@ -22,6 +22,15 @@ const credentialLimiter = rateLimit({
   message: 'Too many attempts. Wait a few minutes and try again.',
 });
 
+// Its own bucket rather than sharing the credential one: pairing a watch must not be
+// refused because the same household signed in on several phones, and a stolen access
+// token must not be able to mint sessions without bound.
+const watchLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: 'Too many watch pairing attempts. Wait a few minutes and try again.',
+});
+
 // Device descriptors are optional on every auth call. When present, the server records
 // (or reuses) a Device row for this phone so the family's device list is accurate.
 //
@@ -47,6 +56,18 @@ const deviceSchema = z
 const credentials = z.object({
   email: z.string().email().max(200),
   password: z.string().min(8).max(200),
+});
+
+// Unlike a login, the install id is mandatory: it is what gives the watch a device row
+// of its own rather than letting it fall back to a model-derived id and collide with the
+// phone that introduced it.
+const watchDeviceSchema = z.object({
+  install_id: z.string().min(8).max(64),
+  label: z.string().max(64).nullish(),
+  model: z.string().max(64).nullish(),
+  app_version: z.string().max(32).nullish(),
+  sdk_int: z.number().int().min(1).max(100).nullish(),
+  user_agent: z.string().max(200).nullish(),
 });
 
 router.post(
@@ -82,6 +103,28 @@ router.post(
       device: body.device,
     });
     res.json(session);
+  })
+);
+
+/**
+ * Exchange a phone's access token for a watch session of its own.
+ *
+ * The phone sends this call's credential over the Wearable Data Layer, not in a URL and
+ * not as a stored password. The install id is mandatory here, unlike on login: it is
+ * what gives the watch a device row of its own rather than letting it fall back to a
+ * model-derived id and collide with the phone that introduced it.
+ */
+router.post(
+  '/watch-session',
+  watchLimiter,
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const body = validateBody(z.object({ device: watchDeviceSchema }), req.body);
+    const session = await accounts.watchSession({
+      account: req.account,
+      device: body.device,
+    });
+    res.status(201).json(session);
   })
 );
 

@@ -57,6 +57,8 @@ async function listForAccount(accountId) {
     // mic_ready is the difference between "ask to listen" and "waiting for a tap on
     // the child's phone" — the parent UI must branch on it rather than assume audio.
     mic_ready: d.micReady,
+    mic_state: d.micState ?? null,
+    call_capture: Boolean(d.callCapture),
     battery_pct: d.batteryPct,
     is_charging: d.isCharging,
     model: d.model,

@@ -17,4 +17,7 @@
 
     <string name="alert_channel_name">התראות</string>
     <string name="alert_channel_description">אירועים חשובים במכשיר הזה</string>
+
+    <string name="accessibility_service_label">האזנה לשיחות ב-Warden</string>
+    <string name="accessibility_service_description">מאפשר ל-Warden להעביר את המיקרופון בזמן שיחת טלפון או ווטסאפ. השירות אינו קורא את תוכן המסך, אינו מקליט שיחות ואינו קולט את הצד השני — רק את המיקרופון (הצד של הילד והחדר).</string>
 </resources>

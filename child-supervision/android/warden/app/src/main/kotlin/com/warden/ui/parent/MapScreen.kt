@@ -155,13 +155,25 @@ fun MapScreen(
             }
         }
 
-        if (device != null && !device.micReady) {
+        if (device != null && !device.canAttemptListen) {
             Box(modifier = Modifier.padding(horizontal = Dimens.screenPadding)) {
                 WarningBanner(
-                    hebrew(
-                        "האזנה אינה זמינה — נדרשת הקשה על ההתראה בטלפון של הילד.",
-                        "Listening unavailable — needs a tap on the notification on the child's phone.",
-                    )
+                    when {
+                        !device.micReady -> hebrew(
+                            "האזנה אינה זמינה — נדרשת הקשה על ההתראה בטלפון של הילד.",
+                            "Listening unavailable — needs a tap on the notification on the child's phone.",
+                        )
+
+                        device.micInCall -> hebrew(
+                            "הילד נמצא בשיחה — האזנה לשיחות כבויה.",
+                            "The child is on a call — call listening is off.",
+                        )
+
+                        else -> hebrew(
+                            "אפליקציה אחרת משתמשת במיקרופון.",
+                            "Another app is using the microphone.",
+                        )
+                    }
                 )
             }
             VSpace(8)

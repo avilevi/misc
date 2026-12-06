@@ -6,8 +6,8 @@ import android.util.Log
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import com.warden.BuildConfig
 import com.warden.Prefs
+import com.warden.WardenEnv
 import com.warden.models.AccountDto
 import com.warden.models.CreateCodeRequest
 import com.warden.models.DeviceDto
@@ -27,6 +27,7 @@ import com.warden.models.RenameDeviceRequest
 import com.warden.models.RegisterRequest
 import com.warden.models.SessionResponse
 import com.warden.models.UpdateProfileRequest
+import com.warden.models.WatchSessionRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -151,6 +152,24 @@ class ApiClient(private val ctx: Context) {
 
     suspend fun login(email: String, password: String): SessionResponse =
         post("/auth/login", LoginRequest(email, password, deviceInfo()), SessionResponse::class.java, credentialEndpoint = true)
+
+    /**
+     * Trade a phone's access token for a session of this install's own.
+     *
+     * This is the watch's way in. It is authenticated, but *not* by this process's
+     * credential — the watch has none yet; the token belongs to the phone that sent it
+     * over the Data Layer. That is why it goes through [postWithBearer] and is tagged
+     * [CredentialEndpoint]: the interceptor must not overwrite the explicit header with
+     * a stale token this install happens to be holding, and a 401 here means "the
+     * hand-off expired", not "refresh and try again".
+     */
+    suspend fun watchSession(phoneAccessToken: String, device: DeviceInfo): SessionResponse =
+        postWithBearer(
+            "/auth/watch-session",
+            WatchSessionRequest(device),
+            SessionResponse::class.java,
+            phoneAccessToken,
+        )
 
     suspend fun me(): AccountDto = get("/auth/me", AccountDto::class.java)
 
@@ -296,8 +315,8 @@ class ApiClient(private val ctx: Context) {
         installId = Prefs.getInstallId(ctx),
         label = "${Build.MANUFACTURER} ${Build.MODEL}",
         model = "${Build.MANUFACTURER} ${Build.MODEL}",
-        platform = "android",
-        appVersion = BuildConfig.VERSION_NAME,
+        platform = WardenEnv.platform,
+        appVersion = WardenEnv.appVersion,
         sdkInt = Build.VERSION.SDK_INT,
     )
 
@@ -306,8 +325,8 @@ class ApiClient(private val ctx: Context) {
         installId = "child",
         label = "${Build.MANUFACTURER} ${Build.MODEL}",
         model = "${Build.MANUFACTURER} ${Build.MODEL}",
-        platform = "android",
-        appVersion = BuildConfig.VERSION_NAME,
+        platform = WardenEnv.platform,
+        appVersion = WardenEnv.appVersion,
         sdkInt = Build.VERSION.SDK_INT,
     )
 
@@ -329,6 +348,26 @@ class ApiClient(private val ctx: Context) {
         if (credentialEndpoint) builder.tag(CredentialEndpoint::class.java, CredentialEndpoint)
 
         return execute(builder.build(), type)
+    }
+
+    /**
+     * A POST authorised by a credential supplied by the caller rather than read from
+     * Prefs. Tagged [CredentialEndpoint] so the interceptor leaves it alone entirely.
+     */
+    private suspend fun <T> postWithBearer(
+        path: String,
+        body: Any,
+        type: Class<T>,
+        bearer: String,
+    ): T {
+        val json = moshi.adapter(body.javaClass).toJson(body)
+        val request = Request.Builder()
+            .url("${baseUrl()}$path")
+            .header("Authorization", "Bearer $bearer")
+            .tag(CredentialEndpoint::class.java, CredentialEndpoint)
+            .post(json.toRequestBody(jsonMediaType))
+            .build()
+        return execute(request, type)
     }
 
     private suspend fun <T> patch(path: String, body: Any, type: Class<T>): T {

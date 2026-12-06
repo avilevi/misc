@@ -35,6 +35,15 @@ interface AudioSource {
 
     val isRunning: Boolean
 
+    /**
+     * True when the platform is feeding this capture silence because another app
+     * (usually a call) has priority. Only meaningful on API 29+.
+     */
+    val isSilenced: Boolean get() = false
+
+    /** The AudioRecord's session id, used by the mic-state probe to exclude us. */
+    val ownSessionId: Int? get() = null
+
     fun start()
 
     /** Blocking read of exactly [bytesPerFrame] bytes. Negative values are errors. */
@@ -46,6 +55,12 @@ interface AudioSource {
 class AudioCapturer(
     private val sampleRate: Int = SAMPLE_RATE,
     private val channels: Int = CHANNELS,
+    /**
+     * Call capture is only allowed with VOICE_RECOGNITION; MIC and UNPROCESSED
+     * are returned silence by the concurrent-capture policy while a call runs.
+     * Falling back to them would look successful and deliver nothing.
+     */
+    private val forceVoiceRecognition: Boolean = false,
 ) : AudioSource {
     private var record: AudioRecord? = null
 
@@ -56,6 +71,19 @@ class AudioCapturer(
 
     override val isRunning: Boolean
         get() = record?.recordingState == AudioRecord.RECORDSTATE_RECORDING
+
+    override val isSilenced: Boolean
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // getActiveRecordingConfiguration() is filtered to this record, so it
+            // answers "am I the client being muted?" without identifying anyone.
+            runCatching { record?.activeRecordingConfiguration?.isClientSilenced == true }
+                .getOrDefault(false)
+        } else {
+            false
+        }
+
+    override val ownSessionId: Int?
+        get() = record?.audioSessionId
 
     /** The source actually obtained, so it can be reported and logged. */
     var source: Int = MediaRecorder.AudioSource.MIC
@@ -151,6 +179,13 @@ class AudioCapturer(
     }
 
     private fun candidateSources(): List<Int> = buildList {
+        if (forceVoiceRecognition) {
+            // The concurrent-capture policy only allows this source for an
+            // accessibility service. Anything else is silence with no error.
+            add(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            return@buildList
+        }
+
         // Truly unprocessed audio, where the device advertises it. This is what a listener
         // actually wants: the room, not the platform's idea of a useful part of it.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&

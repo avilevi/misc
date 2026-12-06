@@ -5,8 +5,8 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
 import android.util.Log
-import com.warden.BuildConfig
 import com.warden.Prefs
+import com.warden.WardenEnv
 import com.warden.audio.AudioFrame
 import com.warden.models.DeviceDto
 import com.warden.models.LocationPointDto
@@ -393,7 +393,7 @@ class WebSocketManager(
                 val payload = JSONObject().apply {
                     put("token", token)
                     put("role", role)
-                    put("app_version", BuildConfig.VERSION_NAME)
+                    put("app_version", WardenEnv.appVersion)
                     put("sdk_int", Build.VERSION.SDK_INT)
                     put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
                     installId?.let { put("install_id", it) }
@@ -514,7 +514,7 @@ class WebSocketManager(
                 event = d.optString("event"),
                 devices = buildList {
                     d.optJSONArray("peers")?.let { addAll(parseDevices(it)) }
-                    d.optJSONObject("device")?.let { add(parseDevice(it)) }
+                    d.optJSONObject("device")?.let { add(parseDeviceJson(it)) }
                 },
             )
 
@@ -582,23 +582,9 @@ class WebSocketManager(
     private fun parseDevices(arr: org.json.JSONArray?): List<DeviceDto> {
         if (arr == null) return emptyList()
         return (0 until arr.length()).mapNotNull { i ->
-            arr.optJSONObject(i)?.let { parseDevice(it) }
+            arr.optJSONObject(i)?.let { parseDeviceJson(it) }
         }
     }
-
-    private fun parseDevice(o: JSONObject): DeviceDto = DeviceDto(
-        deviceId = o.optString("device_id"),
-        role = o.optString("role", "child"),
-        label = o.optString("label"),
-        online = o.optBoolean("online", false),
-        micReady = o.optBoolean("mic_ready", false),
-        batteryPct = o.optInt("battery_pct", -1).takeIf { it >= 0 },
-        isCharging = if (o.has("is_charging") && !o.isNull("is_charging")) o.optBoolean("is_charging") else null,
-        lastSeenAt = o.optLong("last_seen_at", 0).takeIf { it > 0 },
-        lastLat = o.optDouble("last_lat", Double.NaN).takeIf { !it.isNaN() },
-        lastLon = o.optDouble("last_lon", Double.NaN).takeIf { !it.isNaN() },
-        lastLocAt = o.optLong("last_loc_at", 0).takeIf { it > 0 },
-    )
 
     private fun parseCommands(arr: org.json.JSONArray?): List<ServerCommand> {
         if (arr == null) return emptyList()
@@ -841,3 +827,26 @@ class WebSocketManager(
         private const val AUDIO_BUFFER = 32
     }
 }
+
+/**
+ * Parse one device object from a peer-status frame.
+ *
+ * Top-level and internal so the wire mapping is testable without a socket. The
+ * live device list is built here, not by Moshi — a field the DTO knows about but
+ * this function forgets stays null on every update.
+ */
+internal fun parseDeviceJson(o: JSONObject): DeviceDto = DeviceDto(
+    deviceId = o.optString("device_id"),
+    role = o.optString("role", "child"),
+    label = o.optString("label"),
+    online = o.optBoolean("online", false),
+    micReady = o.optBoolean("mic_ready", false),
+    micState = o.optString("mic_state").ifBlank { null },
+    callCapture = o.optBoolean("call_capture", false),
+    batteryPct = o.optInt("battery_pct", -1).takeIf { it >= 0 },
+    isCharging = if (o.has("is_charging") && !o.isNull("is_charging")) o.optBoolean("is_charging") else null,
+    lastSeenAt = o.optLong("last_seen_at", 0).takeIf { it > 0 },
+    lastLat = o.optDouble("last_lat", Double.NaN).takeIf { !it.isNaN() },
+    lastLon = o.optDouble("last_lon", Double.NaN).takeIf { !it.isNaN() },
+    lastLocAt = o.optLong("last_loc_at", 0).takeIf { it > 0 },
+)

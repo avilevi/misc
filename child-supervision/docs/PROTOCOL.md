@@ -8,6 +8,12 @@ Endpoint: `wss://child.nvlf.uk/ws`
 One endpoint serves both roles. The role comes from the token presented in the first
 message, and the token determines what that connection is allowed to do.
 
+A parent's phone and the Wear OS watch app are both `parent` connections. The watch gets
+its own access/refresh token pair through `POST /auth/watch-session`, authorised by a
+short-lived access token the phone hands it over the Wearable Data Layer; it never shares
+the phone's refresh token. On this socket it behaves exactly like the phone — the same
+`hello`, `watch`, `command` and `audio` messages.
+
 ## Why the handshake is a message, not a query param
 
 Authentication happens in the **first message**, not via `?token=` or an
@@ -74,15 +80,15 @@ be settled later.
 
 | `t` | `d` | Notes |
 |---|---|---|
-| `hello` | `{token, role:"child", app_version?, sdk_int?, model?, fgs_types?, mic_ready?, battery_pct?, is_charging?, screen_on?}` | Must be first. |
+| `hello` | `{token, role:"child", app_version?, sdk_int?, model?, fgs_types?, mic_ready?, mic_state?, call_capture?, battery_pct?, is_charging?, screen_on?}` | Must be first. |
 | `ping` | `{ts}` | App-level heartbeat, every 25s. |
 | `location` | a single point | |
 | `location_batch` | `{points:[…]}` — max 500 | Outbox flush after reconnect. |
-| `state` | any subset of `{fgs_types, mic_ready, battery_pct, is_charging, screen_on, location_enabled, audio_allowed}` | Partial update. |
+| `state` | any subset of `{fgs_types, mic_ready, mic_state, call_capture, battery_pct, is_charging, screen_on, location_enabled, audio_allowed}` | Partial update. |
 | `command_ack` | `{command_id, status:"ok"\|"error", result?, error?}` | Terminal. |
 | `command_progress` | `{command_id, pct, note?}` | Non-terminal. |
 | `audio_ready` | `{session_id, codec, sample_rate, channels}` | Sent once the encoder is configured. |
-| `audio_stop` | `{session_id, reason}` | `child_stop` \| `error` \| `permission_lost` \| `timeout`. |
+| `audio_stop` | `{session_id, reason}` | `child_stop` \| `error` \| `permission_lost` \| `timeout` \| `in_call` \| `mic_busy` \| `call_blocked` \| `mic_muted` \| `parent_stop`. |
 | `event` | `{level, code, message?}` | Diagnostics; `warn`+ is written to the audit log. |
 
 A location point is:
@@ -130,6 +136,32 @@ A location point is:
 | `audio_ready` | `{session_id, codec, sample_rate, channels}` |
 | `alert` | `{level, title, body}` |
 | `pong`, `error` | |
+
+## Device microphone capability
+
+Three fields describe three different questions. They are not interchangeable:
+
+| field | question | values |
+|---|---|---|
+| `mic_ready` | does the foreground service hold the microphone **type**? | boolean |
+| `mic_state` | what is the microphone doing **right now**? | `free` \| `in_call` \| `in_use` |
+| `call_capture` | can the child attempt capture **during a call**? | boolean (accessibility service enabled and bound) |
+
+`mic_state` comes from the child: `in_call` when `AudioManager.getMode()` is
+`MODE_IN_CALL` or `MODE_IN_COMMUNICATION`, `in_use` when another app holds an
+active recording, `free` otherwise. It is live state and may be a few seconds
+stale; the child is authoritative when a session starts.
+
+`call_capture` is a **capability, not a guarantee**. AOSP permits an
+accessibility-service UID in the top..bound-foreground-service range to capture
+with `VOICE_RECOGNITION` during a call, but an OEM may still silence it. When
+that happens the child ends the session with `call_blocked`; the parent is told,
+rather than being left with a silent session.
+
+**The far end is never available.** The accessibility path yields the
+microphone — the child's side and the room — not the other party's audio. Call
+downlink capture requires `CAPTURE_AUDIO_OUTPUT`, which is a system permission,
+and `MediaProjection` playback capture excludes voice-call usage.
 
 ## Command types
 

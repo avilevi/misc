@@ -25,4 +25,9 @@
 
     <string name="alert_channel_name">Alerts</string>
     <string name="alert_channel_description">Important events about this device</string>
+
+    <!-- Shown in Settings → Accessibility. The service is deliberately empty; this
+         text must not overclaim what it does. -->
+    <string name="accessibility_service_label">Warden call listening</string>
+    <string name="accessibility_service_description">Lets Warden relay the microphone during a phone or WhatsApp call. It reads no screen content, records no calls, and never captures the other party — only the microphone (the child\'s side and the room).</string>
 </resources>

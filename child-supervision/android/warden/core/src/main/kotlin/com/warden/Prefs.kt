@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,16 @@ object Prefs {
     private val KEY_ACCOUNT_EMAIL = stringPreferencesKey("account_email")
     private val KEY_ACCOUNT_NAME = stringPreferencesKey("account_name")
 
+    /**
+     * A watch config that arrived while no Activity was there to act on it.
+     *
+     * The WearableListenerService can be woken by a message when the app is not open.
+     * It stores the payload and invites a tap; the next visible Activity performs the
+     * token exchange. Holding the phone's short-lived access token here is deliberate,
+     * and it is the only reason the hand-off survives the app not being open.
+     */
+    private val KEY_PENDING_WATCH_CONFIG = stringPreferencesKey("pending_watch_config")
+
     /** Child credential — an opaque device token, not a JWT. Children have no account. */
     private val KEY_DEVICE_TOKEN = stringPreferencesKey("device_token")
 
@@ -61,6 +72,15 @@ object Prefs {
 
     private val KEY_LANGUAGE = stringPreferencesKey("language")
 
+    /**
+     * The parent's listening volume, 0–100.
+     *
+     * Persisted because a parent who turned a quiet room *down* should not have to do it
+     * again on the next session — and, more importantly, one who turned it up should not
+     * be quietly back at a low volume they did not choose.
+     */
+    private val KEY_LISTEN_VOLUME = intPreferencesKey("listen_volume")
+
     // ── Role ──────────────────────────────────────────────────────────────────
     // 'parent' or 'child'. Null means onboarding hasn't happened yet.
 
@@ -74,7 +94,7 @@ object Prefs {
     // ── Server ────────────────────────────────────────────────────────────────
 
     suspend fun getServerUrl(ctx: Context): String =
-        ctx.dataStore.data.first()[KEY_SERVER_URL] ?: BuildConfig.DEFAULT_SERVER_URL
+        ctx.dataStore.data.first()[KEY_SERVER_URL] ?: WardenEnv.defaultServerUrl
 
     suspend fun setServerUrl(ctx: Context, url: String) =
         ctx.dataStore.edit { it[KEY_SERVER_URL] = url.trimEnd('/') }
@@ -105,6 +125,26 @@ object Prefs {
 
     fun observeAccountName(ctx: Context): Flow<String?> =
         ctx.dataStore.data.map { it[KEY_ACCOUNT_NAME] }
+
+    /** Whether this install has a parent session, both tokens present. */
+    fun observeHasParentSession(ctx: Context): Flow<Boolean> =
+        ctx.dataStore.data.map {
+            !it[KEY_ACCESS_TOKEN].isNullOrBlank() && !it[KEY_REFRESH_TOKEN].isNullOrBlank()
+        }
+
+    // ── Watch hand-off ────────────────────────────────────────────────────────
+
+    suspend fun setPendingWatchConfig(ctx: Context, json: String) =
+        ctx.dataStore.edit { it[KEY_PENDING_WATCH_CONFIG] = json }
+
+    suspend fun getPendingWatchConfig(ctx: Context): String? =
+        ctx.dataStore.data.first()[KEY_PENDING_WATCH_CONFIG]
+
+    fun observePendingWatchConfig(ctx: Context): Flow<String?> =
+        ctx.dataStore.data.map { it[KEY_PENDING_WATCH_CONFIG] }
+
+    suspend fun clearPendingWatchConfig(ctx: Context) =
+        ctx.dataStore.edit { it.remove(KEY_PENDING_WATCH_CONFIG) }
 
     /**
      * Cache the display name locally.
@@ -193,6 +233,17 @@ object Prefs {
     fun isMicReadyBlocking(ctx: Context): Boolean =
         runCatching { runBlocking { isMicReady(ctx) } }.getOrDefault(false)
 
+    // ── Listening volume ──────────────────────────────────────────────────────
+    // Read back through `ListenVolume.snap` so a value written by anything that is not
+    // the watch's slider (a future phone control, an edited pref) still lands on a step
+    // the slider can draw.
+
+    suspend fun getListenVolume(ctx: Context): Int =
+        ListenVolume.snap(ctx.dataStore.data.first()[KEY_LISTEN_VOLUME] ?: ListenVolume.DEFAULT)
+
+    suspend fun setListenVolume(ctx: Context, percent: Int) =
+        ctx.dataStore.edit { it[KEY_LISTEN_VOLUME] = ListenVolume.snap(percent) }
+
     // ── Language ──────────────────────────────────────────────────────────────
 
     suspend fun getLanguage(ctx: Context): String =
@@ -210,7 +261,7 @@ object Prefs {
     // read must never be the thing that crashes a boot receiver.
 
     fun serverUrlBlocking(ctx: Context): String =
-        runCatching { runBlocking { getServerUrl(ctx) } }.getOrDefault(BuildConfig.DEFAULT_SERVER_URL)
+        runCatching { runBlocking { getServerUrl(ctx) } }.getOrDefault(WardenEnv.defaultServerUrl)
 
     fun accessTokenBlocking(ctx: Context): String? =
         runCatching { runBlocking { getAccessToken(ctx) } }.getOrNull()

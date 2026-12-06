@@ -132,7 +132,7 @@ async function main() {
           log(
             `   ${p.role === 'child' ? '👶' : '👤'} ${p.label.padEnd(24)} ` +
               `${p.online ? 'online' : 'offline'}` +
-              `${p.role === 'child' ? `  mic=${p.mic_ready}  batt=${p.battery_pct ?? '?'}%` : ''}`
+              `${p.role === 'child' ? `  mic=${p.mic_ready}  state=${p.mic_state ?? '?'}  callCapture=${p.call_capture}  batt=${p.battery_pct ?? '?'}%` : ''}`
           );
         }
 

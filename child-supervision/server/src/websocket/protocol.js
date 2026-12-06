@@ -22,6 +22,11 @@ const { z } = require('zod');
 
 const PROTOCOL_VERSION = 1;
 
+// The live microphone state, as reported by the child. `mic_ready` says the
+// foreground service holds the microphone *type*; `mic_state` says whether the
+// microphone is actually free right now. They answer different questions.
+const MIC_STATES = ['free', 'in_call', 'in_use'];
+
 // ── Close codes ───────────────────────────────────────────────────────────────
 // 4xxx is the private-use range, so these can't be confused with RFC 6455 codes.
 const CLOSE = {
@@ -143,6 +148,8 @@ const childSchemas = {
     model: z.string().max(64).nullish(),
     fgs_types: z.number().int().nullish(),
     mic_ready: z.boolean().nullish(),
+    mic_state: z.enum(MIC_STATES).nullish(),
+    call_capture: z.boolean().nullish(),
     battery_pct: z.number().int().min(0).max(100).nullish(),
     is_charging: z.boolean().nullish(),
     screen_on: z.boolean().nullish(),
@@ -163,6 +170,8 @@ const childSchemas = {
     .object({
       fgs_types: z.number().int().nullish(),
       mic_ready: z.boolean().nullish(),
+      mic_state: z.enum(MIC_STATES).nullish(),
+      call_capture: z.boolean().nullish(),
       battery_pct: z.number().int().min(0).max(100).nullish(),
       is_charging: z.boolean().nullish(),
       screen_on: z.boolean().nullish(),
@@ -198,7 +207,23 @@ const childSchemas = {
 
   [C2S.AUDIO_STOP]: z.object({
     session_id: z.number().int().nonnegative(),
-    reason: z.enum(['child_stop', 'error', 'permission_lost', 'timeout']),
+    // `in_call` and `mic_busy` are refusals/terminations caused by the mic being
+    // unavailable. `call_blocked` means the accessibility call-capture path was
+    // attempted but Android still silenced us. `mic_muted` means the system
+    // microphone toggle (or sensor privacy) muted an otherwise free capture.
+    // `parent_stop` is what the child echoes when the server ends a session; it
+    // used to be rejected here.
+    reason: z.enum([
+      'child_stop',
+      'error',
+      'permission_lost',
+      'timeout',
+      'in_call',
+      'mic_busy',
+      'call_blocked',
+      'mic_muted',
+      'parent_stop',
+    ]),
   }),
 
   [C2S.EVENT]: z.object({
@@ -336,6 +361,8 @@ function deviceView(device, online) {
     label: device.label,
     online: Boolean(online),
     mic_ready: Boolean(device.micReady),
+    mic_state: device.micState ?? null,
+    call_capture: Boolean(device.callCapture),
     battery_pct: device.batteryPct ?? null,
     is_charging: device.isCharging ?? null,
     last_seen_at: device.lastSeenAt ? device.lastSeenAt.getTime() : null,
@@ -351,6 +378,7 @@ module.exports = {
   C2S,
   S2C,
   COMMANDS,
+  MIC_STATES,
   parseInbound,
   out,
   deviceView,

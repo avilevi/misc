@@ -93,6 +93,16 @@ android {
 }
 
 dependencies {
+    // The REST client, socket, audio frame/player, DTOs and prefs. Shared with the watch
+    // app so the two clients cannot drift apart on refresh-token or handshake rules.
+    implementation(project(":core"))
+
+    // ── Wear OS hand-off ──────────────────────────────────────────────────────
+    // Used to send the watch its config and to hear its acknowledgement. The watch app
+    // shares this applicationId and signing key; without both, the Data Layer silently
+    // drops everything.
+    implementation("com.google.android.gms:play-services-wearable:18.2.0")
+
     // ── Compose ───────────────────────────────────────────────────────────────
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)

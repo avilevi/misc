@@ -367,6 +367,33 @@ test('ending a session', async (t) => {
     family.child.close();
   });
 
+  await t.test('a child refusal carries a microphone reason to the parent', async () => {
+    // The child is authoritative about the microphone: it can find a call (or
+    // another app) holding it after the server has already created the session.
+    // The reason must reach the parent and be stored, because "the session ended"
+    // with no reason is exactly the silent failure this fixes.
+    for (const reason of ['in_call', 'mic_busy', 'call_blocked']) {
+      const family = await listeningFamily();
+      const started = await requestListen(family.parent, family.childDeviceId);
+      const sessionId = started.d.session_id;
+      await family.child.next('audio_request');
+
+      family.child.send('audio_stop', { session_id: sessionId, reason });
+
+      const stop = await family.parent.next('audio_stop');
+      assert.equal(stop.d.session_id, sessionId);
+      assert.equal(stop.d.reason, reason);
+
+      await new Promise((r) => setTimeout(r, 150));
+      const row = await prisma.audioSession.findUnique({ where: { shortId: sessionId } });
+      assert.ok(row.endedAt, `${reason}: the end is recorded`);
+      assert.equal(row.endReason, reason);
+
+      family.parent.close();
+      family.child.close();
+    }
+  });
+
   await t.test('the child going away ends it for everyone', async () => {
     const family = await listeningFamily();
     const started = await requestListen(family.parent, family.childDeviceId);

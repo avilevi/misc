@@ -68,6 +68,48 @@ class ModelsTest {
     }
 
     @Test
+    fun `mic_state and call_capture parse with safe defaults`() {
+        val empty = device("{}")
+        assertNull("an older child reports no state", empty.micState)
+        assertFalse(empty.callCapture)
+
+        val call = device(
+            """{"role":"child","mic_ready":true,"mic_state":"in_call","call_capture":true}"""
+        )
+        assertEquals("in_call", call.micState)
+        assertTrue(call.callCapture)
+        assertTrue(call.micInCall)
+        assertFalse(call.micInUse)
+    }
+
+    @Test
+    fun `canAttemptListen accounts for the live microphone state`() {
+        // An older child has no mic_state; the old rule — micReady alone — applies.
+        assertTrue(device("""{"mic_ready":true}""").canAttemptListen)
+        assertFalse(device("""{"mic_ready":false}""").canAttemptListen)
+
+        assertTrue(device("""{"mic_ready":true,"mic_state":"free"}""").canAttemptListen)
+
+        // A call or another app blocks unless the child can attempt call capture.
+        assertFalse(device("""{"mic_ready":true,"mic_state":"in_call"}""").canAttemptListen)
+        assertTrue(
+            device("""{"mic_ready":true,"mic_state":"in_call","call_capture":true}""")
+                .canAttemptListen
+        )
+        assertFalse(device("""{"mic_ready":true,"mic_state":"in_use"}""").canAttemptListen)
+        assertTrue(
+            device("""{"mic_ready":true,"mic_state":"in_use","call_capture":true}""")
+                .canAttemptListen
+        )
+
+        // The FGS microphone type still has to be there, whatever the live state.
+        assertFalse(
+            device("""{"mic_ready":false,"mic_state":"free","call_capture":true}""")
+                .canAttemptListen
+        )
+    }
+
+    @Test
     fun `a session response parses`() {
         val json = """
             {

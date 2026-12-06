@@ -24,6 +24,8 @@ function deviceJson(d) {
     // mic_ready tells the parent whether "Listen" will work now or needs a tap on the
     // child's phone first. The client must branch on this, never assume.
     mic_ready: d.micReady,
+    mic_state: d.micState ?? null,
+    call_capture: Boolean(d.callCapture),
     fgs_types: d.fgsTypes,
     battery_pct: d.batteryPct,
     is_charging: d.isCharging,

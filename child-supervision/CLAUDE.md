@@ -1,8 +1,8 @@
 # Warden — child supervision app + server
 
-An Android app (parent + child roles in one APK) with a self-hosted Node server. See
-`README.md` for what it is and the platform constraints that shape it, and
-`docs/PROTOCOL.md` for the WebSocket protocol.
+An Android app (parent + child roles in one APK), a Wear OS watch app, and a
+self-hosted Node server. See `README.md` for what it is and the platform constraints
+that shape it, and `docs/PROTOCOL.md` for the WebSocket protocol.
 
 ## Reference for conventions
 
@@ -64,6 +64,126 @@ location service but not the microphone type until someone taps the notification
 the app. The parent's Listen button is hidden while that is the case, and the server
 refuses with the reason rather than starting a session that would never produce audio.
 
+**Listening during a call is a separate, opt-in path.** `mic_ready` is the FGS type;
+`mic_state` (`free` / `in_call` / `in_use`) is live, from `AudioManager.getMode()` plus
+the anonymised active-recording list. Two ordinary apps never share the mic, so the child
+refuses with `in_call` / `mic_busy` instead of streaming silence. The only sanctioned
+exception is an accessibility service: AOSP's `UidPolicy::isA11yOnTop()` accepts any
+process state from `PROCESS_STATE_TOP` through `PROCESS_STATE_BOUND_FOREGROUND_SERVICE`
+(the always-running monitoring FGS qualifies), and the source must be
+`VOICE_RECOGNITION`. The 1x1 `TYPE_ACCESSIBILITY_OVERLAY` is only a fallback for OEMs
+that demand a visible window — do not pre-arm it. The path yields the **microphone** (the
+child's side and the room), never the far end; call downlink needs
+`CAPTURE_AUDIO_OUTPUT`. `call_capture` is a capability, not a promise: if the platform
+still silences the capture, the session ends `call_blocked` and the parent is told. The
+system microphone toggle / sensor privacy is a third silent path: a normal session ends
+`mic_muted` when `isClientSilenced` becomes true, rather than streaming zeros.
+**Deploy the server before the APK** — the `audio_stop` reason enum is strict, so an old
+server rejects `in_call`/`mic_busy`/`call_blocked`/`mic_muted`. The child's own `AudioRecord` must be
+excluded from the `IN_USE` probe or every normal session stops after a second. Verify on
+the actual child phone (cellular and WhatsApp, screen off/at ear); unit tests cannot prove
+the OEM's audio policy.
+
+**Live state (2026-10-22).** The call-aware protocol and migration are deployed, and APK
+**v1.15** is served at `https://child.nvlf.uk/downloads/`. The child phone (`יולי`,
+Samsung **SM-A556E**, Android 14) was still on **1.11**; the parent S23 was on 1.14. An old
+child reports no `mic_state`/`call_capture`, so the parent UI cannot tell a call from
+silence — **check the child's app version before diagnosing a silent session**. Call
+capture is still unproven on the device; update the child, tap Restore listening, enable
+the accessibility service, then test.
+
+## Wear OS watch app (built 2026-11-09, not yet on the watch)
+
+A second parent client: the family's children → one child → live map or listen-in, and
+nothing else. After a one-time hand-off it talks to the server directly over the watch's
+own Wi-Fi/LTE. The phone is not needed afterwards and is not proxied through.
+
+- **`:core` is a library module now.** `ApiClient`, `WebSocketManager`,
+  `AudioPlayer`/`AudioFrame`, the DTOs, `Prefs` and the new `WearProtocol` live there and
+  both apps use them. The refresh-token rules and the WebSocket handshake discipline are
+  contracts; two copies agree only until someone edits one. The moved tests moved with
+  them.
+- **The watch APK shares the phone's `applicationId` (`com.warden`) and signing key.**
+  The Wearable Data Layer routes only between apps sharing both, and it fails silently
+  otherwise — no error, no log, messages simply never arrive. The namespace stays
+  separate (`com.warden.wear`) so R/BuildConfig do not collide. A debug watch pairs only
+  with a debug phone (both `.debug` and the debug key); `build-watch.sh` refuses to
+  publish a release whose certificate differs from the published phone APK.
+- **The hand-off carries a short-lived access token, never a refresh token.** Phone
+  Settings → *Send settings to the watch* sends
+  `{server_url, access_token, email, display_name, language}` over `MessageClient`; the
+  watch trades that access token at `POST /auth/watch-session` for a refresh token of its
+  own. Sharing the phone's refresh token would make the two clients invalidate each other
+  on every rotation: rotation is single-use, and no mutex spans devices. `sendMessage`
+  success means only that the Data Layer accepted the message; the watch answers on
+  `/warden/config_ack`, and that acknowledgement is what makes the phone say "linked".
+  The config captures the server address and the phone's language at that moment;
+  changing either means sending the settings again.
+- **There is no per-watch unlink yet.** The watch holds a 30-day refresh token whose
+  rotation keeps renewing it, and the family screen has no remove action for parent
+  devices. A lost watch stays an authorised parent — location and listen-in included —
+  until its refresh-token rows are revoked server-side. Revoking a watch is the obvious
+  next security task for this surface.
+- The watch gets its **own parent Device row**, keyed on its install id. Multiple
+  parents are still unsupported in the "join an existing family" sense; the watch is a
+  second client for the same single parent account.
+- **Listening uses a `mediaPlayback` foreground service.** The phone deliberately has
+  none; a watch screen times out in seconds and the session must outlive it. The service
+  owns the process and notification, `WatchSession` owns the socket and player (so
+  navigating away does not end a session), and a partial wake lock covers the
+  receive/decode path.
+- **The Listen screen has its own volume control** (2026-11-10, not yet on the watch):
+  a Wear `InlineSlider`, ten steps, 0–100%, under the clock while a session is live. It
+  scales `AudioTrack.setVolume` — the app's own track — **not** the watch's media stream:
+  a Wear device may declare media volume fixed (then `setStreamVolume` silently does
+  nothing), and moving the stream would move every sound on the watch, alarms included.
+  It therefore cannot make a session louder than the system stream allows, only quieter.
+  The value lives in `Prefs` (`listen_volume`), survives sessions and process restarts,
+  and every new `AudioPlayer` is started at it. `ListenVolume` in `:core` owns the
+  percentage ↔ slider-step mapping, because the slider's Int overload looks its value up
+  in a progression and an off-grid value has no position to draw. If the watch's media
+  stream is at zero, the screen says so — a slider at 100% over a muted OS is the same
+  "broken app" shape as undecodable audio.
+- **Build:** `cd android/warden && ./build-watch.sh` — release, verifies the certificate
+  against `server/downloads/app-release.apk`, publishes `server/downloads/warden-watch.apk`
+  and `watch-version.json`. **Install:** delegate to the watch-manager agent
+  (`~/git/misc/Agents/watch-manager/watchctl install warden --yes`). It resolves the
+  phone-Termux-to-watch route, records the installed version and queues the install when
+  the watch is away. The watch's wireless-debugging port rotates and re-pairing is needed
+  after a reset; the agent handles the address discovery. Never install the watch APK by
+  hand.
+- **Claim the pending config before the exchange.** The exchange saves the session and
+  the language to the same DataStore. While the pending payload was still present, those
+  writes re-emitted it and the whole link ran again — **five times for one send** on the
+  first device test, minting five sessions. `WatchLinker` now removes the payload before
+  calling `link`, with `distinctUntilChanged()` as the belt to that braces. A re-send
+  logs exactly one `watch linked`.
+- **Status (2026-11-09): installed and verified on the Galaxy Watch Ultra (SM-L705F).**
+  Server deployed, phone APK v1.16 published and installed, watch APK v1.7 installed and
+  linked. Verified on the wrist: the Settings hand-off links the watch (and the phone
+  shows *Watch linked ✓* from the ack), the children list shows the child and their
+  online/last-fix state, and the map loads OSM tiles with the live marker and trail.
+  The listen path has also been exercised: the session starts, the watch's `AudioPlayer`
+  opens the AAC stream, and recent sessions end `mic_muted` because the child's phone is
+  **Family Link-locked**, which silences the mic at the OS level (the child row itself is
+  healthy: `micReady=true`, `micState=free`, app 1.15). Earlier sessions relayed 150+
+  frames. Watch v1.7 shows the end reason on screen; audio by ear is still not confirmed
+  by me.
+- **A server-ended session returns to Idle with a message, not Failed.** The watch's
+  Listen screen originally rendered the message only for `Failed`, so `mic_muted`,
+  `in_call`, `timeout` and `disconnect` all looked like "the red Stop flashed and the
+  button came back" — indistinguishable from a broken app. It now shows `state.message`
+  in Idle too. Do not collapse those two phases in the UI.
+- Wear Compose is pinned to **1.3.1** (Compose 1.6.0, kotlin-stdlib 1.8.22); later
+  releases ship Kotlin 2.x metadata this 1.9.23 compiler refuses. The Wear
+  `compose-navigation` library is deliberately not used — its swipe-to-dismiss gesture
+  competes with the map's pan. Plain `NavHost` plus explicit Back chips is the trade.
+
+**iOS scope.** A parent iPhone client is feasible; a child iPhone app cannot do remote
+background mic or call listening. iOS blocks starting a recording from the background,
+gives the mic to a call, and exposes no third-party call-recording API. See the
+`warden-ios-feasibility` memory; do not promise iOS call capture.
+
 ## Gotchas that have already bitten
 
 - **`ApiClient` has exactly one OkHttp client.** An earlier version had two and picked
@@ -87,6 +207,24 @@ refuses with the reason rather than starting a session that would never produce 
   deliberately no foreground service on a parent's phone. So `ParentSession.onResume`
   has to actively rebuild the connection; treating "already started" as "still working"
   is how the app sat on "reconnecting" forever.
+- **Refresh tokens are single-use, and there must be exactly one `ApiClient` per
+  process.** `ApiClient.get()` hands out the shared instance and the `refreshMutex` only
+  serialises rotations *within* an instance — a client per screen is a mutex per screen
+  and no serialisation at all. A burst of refreshes (resume fires three, from the
+  socket, the device list and the resume handler) rotated the same token concurrently;
+  the losers presented a token revoked milliseconds earlier and the server answered 401.
+  On the wire that looks like two `/auth/refresh 200`s a few milliseconds apart followed
+  by 401s. The server's rotation is now claimed conditionally (`updateMany` where
+  `revokedAt: null`), so a race has one winner instead of two.
+- **"The server refused the token" and "we never got an answer" are different answers,
+  and conflating them is how a live session gets declared dead.** `RefreshOutcome` keeps
+  them apart; only `Rejected` may end the session, and `Unavailable` falls through to the
+  ordinary backoff. Likewise `LinkState.Fatal` is not permanent: `ParentSession.start()`
+  and `onResume()` call `start()` (not `ensureRunning()`, which honours the verdict) so a
+  reopened screen retries once, and sign-out calls `ParentSession.stop()` +
+  `Prefs.clearSession()`. The "Sign in again" button used to only navigate, so two fresh
+  sign-ins landed on the same dead socket and the app went on saying "session expired"
+  with valid tokens in storage — the only way out was force-quitting.
 - **The WebSocket handshake must send `install_id`.** A parent's device row is keyed on
   `(accountId, installId)`. Login sends the app's real install id; if the handshake omits
   it, the server invents a model-derived one, fails to match, and creates a *second*
@@ -134,6 +272,25 @@ refuses with the reason rather than starting a session that would never produce 
 - **Auth is on the first WebSocket message, never a query param.** Query strings land in
   access logs. NovaLife passes its token in the query string and never verifies it —
   do not copy that.
+- **The Wearable Data Layer is silent about every prerequisite it failed.** Same
+  `applicationId`, same signing certificate, both apps installed — miss any of them and
+  `sendMessage` succeeds while nothing ever arrives. `build-watch.sh` compares the watch
+  certificate to the published phone APK for exactly this reason, and a debug phone
+  cannot pair with a release watch.
+- **Family Link and a sideloaded Warden cannot be made to cooperate through Family
+  Link.** Family Link's app list is built around Play-installed apps and often omits
+  sideloaded ones, so Warden cannot be added to Bedtime/School-time allowed apps or have
+  its app permissions managed there. A Family Link device lock still silences the child's
+  capture at the OS level (`AudioRecord.isClientSilenced` → `mic_muted`), and an
+  unprivileged app cannot override the system microphone privacy toggle. The parent must
+  unlock the device from Family Link for the session (the screen can then be off; the
+  foreground service keeps listening), or change the management layer. Do not try to
+  bypass this from Warden; the honest report is `mic_muted`, which the clients now show.
+  **There is no official Family Link API.** Unofficial clients such as
+  `familylink-bonustime` and `HAFamilyLink` drive Google's internal `kidsmanagement`
+  endpoints with browser-session cookies; they expire, break without notice, and carry
+  Google ToS/account risk. Do not bake one into the Warden server. At most, a separate
+  parent-side bridge could unlock before a session and re-lock afterwards.
 - **Cloudflare caches the APK by extension.** The updater appends `?v=<versionCode>` and
   the server sends `no-store`; both are required or a freshly published build stays
   invisible for hours.
@@ -154,6 +311,14 @@ refuses with the reason rather than starting a session that would never produce 
   later, find the correct API first rather than assuming.
 - **Compose cannot smart-cast a delegated property.** `state.label` inside a null check
   fails with "smart cast is impossible" — capture it into a local first.
+
+- **A parent's socket dying with 1006 a few seconds into a listen is usually the screen
+  timing out, not the child.** The parent app has no foreground service by design, so
+  backgrounding it ends the session; the server records `disconnect`. `ListenScreen` now
+  sets `keepScreenOn` while Connecting/Listening. A healthy session can still be silent:
+  an old child (pre-1.14) streams silence during a call, and the system mic toggle is
+  reported as `mic_muted` only in v1.15+. Read the child's `appVersion` and the session's
+  `endReason` before blaming the relay.
 
 ## Testing
 
@@ -187,6 +352,10 @@ android/warden/app/src/test/kotlin/com/warden/
 ├── child/OutboxStoreTest         the durable queue (Robolectric)
 ├── child/PermissionLadderTest    step order and the optional/required split
 └── models/ModelsTest             DTO parsing and null tolerance
+android/warden/core/src/main/kotlin/com/warden/   shared REST/socket/audio/DTOs/Prefs
+android/warden/core/src/test/kotlin/com/warden/   the moved client/model/audio tests
+android/warden/wear/src/main/kotlin/com/warden/wear/  Wear app: screens, session, link
+android/warden/wear/src/test/kotlin/com/warden/wear/  ListenActionTest
 ```
 
 ### Conventions

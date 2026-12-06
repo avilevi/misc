@@ -154,6 +154,8 @@ function deviceView(d, byId) {
     label: d.label,
     online,
     micReady: d.micReady,
+    micState: d.micState ?? null,
+    callCapture: Boolean(d.callCapture),
     fgsTypes: d.fgsTypes,
     fgsTypeNames: FGS_TYPE_NAMES(d.fgsTypes ?? 0),
     batteryPct: d.batteryPct,
@@ -177,8 +179,13 @@ function deviceView(d, byId) {
         }
       : null,
     // Surfaced because it is the single most useful thing to know about a child device:
-    // whether a parent asking to listen would work right now.
-    listeningAvailable: d.role === 'child' && d.micReady && online,
+    // whether a parent asking to listen would work right now. A busy microphone is
+    // only a blocker when the call-capture capability is absent.
+    listeningAvailable:
+      d.role === 'child' &&
+      d.micReady &&
+      online &&
+      (!['in_call', 'in_use'].includes(d.micState) || Boolean(d.callCapture)),
   };
 }
 

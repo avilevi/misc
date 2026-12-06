@@ -31,6 +31,11 @@ class AudioSessionManagerTest {
         override val bytesPerFrame: Int = 2048,
         private val failWith: Int? = null,
         private val throwOnStart: Exception? = null,
+        /** 0x7f by default so the call-capture probe does not read digital silence. */
+        private val fillByte: Byte = 0x7f,
+        override val ownSessionId: Int? = null,
+        /** Lets a test change state while the loop is still running. */
+        private val readDelayMs: Long = 0,
     ) : AudioSource {
         var startedCount = 0
         var stoppedCount = 0
@@ -38,6 +43,12 @@ class AudioSessionManagerTest {
 
         override var isRunning: Boolean = false
             private set
+
+        /** Set by a test to make the platform's concurrent-capture policy mute us. */
+        @Volatile
+        var silenced: Boolean = false
+
+        override val isSilenced: Boolean get() = silenced
 
         override fun start() {
             throwOnStart?.let { throw it }
@@ -51,13 +62,37 @@ class AudioSessionManagerTest {
                 isRunning = false
                 return 0
             }
+            if (readDelayMs > 0) Thread.sleep(readDelayMs)
             served++
+            val size = minOf(bytesPerFrame, into.size)
+            for (i in 0 until size) into[i] = fillByte
             return bytesPerFrame
         }
 
         override fun stop() {
             stoppedCount++
             isRunning = false
+        }
+    }
+
+    private class FakeGate(
+        var available: Boolean = false,
+        var overlaySucceeds: Boolean = false,
+    ) : CallCaptureGate {
+        var overlaysAcquired = 0
+            private set
+        var overlaysReleased = 0
+            private set
+
+        override fun available(): Boolean = available
+
+        override fun acquireOverlay(): Boolean {
+            overlaysAcquired++
+            return overlaySucceeds
+        }
+
+        override fun releaseOverlay() {
+            overlaysReleased++
         }
     }
 
@@ -122,12 +157,18 @@ class AudioSessionManagerTest {
         source: FakeSource = FakeSource(),
         encoder: AudioEncoder? = FakeEncoder(),
         onState: (AudioSessionManager.Active?) -> Unit = {},
+        micState: () -> MicState = { MicState.FREE },
+        callSource: FakeSource = FakeSource(),
+        gate: CallCaptureGate = CallCaptureGate.Unavailable,
     ): AudioSessionManager =
         AudioSessionManager(
             sink = sink,
             onStateChanged = onState,
             sourceFactory = { source },
             encoderFactory = { encoder },
+            micStateProvider = { micState() },
+            callSourceFactory = { callSource },
+            callCaptureGate = gate,
         ).also(managers::add)
 
     /** The loop runs on its own thread; wait for it rather than sleeping blindly. */
@@ -196,6 +237,146 @@ class AudioSessionManagerTest {
 
         assertTrue(awaitUntil { sink.frames.isNotEmpty() })
         assertEquals(1, sink.ready.size)
+    }
+
+    @Test
+    fun `a call refuses the session instead of streaming silence`() {
+        // Without this, the child opens a capture that the platform feeds silence
+        // and the parent has no way to tell it from an empty room.
+        val sink = RecordingSink()
+        val source = FakeSource()
+        val gate = FakeGate(available = false)
+        val manager = manager(
+            sink,
+            source = source,
+            micState = { MicState.IN_CALL },
+            gate = gate,
+        )
+
+        assertFalse(manager.start(7))
+        assertEquals(listOf("7:in_call"), sink.stops)
+        assertEquals(0, source.startedCount)
+        assertTrue("no ready frame for a session that never started", sink.ready.isEmpty())
+    }
+
+    @Test
+    fun `another app holding the microphone refuses with mic_busy`() {
+        val sink = RecordingSink()
+        val manager = manager(sink, micState = { MicState.IN_USE })
+
+        assertFalse(manager.start(8))
+        assertEquals(listOf("8:mic_busy"), sink.stops)
+    }
+
+    @Test
+    fun `call capture opens the voice-recognition source, not the normal one`() {
+        val sink = RecordingSink()
+        val normal = FakeSource()
+        val call = FakeSource(frames = 40)
+        val gate = FakeGate(available = true)
+        val manager = manager(
+            sink,
+            source = normal,
+            micState = { MicState.IN_CALL },
+            callSource = call,
+            gate = gate,
+        )
+
+        assertTrue(manager.start(9))
+        assertTrue(awaitUntil { sink.frames.isNotEmpty() })
+        assertEquals(0, normal.startedCount)
+        assertEquals(1, call.startedCount)
+        assertTrue("the session is marked as call capture", manager.active?.callCapture == true)
+    }
+
+    @Test
+    fun `a call starting mid-session ends it with in_call`() {
+        val sink = RecordingSink()
+        var state = MicState.FREE
+        val manager = manager(
+            sink,
+            source = FakeSource(frames = 500, readDelayMs = 1),
+            micState = { state },
+        )
+
+        assertTrue(manager.start(10))
+        assertTrue(awaitUntil { sink.frames.size >= 2 })
+
+        state = MicState.IN_CALL
+        assertTrue(awaitUntil { sink.stops.contains("10:in_call") })
+    }
+
+    @Test
+    fun `silenced call capture tries the overlay once, then reports call_blocked`() {
+        // The AOSP policy accepts a foreground-service UID, so the overlay is only
+        // for OEMs that insist on a visible window. When it does not help, the
+        // parent must be told the platform refused — not left with silence.
+        val sink = RecordingSink()
+        val call = FakeSource(frames = 500).apply { silenced = true }
+        val gate = FakeGate(available = true, overlaySucceeds = false)
+        val manager = manager(
+            sink,
+            micState = { MicState.IN_CALL },
+            callSource = call,
+            gate = gate,
+        )
+
+        assertTrue(manager.start(11))
+        assertTrue(awaitUntil { sink.stops.contains("11:call_blocked") })
+        assertEquals(1, gate.overlaysAcquired)
+        assertTrue("the overlay is released on teardown", gate.overlaysReleased >= 1)
+    }
+
+    @Test
+    fun `digital silence in call capture is reported rather than streamed`() {
+        // Some platforms return silence without setting isClientSilenced. All-zero
+        // PCM is not a room; it is a denied capture.
+        val sink = RecordingSink()
+        val call = FakeSource(frames = 500, fillByte = 0)
+        val manager = manager(
+            sink,
+            micState = { MicState.IN_CALL },
+            callSource = call,
+            gate = FakeGate(available = true, overlaySucceeds = false),
+        )
+
+        assertTrue(manager.start(12))
+        assertTrue(awaitUntil { sink.stops.contains("12:call_blocked") })
+    }
+
+    @Test
+    fun `a system-muted microphone ends with mic_muted`() {
+        // The Android microphone toggle (or sensor privacy) silences the capture
+        // while leaving the microphone apparently free. That is another route to
+        // a healthy-looking silent session, and it must be named.
+        val sink = RecordingSink()
+        val source = FakeSource(frames = 500).apply { silenced = true }
+        val manager = manager(sink, source = source, micState = { MicState.FREE })
+
+        assertTrue(manager.start(14))
+        assertTrue(awaitUntil { sink.stops.contains("14:mic_muted") })
+    }
+
+    @Test
+    fun `losing the microphone to a call is reported as in_call`() {
+        // The first two probes are the start check and the loop's periodic check;
+        // the third is the dead-object mapping, which is the path under test.
+        val sink = RecordingSink()
+        var probes = 0
+        val manager = manager(
+            sink,
+            source = FakeSource(
+                frames = 500,
+                failWith = AudioCapturer.ERROR_DEAD_OBJECT,
+            ),
+            micState = {
+                probes++
+                if (probes <= 2) MicState.FREE else MicState.IN_CALL
+            },
+        )
+
+        assertTrue(manager.start(13))
+        assertTrue(awaitUntil { sink.stops.contains("13:in_call") })
     }
 
     // ── Streaming ─────────────────────────────────────────────────────────────

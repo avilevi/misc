@@ -106,6 +106,29 @@ fun DeviceDetailScreen(
                 text = hebrew("בקש החזרת האזנה", "Ask to restore listening"),
                 onClick = { vm.requestLocation(deviceId) },
             )
+        } else if (device.micInCall) {
+            WarningBanner(
+                if (device.callCapture) {
+                    hebrew(
+                        "הילד נמצא בשיחה. אפשר להאזין לצד של הילד ולחדר — לא לצד השני בשיחה.",
+                        "The child is on a call. You can listen to the child's side and the room — not the other party.",
+                    )
+                } else {
+                    hebrew(
+                        "הילד נמצא בשיחה. כדי להאזין בזמן שיחה יש להפעיל את שירות הנגישות בטלפון של הילד.",
+                        "The child is on a call. To listen during a call, enable the accessibility service on the child's phone.",
+                    )
+                }
+            )
+            VSpace(12)
+        } else if (device.micInUse) {
+            WarningBanner(
+                hebrew(
+                    "אפליקציה אחרת משתמשת במיקרופון.",
+                    "Another app is using the microphone.",
+                )
+            )
+            VSpace(12)
         }
 
         VSpace(20)
@@ -141,7 +164,7 @@ fun DeviceDetailScreen(
         // Only offered when it would actually work. The server refuses when the phone
         // cannot hold the microphone, and a button that leads to a refusal is worse than
         // one that explains itself.
-        if (device.role == "child" && device.micReady) {
+        if (device.role == "child" && device.canAttemptListen) {
             PrimaryButton(
                 text = hebrew("האזן עכשיו", "Listen now"),
                 onClick = onOpenListen,

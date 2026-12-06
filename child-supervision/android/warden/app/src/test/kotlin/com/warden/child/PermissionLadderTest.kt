@@ -35,6 +35,7 @@ class PermissionLadderTest {
                 "location_background",
                 "notification_policy",
                 "battery",
+                "accessibility_call_capture",
                 "oem_autostart",
                 "enable",
             ),
@@ -103,9 +104,19 @@ class PermissionLadderTest {
     }
 
     @Test
+    fun `the accessibility call-capture step is optional`() {
+        // Listening during a call is a bonus, not a requirement for monitoring. A
+        // parent who cannot find the accessibility toggle (or whose Android build
+        // greys it out) must still be able to finish onboarding.
+        val step = PermissionLadder.childLadder(ctx)
+            .first { it.id == "accessibility_call_capture" }
+        assertFalse(step.isRequired)
+    }
+
+    @Test
     fun `every other child step is required`() {
         val optional = PermissionLadder.childLadder(ctx).filter { !it.isRequired }.map { it.id }
-        assertEquals(listOf("oem_autostart"), optional)
+        assertEquals(listOf("accessibility_call_capture", "oem_autostart"), optional)
     }
 
     @Test
@@ -140,7 +151,7 @@ class PermissionLadderTest {
         // Guard against a step whose construction itself throws on a fresh install.
         // Robolectric starts with nothing granted, so this is the fresh-install case.
         val steps = PermissionLadder.childLadder(ctx)
-        assertEquals(8, steps.size)
+        assertEquals(9, steps.size)
 
         // And every isSatisfied check answers rather than throwing.
         for (step in steps) {

@@ -1,5 +1,7 @@
 package com.warden.ui.child
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.warden.api.LinkState
@@ -56,6 +59,7 @@ fun ChildStatusScreen(
     val state by vm.state.collectAsState()
     val link by vm.link.collectAsState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -191,7 +195,34 @@ fun ChildStatusScreen(
                     hebrew("פטור מסוללה", "Battery exemption"),
                     yesNo(state.batteryExempt),
                 )
+                VSpace(8)
+                KeyValueRow(
+                    hebrew("האזנה לשיחות", "Call listening"),
+                    yesNo(state.callCapture),
+                )
             }
+        }
+
+        if (!state.callCapture) {
+            VSpace(12)
+            PrimaryButton(
+                text = hebrew("הפעל האזנה לשיחות", "Enable call listening"),
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                },
+            )
+            VSpace(6)
+            Text(
+                hebrew(
+                    "אם המתג אפור: פרטי האפליקציה → ⋮ → אפשר הגדרות מוגבלות.",
+                    "If the toggle is greyed out: App info → ⋮ → Allow restricted settings.",
+                ),
+                color = WardenTextSecondary,
+                fontSize = 12.sp,
+            )
         }
 
         VSpace(20)

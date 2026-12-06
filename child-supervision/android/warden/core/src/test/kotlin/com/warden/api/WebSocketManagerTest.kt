@@ -14,6 +14,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -316,5 +317,34 @@ class WebSocketManagerTest {
 
         assertTrue("expected a terminal state, got $link", link is LinkState.Fatal)
         assertTrue((link as LinkState.Fatal).needsSignIn)
+    }
+
+    // ── Device parsing ────────────────────────────────────────────────────────
+
+    @Test
+    fun `device parsing carries the live microphone fields`() {
+        // The live device list is built by this parser, not by Moshi. A field the
+        // DTO knows about but the parser forgets is null on every push, and the
+        // parent's Listen button silently keeps the old behaviour.
+        val device = parseDeviceJson(
+            JSONObject(
+                """{"device_id":"abc","mic_ready":true,"mic_state":"in_call","call_capture":true}"""
+            )
+        )
+
+        assertEquals("abc", device.deviceId)
+        assertTrue(device.micReady)
+        assertEquals("in_call", device.micState)
+        assertTrue(device.callCapture)
+        assertTrue(device.micInCall)
+    }
+
+    @Test
+    fun `device parsing defaults an omitted live state`() {
+        val device = parseDeviceJson(JSONObject("""{"device_id":"abc"}"""))
+
+        assertNull(device.micState)
+        assertFalse(device.callCapture)
+        assertFalse("an older child keeps the mic_ready rule", device.canAttemptListen)
     }
 }

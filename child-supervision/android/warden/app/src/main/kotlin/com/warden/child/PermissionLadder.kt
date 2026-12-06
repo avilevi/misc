@@ -12,6 +12,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.warden.service.CallCaptureAccessibilityService
 import com.warden.service.ServiceState
 
 /**
@@ -129,6 +130,19 @@ object PermissionLadder {
             rationaleEn = "Without it Android suspends network access during deep sleep and commands are delayed indefinitely.",
             action = StepAction.Settings(batteryOptimisationIntent(ctx)),
             isSatisfied = { c -> isIgnoringBatteryOptimisations(c) },
+        ),
+        LadderStep(
+            id = "accessibility_call_capture",
+            titleHe = "האזנה לשיחות",
+            titleEn = "Call listening",
+            rationaleHe = "כדי להאזין כשהילד בשיחה. אנדרואיד מאפשרת הקלטה שנייה בזמן שיחה רק לשירות נגישות — ההקלטה היא של הצד של הילד והחדר, לא של הצד השני. אם המתג אפור, יש לאשר \"הגדרות מוגבלות\" בפרטי האפליקציה.",
+            rationaleEn = "To listen while the child is on a call. Android allows a second capture during a call only for an accessibility service — it captures the child's side and the room, not the other party. If the toggle is greyed out, allow restricted settings in App info.",
+            action = StepAction.Settings(
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ),
+            isSatisfied = { c -> CallCaptureAccessibilityService.isEnabled(c) },
+            isRequired = false,
         ),
         LadderStep(
             id = "oem_autostart",

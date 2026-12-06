@@ -4,9 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.warden.Prefs
 import com.warden.api.LinkState
+import com.warden.audio.AndroidMicStateProbe
+import com.warden.audio.MicState
 import com.warden.child.LocationSource
 import com.warden.child.OutboxStore
 import com.warden.child.PermissionLadder
+import com.warden.service.CallCaptureAccessibilityService
 import com.warden.service.FgsTypes
 import com.warden.service.MonitorController
 import com.warden.service.MonitorService
@@ -27,6 +30,8 @@ data class ChildStatusState(
     val hasBackgroundLocation: Boolean = false,
     val hasNotificationPolicy: Boolean = false,
     val batteryExempt: Boolean = false,
+    val callCapture: Boolean = false,
+    val micState: MicState? = null,
     val label: String? = null,
 )
 
@@ -57,6 +62,10 @@ class ChildStatusViewModel(app: Application) : AndroidViewModel(app) {
             hasBackgroundLocation = LocationSource.hasBackgroundLocation(ctx),
             hasNotificationPolicy = PermissionLadder.hasNotificationPolicyAccess(ctx),
             batteryExempt = PermissionLadder.isIgnoringBatteryOptimisations(ctx),
+            callCapture = CallCaptureAccessibilityService.isReady(ctx),
+            micState = runCatching {
+                AndroidMicStateProbe(ctx).current(MonitorService.captureSessionId)
+            }.getOrNull(),
             label = runCatching { runBlocking { Prefs.getDeviceLabel(ctx) } }.getOrNull(),
         )
     }

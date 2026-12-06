@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,6 +72,15 @@ fun ListenScreen(
     val state by ParentSession.listen.collectAsState()
     val devices by ParentSession.devices.collectAsState()
     val device = devices.firstOrNull { it.deviceId == deviceId }
+
+    // A parent's socket dies when the app leaves the foreground, and the screen
+    // timing out is the usual way that happens mid-session. Keep it awake while
+    // connecting or listening; release it the moment the session ends.
+    val view = LocalView.current
+    DisposableEffect(state.isActive) {
+        view.keepScreenOn = state.isActive
+        onDispose { view.keepScreenOn = false }
+    }
 
     // The countdown and the elapsed time both need a tick. One shared timer rather than
     // two, and it stops when nothing is running.
@@ -175,6 +186,54 @@ fun ListenScreen(
                 ),
             )
             VSpace(16)
+        } else if (device != null) {
+            // Why the button is blocked, or what call listening will actually be.
+            // A parent who expects the other side of the call is being set up to
+            // misunderstand silence, so this is not optional copy.
+            when {
+                device.micInCall && !device.callCapture -> {
+                    WarningBanner(
+                        hebrew(
+                            "הילד נמצא בשיחה. כדי להאזין בזמן שיחה יש להפעיל את שירות הנגישות " +
+                                "בטלפון של הילד (הגדרות → נגישות → Warden).",
+                            "The child is on a call. To listen during a call, enable the accessibility " +
+                                "service on the child's phone (Settings → Accessibility → Warden).",
+                        ),
+                    )
+                    VSpace(16)
+                }
+
+                device.micInCall && device.callCapture -> {
+                    WarningBanner(
+                        hebrew(
+                            "הילד בשיחה — ההאזנה היא לצד של הילד ולחדר, לא לצד השני בשיחה.",
+                            "The child is on a call — call listening captures the child's side and the room, " +
+                                "not the other party.",
+                        ),
+                    )
+                    VSpace(16)
+                }
+
+                device.micInUse && !device.callCapture -> {
+                    WarningBanner(
+                        hebrew(
+                            "אפליקציה אחרת משתמשת במיקרופון.",
+                            "Another app is using the microphone.",
+                        ),
+                    )
+                    VSpace(16)
+                }
+
+                device.micInUse && device.callCapture -> {
+                    WarningBanner(
+                        hebrew(
+                            "המיקרופון בשימוש — Warden ינסה להאזין דרך שירות הנגישות.",
+                            "The microphone is in use — Warden will try through the accessibility service.",
+                        ),
+                    )
+                    VSpace(16)
+                }
+            }
         }
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -203,9 +262,10 @@ private fun ListenButton(
 ) {
     val listening = state.phase == ListenState.Phase.Listening
     val connecting = state.phase == ListenState.Phase.Connecting
-    // The server refuses when the phone cannot hold the microphone, so the button says so
-    // rather than letting the parent tap it and be told afterwards.
-    val blocked = device != null && !device.micReady
+    // The server refuses when the phone cannot hold the microphone, and the
+    // child refuses when a call or another app owns it. The button says so rather
+    // than letting the parent tap it and be told afterwards.
+    val blocked = device != null && !device.canAttemptListen
 
     val background = when {
         listening -> WardenDanger
@@ -239,7 +299,16 @@ private fun ListenButton(
                 when {
                     connecting -> hebrew("מתחבר…", "Connecting…")
                     listening -> hebrew("הפסק", "Stop")
-                    blocked -> hebrew("האזנה אינה זמינה", "Listening unavailable")
+                    blocked -> when {
+                        // The FGS microphone type is the precondition for everything;
+                        // do not describe a call while the real problem is a missing tap.
+                        device == null || !device.micReady ->
+                            hebrew("האזנה אינה זמינה", "Listening unavailable")
+
+                        device.micInCall -> hebrew("הילד בשיחה", "Child is on a call")
+                        device.micInUse -> hebrew("המיקרופון בשימוש", "Microphone in use")
+                        else -> hebrew("האזנה אינה זמינה", "Listening unavailable")
+                    }
                     else -> hebrew("האזן עכשיו", "Listen now")
                 },
                 color = if (blocked) WardenTextSecondary else WardenTextPrimary,
@@ -266,7 +335,9 @@ private fun ListeningDetails(state: ListenState, nowSeconds: Int) {
             KeyValueRow(
                 hebrew("מצב", "Status"),
                 if (state.gaps == 0L && state.dropped == 0L) {
-                    hebrew("שומע בבירור", "Hearing clearly")
+                    // Deliberately not "hearing clearly": this only says frames are
+                    // arriving intact. Whether there is sound is the parent's ears' job.
+                    hebrew("השמע זורם", "Audio is flowing")
                 } else {
                     hebrew("יש קטיעות", "Some breaks")
                 },
@@ -279,6 +350,15 @@ private fun ListeningDetails(state: ListenState, nowSeconds: Int) {
             )
             VSpace(8)
             KeyValueRow(hebrew("קידוד", "Codec"), state.codec ?: "—")
+            VSpace(10)
+            Text(
+                hebrew(
+                    "אם לא נשמע קול, בדקו שעוצמת המדיה מוגברת ושאין חיבור בלוטות' פעיל.",
+                    "If you hear nothing, check that media volume is up and no Bluetooth output is active.",
+                ),
+                color = WardenTextSecondary,
+                fontSize = 12.sp,
+            )
 
             if (state.gaps > 0 || state.dropped > 0) {
                 VSpace(10)

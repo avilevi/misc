@@ -249,10 +249,13 @@ private fun ChildCard(
 
             VSpace(8)
 
+            // Captured into a local: DeviceDto now comes from the shared module, and
+            // Kotlin cannot smart-cast a public property across a module boundary.
+            val lastLocAt = device.lastLocAt
             Text(
                 when {
-                    device.hasFix && device.lastLocAt != null ->
-                        hebrew("מיקום עודכן ", "Location updated ") + relativeTime(device.lastLocAt)
+                    device.hasFix && lastLocAt != null ->
+                        hebrew("מיקום עודכן ", "Location updated ") + relativeTime(lastLocAt)
                     else -> hebrew("אין מיקום עדיין", "No location yet")
                 },
                 color = WardenTextSecondary,
@@ -277,6 +280,21 @@ private fun ChildCard(
                         "האזנה אינה זמינה — נדרשת הקשה על ההתראה בטלפון של הילד.",
                         "Listening unavailable — needs a tap on the notification on the child's phone.",
                     )
+                )
+            } else if ((device.micInCall || device.micInUse) && !device.callCapture) {
+                VSpace(10)
+                WarningBanner(
+                    if (device.micInCall) {
+                        hebrew(
+                            "הילד נמצא בשיחה — האזנה לשיחות כבויה.",
+                            "The child is on a call — call listening is off.",
+                        )
+                    } else {
+                        hebrew(
+                            "אפליקציה אחרת משתמשת במיקרופון.",
+                            "Another app is using the microphone.",
+                        )
+                    }
                 )
             }
 

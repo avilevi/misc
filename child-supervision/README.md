@@ -1,8 +1,9 @@
 # Warden
 
 A parental supervision system: an Android app on the parent's phone and the child's
-phone, backed by a self-hosted server, giving the parent live location, remote ringer
-and volume control, and the ability to listen in on the child's surroundings.
+phone, a Wear OS watch app for the parent, and a self-hosted server, giving the parent
+live location, remote ringer and volume control, and the ability to listen in on the
+child's surroundings.
 
 Built for supervising the user's own minor child on a phone the user controls. The
 closest commercial equivalent is findmykids.
@@ -13,7 +14,10 @@ closest commercial equivalent is findmykids.
 child-supervision/
 ├── server/          Node + Express + Prisma + PostgreSQL; HTTP API, WebSocket hub,
 │                    and the APK distribution endpoint
-├── android/warden/  the Gradle project (M2 onwards)
+├── android/warden/
+│   ├── app/         the phone APK (parent + child roles)
+│   ├── core/        shared REST client, socket, audio, DTOs and preferences
+│   └── wear/        the Wear OS watch APK (parent client)
 └── docs/
     ├── PROTOCOL.md  normative WebSocket protocol
     └── DEPLOY.md    how to run and deploy the server
@@ -28,7 +32,7 @@ and for *how long*. There is no recording feature and no retention of audio anyw
 
 ## What the platform allows, and what it doesn't
 
-Three hard Android constraints shape the whole design. They are not workarounds for
+Four hard Android constraints shape the whole design. They are not workarounds for
 laziness — they are the platform, and the app is built honestly around them:
 
 1. **A microphone foreground service cannot be started from the background.** On
@@ -48,6 +52,17 @@ laziness — they are the platform, and the app is built honestly around them:
    is no configuration in which this app silently streams a microphone. The app does not
    attempt to evade either. The indicator appears only while the mic is actually open;
    the notification is permanent.
+
+4. **A call owns the microphone.** Android never lets two ordinary apps capture at once,
+   and during a cellular or WhatsApp call the call always receives the audio; the other
+   app gets silence. Call downlink audio is behind `CAPTURE_AUDIO_OUTPUT`, a system
+   permission, and playback capture excludes voice calls. The one sanctioned exception
+   is an **accessibility service** using `VOICE_RECOGNITION`: with Warden's monitoring
+   foreground service running, it can capture the **microphone** during a call — the
+   child's side and the room, never the other party. That feature is opt-in (Settings →
+   Accessibility on the child's phone), and if the platform still silences the capture
+   the parent is told (`call_blocked`) rather than left with a silent session. The same
+   applies when the system microphone toggle is off (`mic_muted`).
 
 A consequence worth stating plainly: **listen-in stops working after a reboot** until
 someone opens Warden on the child's phone once, because boot receivers are barred from
@@ -84,9 +99,10 @@ so a missing password means nobody can see it rather than everybody can.
 ./test.sh
 ```
 
-Around 230 tests: the server's auth, pairing, device, location, command and WebSocket
-behaviour against a real PostgreSQL; and JVM unit tests for the Android logic that can be
-tested without a phone. `./test.sh server:unit` runs the fast subset with no database.
+Around 300 tests: the server's auth, pairing, device, location, command and WebSocket
+behaviour against a real PostgreSQL; and JVM unit tests for the phone, shared core and
+watch logic that can be tested without a device. `./test.sh server:unit` runs the fast
+subset with no database.
 
 See `CLAUDE.md` for the layout and the conventions for adding to it.
 
@@ -108,6 +124,45 @@ update that the child's phone accepts as genuine, inheriting a persistent
 microphone-capable service and the trust of the existing "Warden is active"
 notification. Back up `~/.android-keys/warden-release.jks` somewhere else; losing it
 means the app can no longer be updated in place, only uninstalled and re-paired.
+
+## Wear OS watch app
+
+A second parent client for a Wear OS watch: the family's children, a live map, and
+listen-in. It is **standalone after one hand-off** — it talks to the server over the
+watch's own Wi-Fi or LTE, and the phone is not needed.
+
+1. Install `server/downloads/warden-watch.apk` on the watch.
+2. Open Warden on the watch once.
+3. On the phone: Settings → *Wear OS watch* → *Send settings to the watch*.
+
+The phone sends a short-lived access token over the Wearable Data Layer; the watch
+exchanges it at `POST /auth/watch-session` for a refresh token of its own. Sharing the
+phone's refresh token would make the two clients invalidate each other on every
+rotation. The two APKs must share the phone's `applicationId` **and** signing key, or
+the Data Layer silently drops every message — `build-watch.sh` checks the watch's
+certificate against the published phone APK. A debug watch pairs only with a debug
+phone.
+
+Listening uses a `mediaPlayback` foreground service so it survives the watch screen
+turning off. Audio is relayed and discarded exactly as on the phone.
+
+```bash
+cd android/warden
+./build-watch.sh
+```
+
+The build machine usually cannot reach the watch. Push the APK to the phone and install
+it from the phone's Termux over wireless debugging; the watch's port rotates and
+re-pairing is needed after a reset.
+
+**Status (2026-11-09):** installed and verified on the Galaxy Watch Ultra. The server is
+deployed, the phone is on v1.16 and the watch on v1.7. The Settings hand-off links the
+watch, and the children list and live map (marker + trail) work. The listen path starts
+and the watch opens the AAC stream, but recent sessions end `mic_muted` because the
+child's phone is **Family Link-locked**, which silences the mic at the OS level; v1.7 now
+displays that reason on the watch instead of silently reverting. Family Link's app lists
+generally do not cover sideloaded apps, so Warden cannot be exempted there — unlock the
+device for a listening session. Audio by ear is not confirmed by me.
 
 ## Testing without a phone
 
@@ -140,23 +195,25 @@ screen sends the link and the pairing code together.
 |---|---|
 | **M1** server, Docker, auth, pairing, WebSocket hub | **done** |
 | **M2** child location → parent live map | **done** |
-| **M3** remote ringer and volume | not started |
-| **M4** listen-in audio | not started |
-| **M5** hardening (OEM battery, watchdog, self-update) | not started |
+| **M3** remote ringer and volume | skipped |
+| **M4** listen-in audio, call-aware | built; not confirmed by ear |
+| **M5** hardening (OEM battery, watchdog, self-update) | in progress |
 | **M6** web parent dashboard | not started |
+| **Wear OS watch app** | built and unit-tested; not yet on the watch |
 
 M2 shipped: the Android app in both roles, device pairing, the permission ladder,
 `MonitorService` with its FULL/DEGRADED type state machine, the location outbox, and the
-parent's device list and osmdroid map. Command dispatch is wired end to end on the server
-and returns `not implemented yet` from the device — that is M3's work, and a parent
-seeing an honest failure is better than one seeing a false success.
+parent's device list and osmdroid map. M4 is built end to end — the relay is verified
+against the live server with real sockets — but no one has confirmed the audio by ear.
+M5's self-update path is in use; the remaining hardening and the M6 dashboard are still
+open.
 
-**Not yet exercised on a real device.** The APK builds, signs and installs, and its
-manifest has been verified at the artifact level (`foregroundServiceType=0x40000088`,
-`stopWithTask=false`), but nothing here has run on a phone. In particular the assumption
-M4 rests on — that holding the microphone FGS type without an active `AudioRecord` does
-not light the privacy indicator — is still unverified. It is the first task of M4 for
-exactly that reason.
+**The phone app is in use; the watch app is not yet on hardware.** The child and parent
+phones are running published builds. The watch APK's manifest and signing certificate
+are verified at the artifact level (`com.warden`, minSdk 34, `android.hardware.type.watch`,
+`foregroundServiceType=mediaPlayback`), but nothing in `wear/` has run on the watch yet.
+It needs `POST /auth/watch-session` deployed and the phone APK with the *Send settings*
+section published first.
 
 The plan of record is the approved plan document; `docs/PROTOCOL.md` is the normative
 protocol reference and `server/src/websocket/protocol.js` is its source of truth.

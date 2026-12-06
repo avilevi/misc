@@ -20,6 +20,8 @@ android/warden/local.properties
 android/warden/.gradle/
 android/warden/build/
 android/warden/app/build/
+android/warden/core/build/
+android/warden/wear/build/
 android/warden/.idea/
 android/warden/captures/
 *.iml
@@ -27,6 +29,7 @@ android/warden/captures/
 # ── Build output published by build-and-publish.sh ────────────────────────────
 server/downloads/*.apk
 server/downloads/version.json
+server/downloads/watch-version.json
 
 # ── Prisma ────────────────────────────────────────────────────────────────────
 server/prisma/*.db

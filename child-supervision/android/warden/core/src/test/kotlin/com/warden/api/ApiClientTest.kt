@@ -3,6 +3,7 @@ package com.warden.api
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.warden.Prefs
+import com.warden.models.DeviceInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -274,6 +275,55 @@ class ApiClientTest {
             "a login carrying the old session's bearer token is wrong",
             sent.getHeader("Authorization"),
         )
+    }
+
+    // ── The watch hand-off ────────────────────────────────────────────────────
+
+    @Test
+    fun `a watch session carries the phone token, not the stored one`() {
+        // The watch has no session of its own when it makes this call. If the interceptor
+        // attached (or overwrote with) a token from Prefs, the exchange would either be
+        // unauthenticated or authorised by the wrong install entirely.
+        server.enqueue(
+            json("""{"access_token":"watch-access","refresh_token":"watch-refresh","expires_in":1800,"device_id":"watch-1"}""")
+        )
+
+        runBlocking {
+            ApiClient(ctx).watchSession(
+                phoneAccessToken = "phone-access-token",
+                device = DeviceInfo(installId = "watch-install-123", label = "Watch"),
+            )
+        }
+
+        val sent = server.takeRequest()
+        assertEquals("/api/v1/auth/watch-session", sent.path)
+        assertEquals("Bearer phone-access-token", sent.getHeader("Authorization"))
+        val body = sent.body.readUtf8()
+        assertTrue(
+            "the watch's own install id must be in the body, got $body",
+            body.contains("\"install_id\":\"watch-install-123\""),
+        )
+    }
+
+    @Test
+    fun `a rejected watch session is reported without a refresh`() {
+        // A 401 here means the phone's hand-off token expired. Refreshing this install's
+        // token would not help — the watch may not even have one yet — so it must be
+        // reported, exactly like a failed login.
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"Invalid token"}"""))
+
+        val error = runCatching {
+            runBlocking {
+                ApiClient(ctx).watchSession(
+                    phoneAccessToken = "expired",
+                    device = DeviceInfo(installId = "watch-install-123"),
+                )
+            }
+        }.exceptionOrNull()
+
+        assertNotNull(error)
+        assertEquals(401, (error as ApiException).statusCode)
+        assertEquals("only the exchange should have been attempted", 1, server.requestCount)
     }
 
     // ── Request bodies ────────────────────────────────────────────────────────

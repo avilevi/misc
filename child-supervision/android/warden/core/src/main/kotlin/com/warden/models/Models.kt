@@ -63,6 +63,14 @@ data class SessionResponse(
 
 data class RefreshRequest(@Json(name = "refresh_token") val refreshToken: String)
 
+/**
+ * Mint a session for a secondary parent client (the Wear OS watch).
+ *
+ * Authenticated by the phone's short-lived access token, so there is no password to send
+ * and no shared refresh token for the two clients to invalidate for each other.
+ */
+data class WatchSessionRequest(val device: DeviceInfo)
+
 // ── Pairing ───────────────────────────────────────────────────────────────────
 
 data class CreateCodeRequest(@Json(name = "label_hint") val labelHint: String? = null)
@@ -113,6 +121,16 @@ data class DeviceDto(
      * must branch on this rather than assuming audio is available.
      */
     @Json(name = "mic_ready") val micReady: Boolean = false,
+    /**
+     * What the microphone is doing right now: "free", "in_call" or "in_use".
+     * Null from an older child and treated as free.
+     */
+    @Json(name = "mic_state") val micState: String? = null,
+    /**
+     * The child has the call-capture accessibility service enabled. A
+     * capability to try, not a promise that Android will deliver audio.
+     */
+    @Json(name = "call_capture") val callCapture: Boolean = false,
     @Json(name = "battery_pct") val batteryPct: Int? = null,
     @Json(name = "is_charging") val isCharging: Boolean? = null,
     val model: String? = null,
@@ -125,6 +143,19 @@ data class DeviceDto(
 ) {
     val isChild: Boolean get() = role == "child"
     val hasFix: Boolean get() = lastLat != null && lastLon != null
+
+    val micInCall: Boolean get() = micState == "in_call"
+    val micInUse: Boolean get() = micState == "in_use"
+
+    /**
+     * Whether a listen-in request has any chance right now.
+     *
+     * An older child reports no `mic_state`; for it the old rule — micReady alone —
+     * still applies. When the state is known, the request is blocked during a call
+     * or another app's capture unless the child can attempt call capture.
+     */
+    val canAttemptListen: Boolean
+        get() = micReady && (!(micInCall || micInUse) || callCapture)
 }
 
 data class DevicesResponse(val devices: List<DeviceDto> = emptyList())

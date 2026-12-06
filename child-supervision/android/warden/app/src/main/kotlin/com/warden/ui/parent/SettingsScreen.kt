@@ -200,6 +200,11 @@ fun SettingsScreen(
         }
 
         VSpace(20)
+        SectionTitle(hebrew("שעון Wear OS", "Wear OS watch"))
+        VSpace(10)
+        WatchSettingsCard()
+
+        VSpace(20)
         SectionTitle(hebrew("שרת", "Server"))
         VSpace(10)
         Card {
