@@ -1,7 +1,29 @@
-date: 2026-03-29
-summary: Week 1 - Day A - Thruster
+date: 2026-07-18
+summary: Week 1 — Full
 description:
-  Week 1
+Week 1
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 51kg
+  Overhead Squat: 4x5 @ 44kg
+  Bench Press: 3x8 @ 62kg
+  Barbell Row: 4x6 @ 56kg
+  Barbell Curl: 3x10 @ 29.5kg
+---
+date: 2026-07-21
+summary: Week 2 — Core
+description:
+Week 2
 
   --------------------
   Warm-up (5 min):
@@ -9,195 +31,17 @@ description:
     Ankle mobility (knee-to-wall)
     PVC/band shoulder dislocates
     Air squats x10
-    Empty bar hang power clean x5
+    Empty bar thruster x5
+    Empty bar bench press x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 55kg
-  Thruster: 5x3 @ 42.5kg
-  Front Squat: 4x4 @ 67.5kg
-  Romanian Deadlift: 3x8 @ 65kg
-  Pull-ups: 3 sets to failure
+  Thruster: 5x4 @ 51kg
+  Bench Press: 3x8 @ 62kg
 ---
-date: 2026-03-31
-summary: Week 1 - Day B - Press and Pull
+date: 2026-07-23
+summary: Week 2 — Power
 description:
-  Week 1
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Push Press: 4x5 @ 50kg
-  Overhead Press: 3x6 @ 42.5kg
-  Bench Press: 3x8 @ 56kg
-  Barbell Row: 4x6 @ 42.5kg
----
-date: 2026-04-02
-summary: Week 1 - Day A - Thruster
-description:
-  Week 1
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Air squats x10
-    Empty bar hang power clean x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 55kg
-  Thruster: 5x3 @ 42.5kg
-  Front Squat: 4x4 @ 67.5kg
-  Romanian Deadlift: 3x8 @ 65kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-04-05
-summary: Week 2 - Day B - Press and Pull
-description:
-  Week 2
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Push Press: 4x5 @ 50kg
-  Overhead Press: 3x6 @ 42.5kg
-  Bench Press: 3x8 @ 56kg
-  Barbell Row: 4x6 @ 42.5kg
----
-date: 2026-04-07
-summary: Week 2 - Day A - Thruster
-description:
-  Week 2
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Air squats x10
-    Empty bar hang power clean x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 55kg
-  Thruster: 5x3 @ 42.5kg
-  Front Squat: 4x4 @ 67.5kg
-  Romanian Deadlift: 3x8 @ 65kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-04-09
-summary: Week 2 - Day B - Press and Pull
-description:
-  Week 2
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Push Press: 4x5 @ 50kg
-  Overhead Press: 3x6 @ 42.5kg
-  Bench Press: 3x8 @ 56kg
-  Barbell Row: 4x6 @ 42.5kg
----
-date: 2026-04-12
-summary: Week 3 - Day A - Thruster
-description:
-  Week 3
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Air squats x10
-    Empty bar hang power clean x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 56.5kg
-  Thruster: 5x3 @ 42.5kg
-  Front Squat: 4x4 @ 68.5kg
-  Romanian Deadlift: 3x8 @ 65kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-04-14
-summary: Week 3 - Day B - Press and Pull
-description:
-  Week 3
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Push Press: 4x5 @ 51kg
-  Overhead Press: 3x6 @ 43kg
-  Bench Press: 3x8 @ 57kg
-  Barbell Row: 4x6 @ 43.5kg
----
-date: 2026-04-16
-summary: Week 3 - Day A - Thruster
-description:
-  Week 3
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Air squats x10
-    Empty bar hang power clean x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 56.5kg
-  Thruster: 5x3 @ 42.5kg
-  Front Squat: 4x4 @ 68.5kg
-  Romanian Deadlift: 3x8 @ 65kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-04-19
-summary: Week 4 - Day B - Press and Pull
-description:
-  Week 4
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Push Press: 4x5 @ 51kg
-  Overhead Press: 3x6 @ 43kg
-  Bench Press: 3x8 @ 57kg
-  Barbell Row: 4x6 @ 50kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-04-21
-summary: Week 4 - Day A - Thruster
-description:
-  Week 4
+Week 2
 
   --------------------
   Warm-up (5 min):
@@ -207,38 +51,58 @@ description:
     Wrist circles + wrist stretches x10
     Air squats x10
     Empty bar hang power clean x5
+    Empty bar overhead press x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 57kg
-  Thruster: 5x4 @ 45kg
-  Overhead Squat: 4x5 @ 38kg
-  Front Squat: 4x4 @ 70kg
-  Romanian Deadlift: 3x8 @ 70kg
+  Hang Power Clean: 5x3 @ 54.5kg
+  Front Squat: 4x4 @ 76kg
+  Romanian Deadlift: 3x8 @ 77kg
+  Overhead Press: 3x6 @ 47kg
 ---
-date: 2026-04-23
-summary: Week 4 - Day B - Press and Pull
+date: 2026-07-25
+summary: Week 2 — Full
 description:
-  Week 4
+Week 2
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar overhead press x5
-    Empty bar barbell row x5
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Push Press: 4x5 @ 51kg
-  Overhead Press: 3x6 @ 43kg
-  Bench Press: 3x8 @ 57kg
-  Barbell Row: 4x6 @ 50kg
-  Pull-ups: 3 sets to failure
+  Thruster: 5x4 @ 51kg
+  Overhead Squat: 4x5 @ 44kg
+  Bench Press: 3x8 @ 62kg
+  Barbell Row: 4x6 @ 56kg
+  Barbell Curl: 3x10 @ 29.5kg
 ---
-date: 2026-04-26
-summary: Week 5 - Day A - Thruster
+date: 2026-07-28
+summary: Week 3 — Core
 description:
-  Week 5
+Week 3
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 51kg
+  Bench Press: 3x8 @ 62kg
+---
+date: 2026-07-30
+summary: Week 3 — Power
+description:
+Week 3
 
   --------------------
   Warm-up (5 min):
@@ -248,1270 +112,545 @@ description:
     Wrist circles + wrist stretches x10
     Air squats x10
     Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 54.5kg
+  Front Squat: 4x4 @ 76kg
+  Romanian Deadlift: 3x8 @ 77kg
+  Overhead Press: 3x6 @ 47kg
+---
+date: 2026-08-01
+summary: Week 3 — Full
+description:
+Week 3
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 51kg
+  Overhead Squat: 4x5 @ 45kg
+  Bench Press: 3x8 @ 62kg
+  Barbell Row: 4x6 @ 57kg
+  Barbell Curl: 3x10 @ 30.5kg
+---
+date: 2026-08-04
+summary: Week 4 — Core
+description:
+Week 4
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 52kg
+  Bench Press: 3x8 @ 63kg
+---
+date: 2026-08-06
+summary: Week 4 — Power
+description:
+Week 4
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 55.5kg
+  Front Squat: 4x4 @ 77kg
+  Romanian Deadlift: 3x8 @ 78kg
+  Overhead Press: 3x6 @ 48kg
+---
+date: 2026-08-08
+summary: Week 4 — Full
+description:
+Week 4
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 52kg
+  Overhead Squat: 4x5 @ 45kg
+  Bench Press: 3x8 @ 63kg
+  Barbell Row: 4x6 @ 57kg
+  Barbell Curl: 3x10 @ 30.5kg
+---
+date: 2026-08-11
+summary: Week 5 — Core
+description:
+Week 5
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 52kg
+  Bench Press: 3x8 @ 63kg
+---
+date: 2026-08-13
+summary: Week 5 — Power
+description:
+Week 5
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 55.5kg
+  Front Squat: 4x4 @ 77kg
+  Romanian Deadlift: 3x8 @ 78kg
+  Overhead Press: 3x6 @ 48kg
+---
+date: 2026-08-25
+summary: Week 6 — Core [DELOAD]
+description:
+Week 6 — DELOAD WEEK
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 39.5kg [DELOAD]
+  Bench Press: 3x8 @ 48kg [DELOAD]
+---
+date: 2026-08-27
+summary: Week 6 — Power [DELOAD]
+description:
+Week 6 — DELOAD WEEK
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 42kg [DELOAD]
+  Front Squat: 4x4 @ 58.5kg [DELOAD]
+  Romanian Deadlift: 3x8 @ 59kg [DELOAD]
+  Overhead Press: 3x6 @ 36.5kg [DELOAD]
+---
+date: 2026-08-29
+summary: Week 6 — Full [DELOAD]
+description:
+Week 6 — DELOAD WEEK
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 39.5kg [DELOAD]
+  Overhead Squat: 4x5 @ 34.5kg [DELOAD]
+  Bench Press: 3x8 @ 48kg [DELOAD]
+  Barbell Row: 4x6 @ 43.5kg [DELOAD]
+  Barbell Curl: 3x10 @ 23.5kg [DELOAD]
+---
+date: 2026-09-01
+summary: Week 7 — Core [DELOAD]
+description:
+Week 7 — DELOAD WEEK
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 39.5kg [DELOAD]
+  Bench Press: 3x8 @ 48kg [DELOAD]
+---
+date: 2026-09-03
+summary: Week 7 — Power [DELOAD]
+description:
+Week 7 — DELOAD WEEK
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 42kg [DELOAD]
+  Front Squat: 4x4 @ 58.5kg [DELOAD]
+  Romanian Deadlift: 3x8 @ 59kg [DELOAD]
+  Overhead Press: 3x6 @ 36.5kg [DELOAD]
+---
+date: 2026-09-05
+summary: Week 7 — Full
+description:
+Week 7
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 53kg
+  Overhead Squat: 4x5 @ 46kg
+  Bench Press: 3x8 @ 64kg
+  Barbell Row: 4x6 @ 58kg
+  Barbell Curl: 3x10 @ 31.5kg
+---
+date: 2026-09-08
+summary: Week 8 — Core
+description:
+Week 8
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 53kg
+  Bench Press: 3x8 @ 64kg
+---
+date: 2026-09-10
+summary: Week 8 — Power
+description:
+Week 8
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 56.5kg
+  Front Squat: 4x4 @ 78kg
+  Romanian Deadlift: 3x8 @ 79kg
+  Overhead Press: 3x6 @ 49kg
+---
+date: 2026-09-12
+summary: Week 8 — Full
+description:
+Week 8
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 53kg
+  Overhead Squat: 4x5 @ 46kg
+  Bench Press: 3x8 @ 64kg
+  Barbell Row: 4x6 @ 58kg
+  Barbell Curl: 3x10 @ 31.5kg
+---
+date: 2026-09-15
+summary: Week 9 — Core
+description:
+Week 9
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 53kg
+  Bench Press: 3x8 @ 64kg
+---
+date: 2026-09-17
+summary: Week 9 — Power
+description:
+Week 9
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 56.5kg
+  Front Squat: 4x4 @ 78kg
+  Romanian Deadlift: 3x8 @ 79kg
+  Overhead Press: 3x6 @ 49kg
+---
+date: 2026-09-19
+summary: Week 9 — Full
+description:
+Week 9
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 53kg
+  Overhead Squat: 4x5 @ 47kg
+  Bench Press: 3x8 @ 64kg
+  Barbell Row: 4x6 @ 59kg
+  Barbell Curl: 3x10 @ 32.5kg
+---
+date: 2026-09-22
+summary: Week 10 — Core
+description:
+Week 10
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 54kg
+  Bench Press: 3x8 @ 65kg
+---
+date: 2026-09-24
+summary: Week 10 — Power
+description:
+Week 10
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 57.5kg
+  Front Squat: 4x4 @ 79kg
+  Romanian Deadlift: 3x8 @ 80kg
+  Overhead Press: 3x6 @ 50kg
+---
+date: 2026-09-26
+summary: Week 10 — Full
+description:
+Week 10
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 54kg
+  Overhead Squat: 4x5 @ 47kg
+  Bench Press: 3x8 @ 65kg
+  Barbell Row: 4x6 @ 59kg
+  Barbell Curl: 3x10 @ 32.5kg
+---
+date: 2026-09-29
+summary: Week 11 — Core
+description:
+Week 11
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 54kg
+  Bench Press: 3x8 @ 65kg
+---
+date: 2026-10-01
+summary: Week 11 — Power
+description:
+Week 11
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 57.5kg
+  Front Squat: 4x4 @ 79kg
+  Romanian Deadlift: 3x8 @ 80kg
+  Overhead Press: 3x6 @ 50kg
+---
+date: 2026-10-03
+summary: Week 11 — Full
+description:
+Week 11
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 54kg
+  Overhead Squat: 4x5 @ 48kg
+  Bench Press: 3x8 @ 65kg
+  Barbell Row: 4x6 @ 60kg
+  Barbell Curl: 3x10 @ 33.5kg
+---
+date: 2026-10-06
+summary: Week 12 — Core
+description:
+Week 12
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 55kg
+  Bench Press: 3x8 @ 66kg
+---
+date: 2026-10-08
+summary: Week 12 — Power
+description:
+Week 12
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
   --------------------
 
   Hang Power Clean: 5x3 @ 58.5kg
-  Thruster: 5x4 @ 45kg
-  Overhead Squat: 4x5 @ 38kg
-  Front Squat: 4x4 @ 71kg
-  Romanian Deadlift: 3x8 @ 72.5kg
----
-date: 2026-04-28
-summary: Week 5 - Day B - Press and Pull
-description:
-  Week 5
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 40kg
-  Push Press: 4x5 @ 52kg
-  Overhead Press: 3x6 @ 43.5kg
-  Bench Press: 3x8 @ 58kg
-  Barbell Row: 4x6 @ 51kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-04-30
-summary: Week 5 - Day A - Thruster
-description:
-  Week 5
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 45kg
-  Overhead Squat: 4x5 @ 38kg
-  Front Squat: 4x4 @ 71kg
-  Romanian Deadlift: 3x8 @ 72.5kg
----
-date: 2026-05-03
-summary: Week 6 - Day B - Press and Pull
-description:
-  Week 6
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 40kg
-  Push Press: 4x5 @ 52kg
-  Overhead Press: 3x6 @ 43.5kg
-  Bench Press: 3x8 @ 58kg
-  Barbell Row: 4x6 @ 51kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-05-05
-summary: Week 6 - Day A - Thruster
-description:
-  Week 6
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 45kg
-  Overhead Squat: 4x5 @ 39kg
-  Front Squat: 4x4 @ 71kg
-  Romanian Deadlift: 3x8 @ 72.5kg
----
-date: 2026-05-07
-summary: Week 6 - Day B - Press and Pull
-description:
-  Week 6
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 42.5kg
-  Push Press: 4x5 @ 52kg
-  Overhead Press: 3x6 @ 43.5kg
-  Bench Press: 3x8 @ 58kg
-  Barbell Row: 4x6 @ 51kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-05-10
-summary: Week 7 - Day A - Thruster
-description:
-  Week 7
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 47.5kg
-  Overhead Squat: 4x5 @ 39kg
-  Front Squat: 4x4 @ 72kg
-  Romanian Deadlift: 3x8 @ 72.5kg
----
-date: 2026-05-12
-summary: Week 7 - Day B - Press and Pull
-description:
-  Week 7
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 42.5kg
-  Push Press: 4x5 @ 53kg
-  Overhead Press: 3x6 @ 44kg
-  Bench Press: 3x8 @ 59kg
-  Barbell Row: 4x6 @ 52kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-05-14
-summary: Week 7 - Day A - Thruster
-description:
-  Week 7
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 47.5kg
-  Overhead Squat: 4x5 @ 39kg
-  Front Squat: 4x4 @ 72kg
-  Romanian Deadlift: 3x8 @ 72.5kg
----
-date: 2026-05-17
-summary: Week 8 - Day B - Press and Pull
-description:
-  Week 8
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 45kg
-  Push Press: 4x5 @ 53kg
-  Overhead Press: 3x6 @ 44kg
-  Bench Press: 3x8 @ 59kg
-  Barbell Row: 4x6 @ 52kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-05-19
-summary: Week 8 - Day A - Thruster
-description:
-  Week 8
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 47.5kg
-  Overhead Squat: 4x5 @ 40kg
-  Front Squat: 4x4 @ 72kg
-  Romanian Deadlift: 3x8 @ 72.5kg
----
-date: 2026-05-21
-summary: Week 8 - Day B - Press and Pull
-description:
-  Week 8
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 45kg
-  Push Press: 4x5 @ 53kg
-  Overhead Press: 3x6 @ 44kg
-  Bench Press: 3x8 @ 59kg
-  Barbell Row: 4x6 @ 52kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-05-24
-summary: Week 9 - Day A - Thruster
-description:
-  Week 9
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 47.5kg
-  Overhead Squat: 4x5 @ 40kg
-  Front Squat: 4x4 @ 73kg
-  Romanian Deadlift: 3x8 @ 75kg
----
-date: 2026-05-26
-summary: Week 9 - Day B - Press and Pull
-description:
-  Week 9
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 47.5kg
-  Push Press: 4x5 @ 54kg
-  Overhead Press: 3x6 @ 44.5kg
-  Bench Press: 3x8 @ 60kg
-  Barbell Row: 4x6 @ 53kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-05-28
-summary: Week 9 - Day A - Thruster
-description:
-  Week 9
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 47.5kg
-  Overhead Squat: 4x5 @ 40kg
-  Front Squat: 4x4 @ 73kg
-  Romanian Deadlift: 3x8 @ 75kg
----
-date: 2026-05-31
-summary: Week 10 - Day B - Press and Pull
-description:
-  Week 10
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 47.5kg
-  Push Press: 4x5 @ 54kg
-  Overhead Press: 3x6 @ 44.5kg
-  Bench Press: 3x8 @ 60kg
-  Barbell Row: 4x6 @ 53kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-06-02
-summary: Week 10 - Day A - Thruster
-description:
-  Week 10
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 50kg
-  Overhead Squat: 4x5 @ 41kg
-  Front Squat: 4x4 @ 73kg
-  Romanian Deadlift: 3x8 @ 75kg
----
-date: 2026-06-04
-summary: Week 10 - Day B - Press and Pull
-description:
-  Week 10
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 50kg
-  Push Press: 4x5 @ 54kg
-  Overhead Press: 3x6 @ 44.5kg
-  Bench Press: 3x8 @ 60kg
-  Barbell Row: 4x6 @ 53kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-06-07
-summary: Week 11 - Day A - Thruster
-description:
-  Week 11
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 50kg
-  Overhead Squat: 4x5 @ 41kg
-  Front Squat: 4x4 @ 74kg
-  Romanian Deadlift: 3x8 @ 75kg
----
-date: 2026-06-09
-summary: Week 11 - Day B - Press and Pull
-description:
-  Week 11
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 50kg
-  Push Press: 4x5 @ 55kg
-  Overhead Press: 3x6 @ 45kg
-  Bench Press: 3x8 @ 61kg
-  Barbell Row: 4x6 @ 54kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-06-11
-summary: Week 11 - Day A - Thruster
-description:
-  Week 11
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 50kg
-  Overhead Squat: 4x5 @ 41kg
-  Front Squat: 4x4 @ 74kg
-  Romanian Deadlift: 3x8 @ 75kg
----
-date: 2026-06-14
-summary: Week 12 - Day B - Press and Pull
-description:
-  Week 12
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 52.5kg
-  Push Press: 4x5 @ 55kg
-  Overhead Press: 3x6 @ 45kg
-  Bench Press: 3x8 @ 61kg
-  Barbell Row: 4x6 @ 54kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-06-16
-summary: Week 12 - Day A - Thruster
-description:
-  Week 12
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 50kg
-  Overhead Squat: 4x5 @ 42kg
-  Front Squat: 4x4 @ 74kg
-  Romanian Deadlift: 3x8 @ 75kg
----
-date: 2026-06-18
-summary: Week 12 - Day B - Press and Pull
-description:
-  Week 12
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 52.5kg
-  Push Press: 4x5 @ 55kg
-  Overhead Press: 3x6 @ 45kg
-  Bench Press: 3x8 @ 61kg
-  Barbell Row: 4x6 @ 54kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-06-21
-summary: Week 13 - Day A - Thruster
-description:
-  Week 13 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 3x3 @ 42.5kg [DELOAD]
-  Overhead Squat: 4x5 @ 31.5kg [DELOAD]
-  Front Squat: 4x4 @ 56.5kg [DELOAD]
-  Romanian Deadlift: 3x8 @ 60kg [DELOAD]
----
-date: 2026-06-23
-summary: Week 13 - Day B - Press and Pull
-description:
-  Week 13 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 3x3 @ 40kg [DELOAD]
-  Push Press: 4x5 @ 42.5kg [DELOAD]
-  Overhead Press: 3x6 @ 35kg [DELOAD]
-  Bench Press: 3x8 @ 50kg [DELOAD]
-  Barbell Row: 4x6 @ 41.5kg [DELOAD]
-  Pull-ups: 3 sets to failure
----
-date: 2026-06-25
-summary: Week 13 - Day A - Thruster
-description:
-  Week 13 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 3x3 @ 42.5kg [DELOAD]
-  Overhead Squat: 4x5 @ 31.5kg [DELOAD]
-  Front Squat: 4x4 @ 56.5kg [DELOAD]
-  Romanian Deadlift: 3x8 @ 60kg [DELOAD]
----
-date: 2026-06-28
-summary: Week 14 - Day B - Press and Pull
-description:
-  Week 14
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 55kg
-  Push Press: 4x5 @ 56kg
-  Overhead Press: 3x6 @ 45.5kg
-  Bench Press: 3x8 @ 62kg
-  Barbell Row: 4x6 @ 55kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-06-30
-summary: Week 14 - Day A - Thruster
-description:
-  Week 14
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 52.5kg
-  Overhead Squat: 4x5 @ 43kg
-  Front Squat: 4x4 @ 75kg
-  Romanian Deadlift: 3x8 @ 77.5kg
----
-date: 2026-07-02
-summary: Week 14 - Day B - Press and Pull
-description:
-  Week 14
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 55kg
-  Push Press: 4x5 @ 56kg
-  Overhead Press: 3x6 @ 45.5kg
-  Bench Press: 3x8 @ 62kg
-  Barbell Row: 4x6 @ 55kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-07-05
-summary: Week 15 - Day A - Thruster
-description:
-  Week 15
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 52.5kg
-  Overhead Squat: 4x5 @ 43kg
-  Front Squat: 4x4 @ 75kg
-  Romanian Deadlift: 3x8 @ 77.5kg
----
-date: 2026-07-07
-summary: Week 15 - Day B - Press and Pull
-description:
-  Week 15
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 57.5kg
-  Push Press: 4x5 @ 56kg
-  Overhead Press: 3x6 @ 45.5kg
-  Bench Press: 3x8 @ 62kg
-  Barbell Row: 4x6 @ 55kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-07-09
-summary: Week 15 - Day A - Thruster
-description:
-  Week 15
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 52.5kg
-  Overhead Squat: 4x5 @ 43kg
-  Front Squat: 4x4 @ 75kg
-  Romanian Deadlift: 3x8 @ 77.5kg
----
-date: 2026-07-12
-summary: Week 16 - Day B - Press and Pull
-description:
-  Week 16
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 57.5kg
-  Push Press: 4x5 @ 57kg
-  Overhead Press: 3x6 @ 46kg
-  Bench Press: 3x8 @ 63kg
-  Barbell Row: 4x6 @ 56kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-07-14
-summary: Week 16 - Day A - Thruster
-description:
-  Week 16
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 52.5kg
-  Overhead Squat: 4x5 @ 44kg
-  Front Squat: 4x4 @ 76kg
-  Romanian Deadlift: 3x8 @ 77.5kg
----
-date: 2026-07-16
-summary: Week 16 - Day B - Press and Pull
-description:
-  Week 16
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 60kg
-  Push Press: 4x5 @ 57kg
-  Overhead Press: 3x6 @ 46kg
-  Bench Press: 3x8 @ 63kg
-  Barbell Row: 4x6 @ 56kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-07-19
-summary: Week 17 - Day A - Thruster
-description:
-  Week 17
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 55kg
-  Overhead Squat: 4x5 @ 44kg
-  Front Squat: 4x4 @ 76kg
-  Romanian Deadlift: 3x8 @ 77.5kg
----
-date: 2026-07-21
-summary: Week 17 - Day B - Press and Pull
-description:
-  Week 17
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 60kg
-  Push Press: 4x5 @ 57kg
-  Overhead Press: 3x6 @ 46kg
-  Bench Press: 3x8 @ 63kg
-  Barbell Row: 4x6 @ 56kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-07-23
-summary: Week 17 - Day A - Thruster
-description:
-  Week 17
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 55kg
-  Overhead Squat: 4x5 @ 44kg
-  Front Squat: 4x4 @ 76kg
-  Romanian Deadlift: 3x8 @ 77.5kg
----
-date: 2026-07-26
-summary: Week 18 - Day B - Press and Pull
-description:
-  Week 18
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 62.5kg
-  Push Press: 4x5 @ 58kg
-  Overhead Press: 3x6 @ 46.5kg
-  Bench Press: 3x8 @ 64kg
-  Barbell Row: 4x6 @ 57kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-07-28
-summary: Week 18 - Day A - Thruster
-description:
-  Week 18
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 55kg
-  Overhead Squat: 4x5 @ 45kg
-  Front Squat: 4x4 @ 77kg
-  Romanian Deadlift: 3x8 @ 80kg
----
-date: 2026-07-30
-summary: Week 18 - Day B - Press and Pull
-description:
-  Week 18
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 62.5kg
-  Push Press: 4x5 @ 58kg
-  Overhead Press: 3x6 @ 46.5kg
-  Bench Press: 3x8 @ 64kg
-  Barbell Row: 4x6 @ 57kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-08-02
-summary: Week 19 - Day A - Thruster
-description:
-  Week 19
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 55kg
-  Overhead Squat: 4x5 @ 45kg
-  Front Squat: 4x4 @ 77kg
-  Romanian Deadlift: 3x8 @ 80kg
----
-date: 2026-08-04
-summary: Week 19 - Day B - Press and Pull
-description:
-  Week 19
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 65kg
-  Push Press: 4x5 @ 58kg
-  Overhead Press: 3x6 @ 46.5kg
-  Bench Press: 3x8 @ 64kg
-  Barbell Row: 4x6 @ 57kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-08-06
-summary: Week 19 - Day A - Thruster
-description:
-  Week 19
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 5x4 @ 55kg
-  Overhead Squat: 4x5 @ 45kg
-  Front Squat: 4x4 @ 77kg
-  Romanian Deadlift: 3x8 @ 80kg
----
-date: 2026-08-09
-summary: Week 20 - Day B - Press and Pull
-description:
-  Week 20
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 65kg
-  Push Press: 4x5 @ 59kg
-  Overhead Press: 3x6 @ 47kg
-  Bench Press: 3x8 @ 65kg
-  Barbell Row: 4x6 @ 58kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-08-11
-summary: Week 20 - Day A - Thruster
-description:
-  Week 20
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 57.5kg
-  Overhead Squat: 4x5 @ 46kg
-  Front Squat: 4x4 @ 78kg
-  Romanian Deadlift: 3x8 @ 80kg
----
-date: 2026-08-13
-summary: Week 20 - Day B - Press and Pull
-description:
-  Week 20
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 67.5kg
-  Push Press: 4x5 @ 59kg
-  Overhead Press: 3x6 @ 47kg
-  Bench Press: 3x8 @ 65kg
-  Barbell Row: 4x6 @ 58kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-08-16
-summary: Week 21 - Day A - Thruster
-description:
-  Week 21
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 57.5kg
-  Overhead Squat: 4x5 @ 46kg
-  Front Squat: 4x4 @ 78kg
-  Romanian Deadlift: 3x8 @ 80kg
----
-date: 2026-08-18
-summary: Week 21 - Day B - Press and Pull
-description:
-  Week 21
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 67.5kg
-  Push Press: 4x5 @ 59kg
-  Overhead Press: 3x6 @ 47kg
-  Bench Press: 3x8 @ 65kg
-  Barbell Row: 4x6 @ 58kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-08-20
-summary: Week 21 - Day A - Thruster
-description:
-  Week 21
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 57.5kg
-  Overhead Squat: 4x5 @ 46kg
-  Front Squat: 4x4 @ 78kg
-  Romanian Deadlift: 3x8 @ 80kg
----
-date: 2026-08-23
-summary: Week 22 - Day B - Press and Pull
-description:
-  Week 22
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 70kg
-  Push Press: 4x5 @ 60kg
-  Overhead Press: 3x6 @ 47.5kg
-  Bench Press: 3x8 @ 66kg
-  Barbell Row: 4x6 @ 59kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-08-25
-summary: Week 22 - Day A - Thruster
-description:
-  Week 22
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 57.5kg
-  Overhead Squat: 4x5 @ 47kg
-  Front Squat: 4x4 @ 79kg
-  Romanian Deadlift: 3x8 @ 82.5kg
----
-date: 2026-08-27
-summary: Week 22 - Day B - Press and Pull
-description:
-  Week 22
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 70kg
-  Push Press: 4x5 @ 60kg
-  Overhead Press: 3x6 @ 47.5kg
-  Bench Press: 3x8 @ 66kg
-  Barbell Row: 4x6 @ 59kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-08-30
-summary: Week 23 - Day A - Thruster
-description:
-  Week 23 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 3x3 @ 47.5kg [DELOAD]
-  Overhead Squat: 4x5 @ 35kg [DELOAD]
-  Front Squat: 4x4 @ 59kg [DELOAD]
-  Romanian Deadlift: 3x8 @ 65kg [DELOAD]
----
-date: 2026-09-01
-summary: Week 23 - Day B - Press and Pull
-description:
-  Week 23 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 3x3 @ 52.5kg [DELOAD]
-  Push Press: 4x5 @ 47.5kg [DELOAD]
-  Overhead Press: 3x6 @ 35kg [DELOAD]
-  Bench Press: 3x8 @ 50kg [DELOAD]
-  Barbell Row: 4x6 @ 46.5kg [DELOAD]
-  Pull-ups: 3 sets to failure
----
-date: 2026-09-03
-summary: Week 23 - Day A - Thruster
-description:
-  Week 23 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 3x3 @ 47.5kg [DELOAD]
-  Overhead Squat: 4x5 @ 35kg [DELOAD]
-  Front Squat: 4x4 @ 59kg [DELOAD]
-  Romanian Deadlift: 3x8 @ 65kg [DELOAD]
----
-date: 2026-09-06
-summary: Week 24 - Day B - Press and Pull
-description:
-  Week 24
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 72.5kg
-  Push Press: 4x5 @ 60kg
-  Overhead Press: 3x6 @ 47.5kg
-  Bench Press: 3x8 @ 66kg
-  Barbell Row: 4x6 @ 59kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-09-08
-summary: Week 24 - Day A - Thruster
-description:
-  Week 24
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 60kg
-  Overhead Squat: 4x5 @ 48kg
-  Front Squat: 4x4 @ 79kg
-  Romanian Deadlift: 3x8 @ 82.5kg
----
-date: 2026-09-10
-summary: Week 24 - Day B - Press and Pull
-description:
-  Week 24
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 72.5kg
-  Push Press: 4x5 @ 60kg
-  Overhead Press: 3x6 @ 47.5kg
-  Bench Press: 3x8 @ 66kg
-  Barbell Row: 4x6 @ 59kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-09-13
-summary: Week 25 - Day A - Thruster
-description:
-  Week 25
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 60kg
-  Overhead Squat: 4x5 @ 48kg
   Front Squat: 4x4 @ 80kg
-  Romanian Deadlift: 3x8 @ 82.5kg
+  Romanian Deadlift: 3x8 @ 81kg
+  Overhead Press: 3x6 @ 51kg
 ---
-date: 2026-09-15
-summary: Week 25 - Day B - Press and Pull
+date: 2026-10-10
+summary: Week 12 — Full
 description:
-  Week 25
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 75kg
-  Push Press: 4x5 @ 61kg
-  Overhead Press: 3x6 @ 48kg
-  Bench Press: 3x8 @ 67kg
-  Barbell Row: 4x6 @ 60kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-09-17
-summary: Week 25 - Day A - Thruster
-description:
-  Week 25
+Week 12
 
   --------------------
   Warm-up (5 min):
@@ -1520,244 +659,38 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 4x4 @ 60kg
+  Thruster: 5x4 @ 55kg
   Overhead Squat: 4x5 @ 48kg
-  Front Squat: 4x4 @ 80kg
-  Romanian Deadlift: 3x8 @ 82.5kg
----
-date: 2026-09-20
-summary: Week 26 - Day B - Press and Pull
-description:
-  Week 26
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 75kg
-  Push Press: 4x5 @ 61kg
-  Overhead Press: 3x6 @ 48kg
-  Bench Press: 3x8 @ 67kg
+  Bench Press: 3x8 @ 66kg
   Barbell Row: 4x6 @ 60kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-09-22
-summary: Week 26 - Day A - Thruster
-description:
-  Week 26
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 60kg
-  Overhead Squat: 4x5 @ 49kg
-  Front Squat: 4x4 @ 80kg
-  Romanian Deadlift: 3x8 @ 82.5kg
----
-date: 2026-09-24
-summary: Week 26 - Day B - Press and Pull
-description:
-  Week 26
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 77.5kg
-  Push Press: 4x5 @ 61kg
-  Overhead Press: 3x6 @ 48kg
-  Bench Press: 3x8 @ 67kg
-  Barbell Row: 4x6 @ 60kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-09-27
-summary: Week 27 - Day A - Thruster
-description:
-  Week 27
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 62.5kg
-  Overhead Squat: 4x5 @ 49kg
-  Front Squat: 4x4 @ 81kg
-  Romanian Deadlift: 3x8 @ 85kg
----
-date: 2026-09-29
-summary: Week 27 - Day B - Press and Pull
-description:
-  Week 27
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 77.5kg
-  Push Press: 4x5 @ 62kg
-  Overhead Press: 3x6 @ 48.5kg
-  Bench Press: 3x8 @ 68kg
-  Barbell Row: 4x6 @ 61kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-10-01
-summary: Week 27 - Day A - Thruster
-description:
-  Week 27
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 62.5kg
-  Overhead Squat: 4x5 @ 49kg
-  Front Squat: 4x4 @ 81kg
-  Romanian Deadlift: 3x8 @ 85kg
----
-date: 2026-10-04
-summary: Week 28 - Day B - Press and Pull
-description:
-  Week 28
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 80kg
-  Push Press: 4x5 @ 62kg
-  Overhead Press: 3x6 @ 48.5kg
-  Bench Press: 3x8 @ 68kg
-  Barbell Row: 4x6 @ 61kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-10-06
-summary: Week 28 - Day A - Thruster
-description:
-  Week 28
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 62.5kg
-  Overhead Squat: 4x5 @ 50kg
-  Front Squat: 4x4 @ 81kg
-  Romanian Deadlift: 3x8 @ 85kg
----
-date: 2026-10-08
-summary: Week 28 - Day B - Press and Pull
-description:
-  Week 28
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 80kg
-  Push Press: 4x5 @ 62kg
-  Overhead Press: 3x6 @ 48.5kg
-  Bench Press: 3x8 @ 68kg
-  Barbell Row: 4x6 @ 61kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-10-11
-summary: Week 29 - Day A - Thruster
-description:
-  Week 29
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 4x4 @ 62.5kg
-  Overhead Squat: 4x5 @ 50kg
-  Front Squat: 4x4 @ 82kg
-  Romanian Deadlift: 3x8 @ 85kg
+  Barbell Curl: 3x10 @ 33.5kg
 ---
 date: 2026-10-13
-summary: Week 29 - Day B - Press and Pull
+summary: Week 13 — Core
 description:
-  Week 29
+Week 13
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 82.5kg
-  Push Press: 4x5 @ 63kg
-  Overhead Press: 3x6 @ 49kg
-  Bench Press: 3x8 @ 69kg
-  Barbell Row: 4x6 @ 62kg
-  Pull-ups: 3 sets to failure
+  Thruster: 5x4 @ 55kg
+  Bench Press: 3x8 @ 66kg
 ---
 date: 2026-10-15
-summary: Week 29 - Day A - Thruster
+summary: Week 13 — Power
 description:
-  Week 29
+Week 13
 
   --------------------
   Warm-up (5 min):
@@ -1766,80 +699,59 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
   --------------------
 
-  Thruster: 4x4 @ 62.5kg
-  Overhead Squat: 4x5 @ 50kg
-  Front Squat: 4x4 @ 82kg
-  Romanian Deadlift: 3x8 @ 85kg
+  Hang Power Clean: 5x3 @ 58.5kg
+  Front Squat: 4x4 @ 80kg
+  Romanian Deadlift: 3x8 @ 81kg
+  Overhead Press: 3x6 @ 51kg
 ---
-date: 2026-10-18
-summary: Week 30 - Day B - Press and Pull
+date: 2026-10-17
+summary: Week 13 — Full
 description:
-  Week 30
+Week 13
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 82.5kg
-  Push Press: 4x5 @ 63kg
-  Overhead Press: 3x6 @ 49kg
-  Bench Press: 3x8 @ 69kg
-  Barbell Row: 4x6 @ 62kg
-  Pull-ups: 3 sets to failure
+  Thruster: 5x4 @ 55kg
+  Overhead Squat: 4x5 @ 49kg
+  Bench Press: 3x8 @ 66kg
+  Barbell Row: 4x6 @ 61kg
+  Barbell Curl: 3x10 @ 34.5kg
 ---
 date: 2026-10-20
-summary: Week 30 - Day A - Thruster
+summary: Week 14 — Core
 description:
-  Week 30
+Week 14
 
   --------------------
   Warm-up (5 min):
     Hip circles + leg swings
     Ankle mobility (knee-to-wall)
     PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
   --------------------
 
-  Thruster: 3x2 @ 65kg
-  Overhead Squat: 4x5 @ 51kg
-  Front Squat: 4x4 @ 82kg
-  Romanian Deadlift: 3x8 @ 85kg
+  Thruster: 5x4 @ 56kg
+  Bench Press: 3x8 @ 67kg
 ---
 date: 2026-10-22
-summary: Week 30 - Day B - Press and Pull
+summary: Week 14 — Power
 description:
-  Week 30
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
-  --------------------
-
-  Hang Power Clean: 5x3 @ 82.5kg
-  Push Press: 4x5 @ 63kg
-  Overhead Press: 3x6 @ 49kg
-  Bench Press: 3x8 @ 69kg
-  Barbell Row: 4x6 @ 62kg
-  Pull-ups: 3 sets to failure
----
-date: 2026-10-25
-summary: Week 31 - Day A - Thruster
-description:
-  Week 31
+Week 14
 
   --------------------
   Warm-up (5 min):
@@ -1848,39 +760,2825 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
   --------------------
 
-  Thruster: 3x2 @ 65kg
-  Overhead Squat: 4x5 @ 51kg
-  Front Squat: 4x4 @ 83kg
-  Romanian Deadlift: 3x8 @ 87.5kg
+  Hang Power Clean: 5x3 @ 59.5kg
+  Front Squat: 4x4 @ 81kg
+  Romanian Deadlift: 3x8 @ 82kg
+  Overhead Press: 3x6 @ 52kg
+---
+date: 2026-10-24
+summary: Week 14 — Full
+description:
+Week 14
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 56kg
+  Overhead Squat: 4x5 @ 49kg
+  Bench Press: 3x8 @ 67kg
+  Barbell Row: 4x6 @ 61kg
+  Barbell Curl: 3x10 @ 34.5kg
 ---
 date: 2026-10-27
-summary: Week 31 - Day B - Press and Pull
+summary: Week 15 — Core
 description:
-  Week 31
+Week 15
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 56kg
+  Bench Press: 3x8 @ 67kg
+---
+date: 2026-10-29
+summary: Week 15 — Power
+description:
+Week 15
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 59.5kg
+  Front Squat: 4x4 @ 81kg
+  Romanian Deadlift: 3x8 @ 82kg
+  Overhead Press: 3x6 @ 52kg
+---
+date: 2026-10-31
+summary: Week 15 — Full
+description:
+Week 15
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 56kg
+  Overhead Squat: 4x5 @ 50kg
+  Bench Press: 3x8 @ 67kg
+  Barbell Row: 4x6 @ 62kg
+  Barbell Curl: 3x10 @ 35.5kg
+---
+date: 2026-11-03
+summary: Week 16 — Core
+description:
+Week 16
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 57kg
+  Bench Press: 3x8 @ 68kg
+---
+date: 2026-11-05
+summary: Week 16 — Power
+description:
+Week 16
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 60.5kg
+  Front Squat: 4x4 @ 82kg
+  Romanian Deadlift: 3x8 @ 83kg
+  Overhead Press: 3x6 @ 53kg
+---
+date: 2026-11-07
+summary: Week 16 — Full
+description:
+Week 16
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 57kg
+  Overhead Squat: 4x5 @ 50kg
+  Bench Press: 3x8 @ 68kg
+  Barbell Row: 4x6 @ 62kg
+  Barbell Curl: 3x10 @ 35.5kg
+---
+date: 2026-11-10
+summary: Week 17 — Core
+description:
+Week 17
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 57kg
+  Bench Press: 3x8 @ 68kg
+---
+date: 2026-11-12
+summary: Week 17 — Power
+description:
+Week 17
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 60.5kg
+  Front Squat: 4x4 @ 82kg
+  Romanian Deadlift: 3x8 @ 83kg
+  Overhead Press: 3x6 @ 53kg
+---
+date: 2026-11-14
+summary: Week 17 — Full
+description:
+Week 17
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 57kg
+  Overhead Squat: 4x5 @ 51kg
+  Bench Press: 3x8 @ 68kg
+  Barbell Row: 4x6 @ 63kg
+  Barbell Curl: 3x10 @ 36.5kg
+---
+date: 2026-11-17
+summary: Week 18 — Core
+description:
+Week 18
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 58kg
+  Bench Press: 3x8 @ 69kg
+---
+date: 2026-11-19
+summary: Week 18 — Power
+description:
+Week 18
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 61.5kg
+  Front Squat: 4x4 @ 83kg
+  Romanian Deadlift: 3x8 @ 84kg
+  Overhead Press: 3x6 @ 54kg
+---
+date: 2026-11-21
+summary: Week 18 — Full
+description:
+Week 18
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 58kg
+  Overhead Squat: 4x5 @ 51kg
+  Bench Press: 3x8 @ 69kg
+  Barbell Row: 4x6 @ 63kg
+  Barbell Curl: 3x10 @ 36.5kg
+---
+date: 2026-11-24
+summary: Week 19 — Core
+description:
+Week 19
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 58kg
+  Bench Press: 3x8 @ 69kg
+---
+date: 2026-11-26
+summary: Week 19 — Power
+description:
+Week 19
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 61.5kg
+  Front Squat: 4x4 @ 83kg
+  Romanian Deadlift: 3x8 @ 84kg
+  Overhead Press: 3x6 @ 54kg
+---
+date: 2026-11-28
+summary: Week 19 — Full
+description:
+Week 19
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 58kg
+  Overhead Squat: 4x5 @ 52kg
+  Bench Press: 3x8 @ 69kg
+  Barbell Row: 4x6 @ 64kg
+  Barbell Curl: 3x10 @ 37.5kg
+---
+date: 2026-12-01
+summary: Week 20 — Core
+description:
+Week 20
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 59kg
+  Bench Press: 3x8 @ 70kg
+---
+date: 2026-12-03
+summary: Week 20 — Power
+description:
+Week 20
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 62.5kg
+  Front Squat: 4x4 @ 84kg
+  Romanian Deadlift: 3x8 @ 85kg
+  Overhead Press: 3x6 @ 55kg
+---
+date: 2026-12-05
+summary: Week 20 — Full
+description:
+Week 20
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 59kg
+  Overhead Squat: 4x5 @ 52kg
+  Bench Press: 3x8 @ 70kg
+  Barbell Row: 4x6 @ 64kg
+  Barbell Curl: 3x10 @ 37.5kg
+---
+date: 2026-12-08
+summary: Week 21 — Core
+description:
+Week 21
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 59kg
+  Bench Press: 3x8 @ 70kg
+---
+date: 2026-12-10
+summary: Week 21 — Power
+description:
+Week 21
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 62.5kg
+  Front Squat: 4x4 @ 84kg
+  Romanian Deadlift: 3x8 @ 85kg
+  Overhead Press: 3x6 @ 55kg
+---
+date: 2026-12-12
+summary: Week 21 — Full
+description:
+Week 21
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 59kg
+  Overhead Squat: 4x5 @ 53kg
+  Bench Press: 3x8 @ 70kg
+  Barbell Row: 4x6 @ 65kg
+  Barbell Curl: 3x10 @ 38.5kg
+---
+date: 2026-12-15
+summary: Week 22 — Core
+description:
+Week 22
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 60kg
+  Bench Press: 3x8 @ 71kg
+---
+date: 2026-12-17
+summary: Week 22 — Power
+description:
+Week 22
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 63.5kg
+  Front Squat: 4x4 @ 85kg
+  Romanian Deadlift: 3x8 @ 86kg
+  Overhead Press: 3x6 @ 56kg
+---
+date: 2026-12-19
+summary: Week 22 — Full
+description:
+Week 22
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 60kg
+  Overhead Squat: 4x5 @ 53kg
+  Bench Press: 3x8 @ 71kg
+  Barbell Row: 4x6 @ 65kg
+  Barbell Curl: 3x10 @ 38.5kg
+---
+date: 2026-12-22
+summary: Week 23 — Core
+description:
+Week 23
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 60kg
+  Bench Press: 3x8 @ 71kg
+---
+date: 2026-12-24
+summary: Week 23 — Power
+description:
+Week 23
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 63.5kg
+  Front Squat: 4x4 @ 85kg
+  Romanian Deadlift: 3x8 @ 86kg
+  Overhead Press: 3x6 @ 56kg
+---
+date: 2026-12-26
+summary: Week 23 — Full
+description:
+Week 23
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 60kg
+  Overhead Squat: 4x5 @ 54kg
+  Bench Press: 3x8 @ 71kg
+  Barbell Row: 4x6 @ 66kg
+  Barbell Curl: 3x10 @ 39.5kg
+---
+date: 2026-12-29
+summary: Week 24 — Core
+description:
+Week 24
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 61kg
+  Bench Press: 3x8 @ 72kg
+---
+date: 2026-12-31
+summary: Week 24 — Power
+description:
+Week 24
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 64.5kg
+  Front Squat: 4x4 @ 86kg
+  Romanian Deadlift: 3x8 @ 87kg
+  Overhead Press: 3x6 @ 57kg
+---
+date: 2027-01-02
+summary: Week 24 — Full
+description:
+Week 24
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 61kg
+  Overhead Squat: 4x5 @ 54kg
+  Bench Press: 3x8 @ 72kg
+  Barbell Row: 4x6 @ 66kg
+  Barbell Curl: 3x10 @ 39.5kg
+---
+date: 2027-01-05
+summary: Week 25 — Core
+description:
+Week 25
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 61kg
+  Bench Press: 3x8 @ 72kg
+---
+date: 2027-01-07
+summary: Week 25 — Power
+description:
+Week 25
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 64.5kg
+  Front Squat: 4x4 @ 86kg
+  Romanian Deadlift: 3x8 @ 87kg
+  Overhead Press: 3x6 @ 57kg
+---
+date: 2027-01-09
+summary: Week 25 — Full
+description:
+Week 25
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 61kg
+  Overhead Squat: 4x5 @ 55kg
+  Bench Press: 3x8 @ 72kg
+  Barbell Row: 4x6 @ 67kg
+  Barbell Curl: 3x10 @ 40.5kg
+---
+date: 2027-01-12
+summary: Week 26 — Core
+description:
+Week 26
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 62kg
+  Bench Press: 3x8 @ 73kg
+---
+date: 2027-01-14
+summary: Week 26 — Power
+description:
+Week 26
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 65.5kg
+  Front Squat: 4x4 @ 87kg
+  Romanian Deadlift: 3x8 @ 88kg
+  Overhead Press: 3x6 @ 58kg
+---
+date: 2027-01-16
+summary: Week 26 — Full
+description:
+Week 26
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 62kg
+  Overhead Squat: 4x5 @ 55kg
+  Bench Press: 3x8 @ 73kg
+  Barbell Row: 4x6 @ 67kg
+  Barbell Curl: 3x10 @ 40.5kg
+---
+date: 2027-01-19
+summary: Week 27 — Core
+description:
+Week 27
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 62kg
+  Bench Press: 3x8 @ 73kg
+---
+date: 2027-01-21
+summary: Week 27 — Power
+description:
+Week 27
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 65.5kg
+  Front Squat: 4x4 @ 87kg
+  Romanian Deadlift: 3x8 @ 88kg
+  Overhead Press: 3x6 @ 58kg
+---
+date: 2027-01-23
+summary: Week 27 — Full
+description:
+Week 27
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 62kg
+  Overhead Squat: 4x5 @ 56kg
+  Bench Press: 3x8 @ 73kg
+  Barbell Row: 4x6 @ 68kg
+  Barbell Curl: 3x10 @ 41.5kg
+---
+date: 2027-01-26
+summary: Week 28 — Core
+description:
+Week 28
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 63kg
+  Bench Press: 3x8 @ 74kg
+---
+date: 2027-01-28
+summary: Week 28 — Power
+description:
+Week 28
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 66.5kg
+  Front Squat: 4x4 @ 88kg
+  Romanian Deadlift: 3x8 @ 89kg
+  Overhead Press: 3x6 @ 59kg
+---
+date: 2027-01-30
+summary: Week 28 — Full
+description:
+Week 28
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 63kg
+  Overhead Squat: 4x5 @ 56kg
+  Bench Press: 3x8 @ 74kg
+  Barbell Row: 4x6 @ 68kg
+  Barbell Curl: 3x10 @ 41.5kg
+---
+date: 2027-02-02
+summary: Week 29 — Core
+description:
+Week 29
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 63kg
+  Bench Press: 3x8 @ 74kg
+---
+date: 2027-02-04
+summary: Week 29 — Power
+description:
+Week 29
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 66.5kg
+  Front Squat: 4x4 @ 88kg
+  Romanian Deadlift: 3x8 @ 89kg
+  Overhead Press: 3x6 @ 59kg
+---
+date: 2027-02-06
+summary: Week 29 — Full
+description:
+Week 29
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 63kg
+  Overhead Squat: 4x5 @ 57kg
+  Bench Press: 3x8 @ 74kg
+  Barbell Row: 4x6 @ 69kg
+  Barbell Curl: 3x10 @ 42.5kg
+---
+date: 2027-02-09
+summary: Week 30 — Core
+description:
+Week 30
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 64kg
+  Bench Press: 3x8 @ 75kg
+---
+date: 2027-02-11
+summary: Week 30 — Power
+description:
+Week 30
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 67.5kg
+  Front Squat: 4x4 @ 89kg
+  Romanian Deadlift: 3x8 @ 90kg
+  Overhead Press: 3x6 @ 60kg
+---
+date: 2027-02-13
+summary: Week 30 — Full
+description:
+Week 30
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 64kg
+  Overhead Squat: 4x5 @ 57kg
+  Bench Press: 3x8 @ 75kg
+  Barbell Row: 4x6 @ 69kg
+  Barbell Curl: 3x10 @ 42.5kg
+---
+date: 2027-02-16
+summary: Week 31 — Core
+description:
+Week 31
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 64kg
+  Bench Press: 3x8 @ 75kg
+---
+date: 2027-02-18
+summary: Week 31 — Power
+description:
+Week 31
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 67.5kg
+  Front Squat: 4x4 @ 89kg
+  Romanian Deadlift: 3x8 @ 90kg
+  Overhead Press: 3x6 @ 60kg
+---
+date: 2027-02-20
+summary: Week 31 — Full
+description:
+Week 31
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 64kg
+  Overhead Squat: 4x5 @ 58kg
+  Bench Press: 3x8 @ 75kg
+  Barbell Row: 4x6 @ 70kg
+  Barbell Curl: 3x10 @ 43.5kg
+---
+date: 2027-02-23
+summary: Week 32 — Core
+description:
+Week 32
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 65kg
+  Bench Press: 3x8 @ 76kg
+---
+date: 2027-02-25
+summary: Week 32 — Power
+description:
+Week 32
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 68.5kg
+  Front Squat: 4x4 @ 90kg
+  Romanian Deadlift: 3x8 @ 91kg
+  Overhead Press: 3x6 @ 61kg
+---
+date: 2027-02-27
+summary: Week 32 — Full
+description:
+Week 32
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 65kg
+  Overhead Squat: 4x5 @ 58kg
+  Bench Press: 3x8 @ 76kg
+  Barbell Row: 4x6 @ 70kg
+  Barbell Curl: 3x10 @ 43.5kg
+---
+date: 2027-03-02
+summary: Week 33 — Core
+description:
+Week 33
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 65kg
+  Bench Press: 3x8 @ 76kg
+---
+date: 2027-03-04
+summary: Week 33 — Power
+description:
+Week 33
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 68.5kg
+  Front Squat: 4x4 @ 90kg
+  Romanian Deadlift: 3x8 @ 91kg
+  Overhead Press: 3x6 @ 61kg
+---
+date: 2027-03-06
+summary: Week 33 — Full
+description:
+Week 33
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 65kg
+  Overhead Squat: 4x5 @ 59kg
+  Bench Press: 3x8 @ 76kg
+  Barbell Row: 4x6 @ 71kg
+  Barbell Curl: 3x10 @ 44.5kg
+---
+date: 2027-03-09
+summary: Week 34 — Core
+description:
+Week 34
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 66kg
+  Bench Press: 3x8 @ 77kg
+---
+date: 2027-03-11
+summary: Week 34 — Power
+description:
+Week 34
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 69.5kg
+  Front Squat: 4x4 @ 91kg
+  Romanian Deadlift: 3x8 @ 92kg
+  Overhead Press: 3x6 @ 62kg
+---
+date: 2027-03-13
+summary: Week 34 — Full
+description:
+Week 34
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 66kg
+  Overhead Squat: 4x5 @ 59kg
+  Bench Press: 3x8 @ 77kg
+  Barbell Row: 4x6 @ 71kg
+  Barbell Curl: 3x10 @ 44.5kg
+---
+date: 2027-03-16
+summary: Week 35 — Core
+description:
+Week 35
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 66kg
+  Bench Press: 3x8 @ 77kg
+---
+date: 2027-03-18
+summary: Week 35 — Power
+description:
+Week 35
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 69.5kg
+  Front Squat: 4x4 @ 91kg
+  Romanian Deadlift: 3x8 @ 92kg
+  Overhead Press: 3x6 @ 62kg
+---
+date: 2027-03-20
+summary: Week 35 — Full
+description:
+Week 35
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 66kg
+  Overhead Squat: 4x5 @ 60kg
+  Bench Press: 3x8 @ 77kg
+  Barbell Row: 4x6 @ 72kg
+  Barbell Curl: 3x10 @ 45.5kg
+---
+date: 2027-03-23
+summary: Week 36 — Core
+description:
+Week 36
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 67kg
+  Bench Press: 3x8 @ 78kg
+---
+date: 2027-03-25
+summary: Week 36 — Power
+description:
+Week 36
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 70.5kg
+  Front Squat: 4x4 @ 92kg
+  Romanian Deadlift: 3x8 @ 93kg
+  Overhead Press: 3x6 @ 63kg
+---
+date: 2027-03-27
+summary: Week 36 — Full
+description:
+Week 36
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 67kg
+  Overhead Squat: 4x5 @ 60kg
+  Bench Press: 3x8 @ 78kg
+  Barbell Row: 4x6 @ 72kg
+  Barbell Curl: 3x10 @ 45.5kg
+---
+date: 2027-03-30
+summary: Week 37 — Core
+description:
+Week 37
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 67kg
+  Bench Press: 3x8 @ 78kg
+---
+date: 2027-04-01
+summary: Week 37 — Power
+description:
+Week 37
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 70.5kg
+  Front Squat: 4x4 @ 92kg
+  Romanian Deadlift: 3x8 @ 93kg
+  Overhead Press: 3x6 @ 63kg
+---
+date: 2027-04-03
+summary: Week 37 — Full
+description:
+Week 37
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 67kg
+  Overhead Squat: 4x5 @ 61kg
+  Bench Press: 3x8 @ 78kg
+  Barbell Row: 4x6 @ 73kg
+  Barbell Curl: 3x10 @ 46.5kg
+---
+date: 2027-04-06
+summary: Week 38 — Core
+description:
+Week 38
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 68kg
+  Bench Press: 3x8 @ 79kg
+---
+date: 2027-04-08
+summary: Week 38 — Power
+description:
+Week 38
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 71.5kg
+  Front Squat: 4x4 @ 93kg
+  Romanian Deadlift: 3x8 @ 94kg
+  Overhead Press: 3x6 @ 64kg
+---
+date: 2027-04-10
+summary: Week 38 — Full
+description:
+Week 38
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 68kg
+  Overhead Squat: 4x5 @ 61kg
+  Bench Press: 3x8 @ 79kg
+  Barbell Row: 4x6 @ 73kg
+  Barbell Curl: 3x10 @ 46.5kg
+---
+date: 2027-04-13
+summary: Week 39 — Core
+description:
+Week 39
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 68kg
+  Bench Press: 3x8 @ 79kg
+---
+date: 2027-04-15
+summary: Week 39 — Power
+description:
+Week 39
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 71.5kg
+  Front Squat: 4x4 @ 93kg
+  Romanian Deadlift: 3x8 @ 94kg
+  Overhead Press: 3x6 @ 64kg
+---
+date: 2027-04-17
+summary: Week 39 — Full
+description:
+Week 39
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 68kg
+  Overhead Squat: 4x5 @ 62kg
+  Bench Press: 3x8 @ 79kg
+  Barbell Row: 4x6 @ 74kg
+  Barbell Curl: 3x10 @ 47.5kg
+---
+date: 2027-04-20
+summary: Week 40 — Core
+description:
+Week 40
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 69kg
+  Bench Press: 3x8 @ 80kg
+---
+date: 2027-04-22
+summary: Week 40 — Power
+description:
+Week 40
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 72.5kg
+  Front Squat: 4x4 @ 94kg
+  Romanian Deadlift: 3x8 @ 95kg
+  Overhead Press: 3x6 @ 65kg
+---
+date: 2027-04-24
+summary: Week 40 — Full
+description:
+Week 40
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 69kg
+  Overhead Squat: 4x5 @ 62kg
+  Bench Press: 3x8 @ 80kg
+  Barbell Row: 4x6 @ 74kg
+  Barbell Curl: 3x10 @ 47.5kg
+---
+date: 2027-04-27
+summary: Week 41 — Core
+description:
+Week 41
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 69kg
+  Bench Press: 3x8 @ 80kg
+---
+date: 2027-04-29
+summary: Week 41 — Power
+description:
+Week 41
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 72.5kg
+  Front Squat: 4x4 @ 94kg
+  Romanian Deadlift: 3x8 @ 95kg
+  Overhead Press: 3x6 @ 65kg
+---
+date: 2027-05-01
+summary: Week 41 — Full
+description:
+Week 41
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 69kg
+  Overhead Squat: 4x5 @ 63kg
+  Bench Press: 3x8 @ 80kg
+  Barbell Row: 4x6 @ 75kg
+  Barbell Curl: 3x10 @ 48.5kg
+---
+date: 2027-05-04
+summary: Week 42 — Core
+description:
+Week 42
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 70kg
+  Bench Press: 3x8 @ 81kg
+---
+date: 2027-05-06
+summary: Week 42 — Power
+description:
+Week 42
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 73.5kg
+  Front Squat: 4x4 @ 95kg
+  Romanian Deadlift: 3x8 @ 96kg
+  Overhead Press: 3x6 @ 66kg
+---
+date: 2027-05-08
+summary: Week 42 — Full
+description:
+Week 42
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 70kg
+  Overhead Squat: 4x5 @ 63kg
+  Bench Press: 3x8 @ 81kg
+  Barbell Row: 4x6 @ 75kg
+  Barbell Curl: 3x10 @ 48.5kg
+---
+date: 2027-05-11
+summary: Week 43 — Core
+description:
+Week 43
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 70kg
+  Bench Press: 3x8 @ 81kg
+---
+date: 2027-05-13
+summary: Week 43 — Power
+description:
+Week 43
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 73.5kg
+  Front Squat: 4x4 @ 95kg
+  Romanian Deadlift: 3x8 @ 96kg
+  Overhead Press: 3x6 @ 66kg
+---
+date: 2027-05-15
+summary: Week 43 — Full
+description:
+Week 43
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 70kg
+  Overhead Squat: 4x5 @ 64kg
+  Bench Press: 3x8 @ 81kg
+  Barbell Row: 4x6 @ 76kg
+  Barbell Curl: 3x10 @ 49.5kg
+---
+date: 2027-05-18
+summary: Week 44 — Core
+description:
+Week 44
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 71kg
+  Bench Press: 3x8 @ 82kg
+---
+date: 2027-05-20
+summary: Week 44 — Power
+description:
+Week 44
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 74.5kg
+  Front Squat: 4x4 @ 96kg
+  Romanian Deadlift: 3x8 @ 97kg
+  Overhead Press: 3x6 @ 67kg
+---
+date: 2027-05-22
+summary: Week 44 — Full
+description:
+Week 44
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 71kg
+  Overhead Squat: 4x5 @ 64kg
+  Bench Press: 3x8 @ 82kg
+  Barbell Row: 4x6 @ 76kg
+  Barbell Curl: 3x10 @ 49.5kg
+---
+date: 2027-05-25
+summary: Week 45 — Core
+description:
+Week 45
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 71kg
+  Bench Press: 3x8 @ 82kg
+---
+date: 2027-05-27
+summary: Week 45 — Power
+description:
+Week 45
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 74.5kg
+  Front Squat: 4x4 @ 96kg
+  Romanian Deadlift: 3x8 @ 97kg
+  Overhead Press: 3x6 @ 67kg
+---
+date: 2027-05-29
+summary: Week 45 — Full
+description:
+Week 45
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 71kg
+  Overhead Squat: 4x5 @ 65kg
+  Bench Press: 3x8 @ 82kg
+  Barbell Row: 4x6 @ 77kg
+  Barbell Curl: 3x10 @ 50.5kg
+---
+date: 2027-06-01
+summary: Week 46 — Core
+description:
+Week 46
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 72kg
+  Bench Press: 3x8 @ 83kg
+---
+date: 2027-06-03
+summary: Week 46 — Power
+description:
+Week 46
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 75.5kg
+  Front Squat: 4x4 @ 97kg
+  Romanian Deadlift: 3x8 @ 98kg
+  Overhead Press: 3x6 @ 68kg
+---
+date: 2027-06-05
+summary: Week 46 — Full
+description:
+Week 46
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 72kg
+  Overhead Squat: 4x5 @ 65kg
+  Bench Press: 3x8 @ 83kg
+  Barbell Row: 4x6 @ 77kg
+  Barbell Curl: 3x10 @ 50.5kg
+---
+date: 2027-06-08
+summary: Week 47 — Core
+description:
+Week 47
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 72kg
+  Bench Press: 3x8 @ 83kg
+---
+date: 2027-06-10
+summary: Week 47 — Power
+description:
+Week 47
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 75.5kg
+  Front Squat: 4x4 @ 97kg
+  Romanian Deadlift: 3x8 @ 98kg
+  Overhead Press: 3x6 @ 68kg
+---
+date: 2027-06-12
+summary: Week 47 — Full
+description:
+Week 47
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 72kg
+  Overhead Squat: 4x5 @ 66kg
+  Bench Press: 3x8 @ 83kg
+  Barbell Row: 4x6 @ 78kg
+  Barbell Curl: 3x10 @ 51.5kg
+---
+date: 2027-06-15
+summary: Week 48 — Core
+description:
+Week 48
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 73kg
+  Bench Press: 3x8 @ 84kg
+---
+date: 2027-06-17
+summary: Week 48 — Power
+description:
+Week 48
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 76.5kg
+  Front Squat: 4x4 @ 98kg
+  Romanian Deadlift: 3x8 @ 99kg
+  Overhead Press: 3x6 @ 69kg
+---
+date: 2027-06-19
+summary: Week 48 — Full
+description:
+Week 48
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 73kg
+  Overhead Squat: 4x5 @ 66kg
+  Bench Press: 3x8 @ 84kg
+  Barbell Row: 4x6 @ 78kg
+  Barbell Curl: 3x10 @ 51.5kg
+---
+date: 2027-06-22
+summary: Week 49 — Core
+description:
+Week 49
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 73kg
+  Bench Press: 3x8 @ 84kg
+---
+date: 2027-06-24
+summary: Week 49 — Power
+description:
+Week 49
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 76.5kg
+  Front Squat: 4x4 @ 98kg
+  Romanian Deadlift: 3x8 @ 99kg
+  Overhead Press: 3x6 @ 69kg
+---
+date: 2027-06-26
+summary: Week 49 — Full
+description:
+Week 49
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 73kg
+  Overhead Squat: 4x5 @ 67kg
+  Bench Press: 3x8 @ 84kg
+  Barbell Row: 4x6 @ 79kg
+  Barbell Curl: 3x10 @ 52.5kg
+---
+date: 2027-06-29
+summary: Week 50 — Core
+description:
+Week 50
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 74kg
+  Bench Press: 3x8 @ 85kg
+---
+date: 2027-07-01
+summary: Week 50 — Power
+description:
+Week 50
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 77.5kg
+  Front Squat: 4x4 @ 99kg
+  Romanian Deadlift: 3x8 @ 100kg
+  Overhead Press: 3x6 @ 70kg
+---
+date: 2027-07-03
+summary: Week 50 — Full
+description:
+Week 50
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 74kg
+  Overhead Squat: 4x5 @ 67kg
+  Bench Press: 3x8 @ 85kg
+  Barbell Row: 4x6 @ 79kg
+  Barbell Curl: 3x10 @ 52.5kg
+---
+date: 2027-07-06
+summary: Week 51 — Core
+description:
+Week 51
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 74kg
+  Bench Press: 3x8 @ 85kg
+---
+date: 2027-07-08
+summary: Week 51 — Power
+description:
+Week 51
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 77.5kg
+  Front Squat: 4x4 @ 99kg
+  Romanian Deadlift: 3x8 @ 100kg
+  Overhead Press: 3x6 @ 70kg
+---
+date: 2027-07-10
+summary: Week 51 — Full
+description:
+Week 51
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 74kg
+  Overhead Squat: 4x5 @ 68kg
+  Bench Press: 3x8 @ 85kg
+  Barbell Row: 4x6 @ 80kg
+  Barbell Curl: 3x10 @ 53.5kg
+---
+date: 2027-07-13
+summary: Week 52 — Core
+description:
+Week 52
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 75kg
+  Bench Press: 3x8 @ 86kg
+---
+date: 2027-07-15
+summary: Week 52 — Power
+description:
+Week 52
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 78.5kg
+  Front Squat: 4x4 @ 100kg
+  Romanian Deadlift: 3x8 @ 101kg
+  Overhead Press: 3x6 @ 71kg
+---
+date: 2027-07-17
+summary: Week 52 — Full
+description:
+Week 52
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 75kg
+  Overhead Squat: 4x5 @ 68kg
+  Bench Press: 3x8 @ 86kg
+  Barbell Row: 4x6 @ 80kg
+  Barbell Curl: 3x10 @ 53.5kg
+---
+date: 2027-07-20
+summary: Week 53 — Core
+description:
+Week 53
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 75kg
+  Bench Press: 3x8 @ 86kg
+---
+date: 2027-07-22
+summary: Week 53 — Power
+description:
+Week 53
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 78.5kg
+  Front Squat: 4x4 @ 100kg
+  Romanian Deadlift: 3x8 @ 101kg
+  Overhead Press: 3x6 @ 71kg
+---
+date: 2027-07-24
+summary: Week 53 — Full
+description:
+Week 53
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 75kg
+  Overhead Squat: 4x5 @ 69kg
+  Bench Press: 3x8 @ 86kg
+  Barbell Row: 4x6 @ 81kg
+  Barbell Curl: 3x10 @ 54.5kg
+---
+date: 2027-07-27
+summary: Week 54 — Core
+description:
+Week 54
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 76kg
+  Bench Press: 3x8 @ 87kg
+---
+date: 2027-07-29
+summary: Week 54 — Power
+description:
+Week 54
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 79.5kg
+  Front Squat: 4x4 @ 101kg
+  Romanian Deadlift: 3x8 @ 102kg
+  Overhead Press: 3x6 @ 72kg
+---
+date: 2027-07-31
+summary: Week 54 — Full
+description:
+Week 54
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 76kg
+  Overhead Squat: 4x5 @ 69kg
+  Bench Press: 3x8 @ 87kg
+  Barbell Row: 4x6 @ 81kg
+  Barbell Curl: 3x10 @ 54.5kg
+---
+date: 2027-08-03
+summary: Week 55 — Core
+description:
+Week 55
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 76kg
+  Bench Press: 3x8 @ 87kg
+---
+date: 2027-08-05
+summary: Week 55 — Power
+description:
+Week 55
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 79.5kg
+  Front Squat: 4x4 @ 101kg
+  Romanian Deadlift: 3x8 @ 102kg
+  Overhead Press: 3x6 @ 72kg
+---
+date: 2027-08-07
+summary: Week 55 — Full
+description:
+Week 55
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 76kg
+  Overhead Squat: 4x5 @ 70kg
+  Bench Press: 3x8 @ 87kg
+  Barbell Row: 4x6 @ 82kg
+  Barbell Curl: 3x10 @ 55.5kg
+---
+date: 2027-08-10
+summary: Week 56 — Core
+description:
+Week 56
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 77kg
+  Bench Press: 3x8 @ 88kg
+---
+date: 2027-08-12
+summary: Week 56 — Power
+description:
+Week 56
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 80.5kg
+  Front Squat: 4x4 @ 102kg
+  Romanian Deadlift: 3x8 @ 103kg
+  Overhead Press: 3x6 @ 73kg
+---
+date: 2027-08-14
+summary: Week 56 — Full
+description:
+Week 56
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 77kg
+  Overhead Squat: 4x5 @ 70kg
+  Bench Press: 3x8 @ 88kg
+  Barbell Row: 4x6 @ 82kg
+  Barbell Curl: 3x10 @ 55.5kg
+---
+date: 2027-08-17
+summary: Week 57 — Core
+description:
+Week 57
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 77kg
+  Bench Press: 3x8 @ 88kg
+---
+date: 2027-08-19
+summary: Week 57 — Power
+description:
+Week 57
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 80.5kg
+  Front Squat: 4x4 @ 102kg
+  Romanian Deadlift: 3x8 @ 103kg
+  Overhead Press: 3x6 @ 73kg
+---
+date: 2027-08-21
+summary: Week 57 — Full
+description:
+Week 57
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 77kg
+  Overhead Squat: 4x5 @ 71kg
+  Bench Press: 3x8 @ 88kg
+  Barbell Row: 4x6 @ 83kg
+  Barbell Curl: 3x10 @ 56.5kg
+---
+date: 2027-08-24
+summary: Week 58 — Core
+description:
+Week 58
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 78kg
+  Bench Press: 3x8 @ 89kg
+---
+date: 2027-08-26
+summary: Week 58 — Power
+description:
+Week 58
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 81.5kg
+  Front Squat: 4x4 @ 103kg
+  Romanian Deadlift: 3x8 @ 104kg
+  Overhead Press: 3x6 @ 74kg
+---
+date: 2027-08-28
+summary: Week 58 — Full
+description:
+Week 58
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 78kg
+  Overhead Squat: 4x5 @ 71kg
+  Bench Press: 3x8 @ 89kg
+  Barbell Row: 4x6 @ 83kg
+  Barbell Curl: 3x10 @ 56.5kg
+---
+date: 2027-08-31
+summary: Week 59 — Core
+description:
+Week 59
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 78kg
+  Bench Press: 3x8 @ 89kg
+---
+date: 2027-09-02
+summary: Week 59 — Power
+description:
+Week 59
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 81.5kg
+  Front Squat: 4x4 @ 103kg
+  Romanian Deadlift: 3x8 @ 104kg
+  Overhead Press: 3x6 @ 74kg
+---
+date: 2027-09-04
+summary: Week 59 — Full
+description:
+Week 59
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 78kg
+  Overhead Squat: 4x5 @ 72kg
+  Bench Press: 3x8 @ 89kg
+  Barbell Row: 4x6 @ 84kg
+  Barbell Curl: 3x10 @ 57.5kg
+---
+date: 2027-09-07
+summary: Week 60 — Core
+description:
+Week 60
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 79kg
+  Bench Press: 3x8 @ 90kg
+---
+date: 2027-09-09
+summary: Week 60 — Power
+description:
+Week 60
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
   --------------------
 
   Hang Power Clean: 5x3 @ 82.5kg
-  Push Press: 4x5 @ 64kg
-  Overhead Press: 3x6 @ 49.5kg
-  Bench Press: 3x8 @ 70kg
-  Barbell Row: 4x6 @ 63kg
-  Pull-ups: 3 sets to failure
+  Front Squat: 4x4 @ 104kg
+  Romanian Deadlift: 3x8 @ 105kg
+  Overhead Press: 3x6 @ 75kg
 ---
-date: 2026-10-29
-summary: Week 31 - Day A - Thruster
+date: 2027-09-11
+summary: Week 60 — Full
 description:
-  Week 31
+Week 60
 
   --------------------
   Warm-up (5 min):
@@ -1889,39 +3587,38 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 3x2 @ 65kg
-  Overhead Squat: 4x5 @ 51kg
-  Front Squat: 4x4 @ 83kg
-  Romanian Deadlift: 3x8 @ 87.5kg
+  Thruster: 5x4 @ 79kg
+  Overhead Squat: 4x5 @ 72kg
+  Bench Press: 3x8 @ 90kg
+  Barbell Row: 4x6 @ 84kg
+  Barbell Curl: 3x10 @ 57.5kg
 ---
-date: 2026-11-01
-summary: Week 32 - Day B - Press and Pull
+date: 2027-09-14
+summary: Week 61 — Core
 description:
-  Week 32
+Week 61
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 85kg
-  Push Press: 4x5 @ 64kg
-  Overhead Press: 3x6 @ 49.5kg
-  Bench Press: 3x8 @ 70kg
-  Barbell Row: 4x6 @ 63kg
-  Pull-ups: 3 sets to failure
+  Thruster: 5x4 @ 79kg
+  Bench Press: 3x8 @ 90kg
 ---
-date: 2026-11-03
-summary: Week 32 - Day A - Thruster
+date: 2027-09-16
+summary: Week 61 — Power
 description:
-  Week 32
+Week 61
 
   --------------------
   Warm-up (5 min):
@@ -1930,39 +3627,19 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
-  --------------------
-
-  Thruster: 3x2 @ 67.5kg
-  Overhead Squat: 4x5 @ 52kg
-  Front Squat: 4x4 @ 83kg
-  Romanian Deadlift: 3x8 @ 87.5kg
----
-date: 2026-11-05
-summary: Week 32 - Day B - Press and Pull
-description:
-  Week 32
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 85kg
-  Push Press: 4x5 @ 64kg
-  Overhead Press: 3x6 @ 49.5kg
-  Bench Press: 3x8 @ 70kg
-  Barbell Row: 4x6 @ 63kg
-  Pull-ups: 3 sets to failure
+  Hang Power Clean: 5x3 @ 82.5kg
+  Front Squat: 4x4 @ 104kg
+  Romanian Deadlift: 3x8 @ 105kg
+  Overhead Press: 3x6 @ 75kg
 ---
-date: 2026-11-08
-summary: Week 33 - Day A - Thruster
+date: 2027-09-18
+summary: Week 61 — Full
 description:
-  Week 33
+Week 61
 
   --------------------
   Warm-up (5 min):
@@ -1971,39 +3648,38 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 3x2 @ 67.5kg
-  Overhead Squat: 4x5 @ 52kg
-  Front Squat: 4x4 @ 84kg
-  Romanian Deadlift: 3x8 @ 87.5kg
+  Thruster: 5x4 @ 79kg
+  Overhead Squat: 4x5 @ 73kg
+  Bench Press: 3x8 @ 90kg
+  Barbell Row: 4x6 @ 85kg
+  Barbell Curl: 3x10 @ 58.5kg
 ---
-date: 2026-11-10
-summary: Week 33 - Day B - Press and Pull
+date: 2027-09-21
+summary: Week 62 — Core
 description:
-  Week 33
+Week 62
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 85kg
-  Push Press: 4x5 @ 65kg
-  Overhead Press: 3x6 @ 50kg
-  Bench Press: 3x8 @ 71kg
-  Barbell Row: 4x6 @ 64kg
-  Pull-ups: 3 sets to failure
+  Thruster: 5x4 @ 80kg
+  Bench Press: 3x8 @ 91kg
 ---
-date: 2026-11-12
-summary: Week 33 - Day A - Thruster
+date: 2027-09-23
+summary: Week 62 — Power
 description:
-  Week 33
+Week 62
 
   --------------------
   Warm-up (5 min):
@@ -2012,39 +3688,19 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
-  --------------------
-
-  Thruster: 3x2 @ 67.5kg
-  Overhead Squat: 4x5 @ 52kg
-  Front Squat: 4x4 @ 84kg
-  Romanian Deadlift: 3x8 @ 87.5kg
----
-date: 2026-11-15
-summary: Week 34 - Day B - Press and Pull
-description:
-  Week 34 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
-  Hang Power Clean: 3x3 @ 63kg [DELOAD]
-  Push Press: 4x5 @ 50kg [DELOAD]
-  Overhead Press: 3x6 @ 35kg [DELOAD]
-  Bench Press: 3x8 @ 50kg [DELOAD]
-  Barbell Row: 4x6 @ 49kg [DELOAD]
-  Pull-ups: 3 sets to failure
+  Hang Power Clean: 5x3 @ 83.5kg
+  Front Squat: 4x4 @ 105kg
+  Romanian Deadlift: 3x8 @ 106kg
+  Overhead Press: 3x6 @ 76kg
 ---
-date: 2026-11-17
-summary: Week 34 - Day A - Thruster
+date: 2027-09-25
+summary: Week 62 — Full
 description:
-  Week 34 - DELOAD WEEK
+Week 62
 
   --------------------
   Warm-up (5 min):
@@ -2053,39 +3709,38 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 3x2 @ 52.5kg [DELOAD]
-  Overhead Squat: 4x5 @ 40kg [DELOAD]
-  Front Squat: 4x4 @ 64kg [DELOAD]
-  Romanian Deadlift: 3x8 @ 70kg [DELOAD]
+  Thruster: 5x4 @ 80kg
+  Overhead Squat: 4x5 @ 73kg
+  Bench Press: 3x8 @ 91kg
+  Barbell Row: 4x6 @ 85kg
+  Barbell Curl: 3x10 @ 58.5kg
 ---
-date: 2026-11-19
-summary: Week 34 - Day B - Press and Pull
+date: 2027-09-28
+summary: Week 63 — Core
 description:
-  Week 34 - DELOAD WEEK
+Week 63
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
-    Empty bar hang power clean x5
-    Empty bar overhead press x5
-    Empty bar barbell row x5
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
   --------------------
 
-  Hang Power Clean: 3x3 @ 63kg [DELOAD]
-  Push Press: 4x5 @ 50kg [DELOAD]
-  Overhead Press: 3x6 @ 35kg [DELOAD]
-  Bench Press: 3x8 @ 50kg [DELOAD]
-  Barbell Row: 4x6 @ 49kg [DELOAD]
-  Pull-ups: 3 sets to failure
+  Thruster: 5x4 @ 80kg
+  Bench Press: 3x8 @ 91kg
 ---
-date: 2026-11-22
-summary: Week 35 - Day A - Thruster
+date: 2027-09-30
+summary: Week 63 — Power
 description:
-  Week 35
+Week 63
 
   --------------------
   Warm-up (5 min):
@@ -2094,39 +3749,446 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
   --------------------
 
-  Thruster: 2x1 @ 70kg
-  Overhead Squat: 4x5 @ 53kg
-  Front Squat: 4x4 @ 84kg
-  Romanian Deadlift: 3x8 @ 87.5kg
+  Hang Power Clean: 5x3 @ 83.5kg
+  Front Squat: 4x4 @ 105kg
+  Romanian Deadlift: 3x8 @ 106kg
+  Overhead Press: 3x6 @ 76kg
 ---
-date: 2026-11-24
-summary: Week 35 - Day B - Press and Pull
+date: 2027-10-02
+summary: Week 63 — Full
 description:
-  Week 35
+Week 63
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 80kg
+  Overhead Squat: 4x5 @ 74kg
+  Bench Press: 3x8 @ 91kg
+  Barbell Row: 4x6 @ 86kg
+  Barbell Curl: 3x10 @ 59.5kg
+---
+date: 2027-10-05
+summary: Week 64 — Core
+description:
+Week 64
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 81kg
+  Bench Press: 3x8 @ 92kg
+---
+date: 2027-10-07
+summary: Week 64 — Power
+description:
+Week 64
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 84.5kg
+  Front Squat: 4x4 @ 106kg
+  Romanian Deadlift: 3x8 @ 107kg
+  Overhead Press: 3x6 @ 77kg
+---
+date: 2027-10-09
+summary: Week 64 — Full
+description:
+Week 64
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 81kg
+  Overhead Squat: 4x5 @ 74kg
+  Bench Press: 3x8 @ 92kg
+  Barbell Row: 4x6 @ 86kg
+  Barbell Curl: 3x10 @ 59.5kg
+---
+date: 2027-10-12
+summary: Week 65 — Core
+description:
+Week 65
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 81kg
+  Bench Press: 3x8 @ 92kg
+---
+date: 2027-10-14
+summary: Week 65 — Power
+description:
+Week 65
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 84.5kg
+  Front Squat: 4x4 @ 106kg
+  Romanian Deadlift: 3x8 @ 107kg
+  Overhead Press: 3x6 @ 77kg
+---
+date: 2027-10-16
+summary: Week 65 — Full
+description:
+Week 65
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 81kg
+  Overhead Squat: 4x5 @ 75kg
+  Bench Press: 3x8 @ 92kg
+  Barbell Row: 4x6 @ 87kg
+  Barbell Curl: 3x10 @ 60.5kg
+---
+date: 2027-10-19
+summary: Week 66 — Core
+description:
+Week 66
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 82kg
+  Bench Press: 3x8 @ 93kg
+---
+date: 2027-10-21
+summary: Week 66 — Power
+description:
+Week 66
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 85.5kg
+  Front Squat: 4x4 @ 107kg
+  Romanian Deadlift: 3x8 @ 108kg
+  Overhead Press: 3x6 @ 78kg
+---
+date: 2027-10-23
+summary: Week 66 — Full
+description:
+Week 66
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 82kg
+  Overhead Squat: 4x5 @ 75kg
+  Bench Press: 3x8 @ 93kg
+  Barbell Row: 4x6 @ 87kg
+  Barbell Curl: 3x10 @ 60.5kg
+---
+date: 2027-10-26
+summary: Week 67 — Core
+description:
+Week 67
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 82kg
+  Bench Press: 3x8 @ 93kg
+---
+date: 2027-10-28
+summary: Week 67 — Power
+description:
+Week 67
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 85.5kg
+  Front Squat: 4x4 @ 107kg
+  Romanian Deadlift: 3x8 @ 108kg
+  Overhead Press: 3x6 @ 78kg
+---
+date: 2027-10-30
+summary: Week 67 — Full
+description:
+Week 67
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 82kg
+  Overhead Squat: 4x5 @ 76kg
+  Bench Press: 3x8 @ 93kg
+  Barbell Row: 4x6 @ 88kg
+  Barbell Curl: 3x10 @ 61.5kg
+---
+date: 2027-11-02
+summary: Week 68 — Core
+description:
+Week 68
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 83kg
+  Bench Press: 3x8 @ 94kg
+---
+date: 2027-11-04
+summary: Week 68 — Power
+description:
+Week 68
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 86.5kg
+  Front Squat: 4x4 @ 108kg
+  Romanian Deadlift: 3x8 @ 109kg
+  Overhead Press: 3x6 @ 79kg
+---
+date: 2027-11-06
+summary: Week 68 — Full
+description:
+Week 68
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 83kg
+  Overhead Squat: 4x5 @ 76kg
+  Bench Press: 3x8 @ 94kg
+  Barbell Row: 4x6 @ 88kg
+  Barbell Curl: 3x10 @ 61.5kg
+---
+date: 2027-11-09
+summary: Week 69 — Core
+description:
+Week 69
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 83kg
+  Bench Press: 3x8 @ 94kg
+---
+date: 2027-11-11
+summary: Week 69 — Power
+description:
+Week 69
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
+  --------------------
+
+  Hang Power Clean: 5x3 @ 86.5kg
+  Front Squat: 4x4 @ 108kg
+  Romanian Deadlift: 3x8 @ 109kg
+  Overhead Press: 3x6 @ 79kg
+---
+date: 2027-11-13
+summary: Week 69 — Full
+description:
+Week 69
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
+  --------------------
+
+  Thruster: 5x4 @ 83kg
+  Overhead Squat: 4x5 @ 77kg
+  Bench Press: 3x8 @ 94kg
+  Barbell Row: 4x6 @ 89kg
+  Barbell Curl: 3x10 @ 62.5kg
+---
+date: 2027-11-16
+summary: Week 70 — Core
+description:
+Week 70
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 84kg
+  Bench Press: 3x8 @ 95kg
+---
+date: 2027-11-18
+summary: Week 70 — Power
+description:
+Week 70
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
+    Empty bar hang power clean x5
+    Empty bar overhead press x5
   --------------------
 
   Hang Power Clean: 5x3 @ 87.5kg
-  Push Press: 4x5 @ 65kg
-  Overhead Press: 3x6 @ 50kg
-  Bench Press: 3x8 @ 71kg
-  Barbell Row: 4x6 @ 64kg
-  Pull-ups: 3 sets to failure
+  Front Squat: 4x4 @ 109kg
+  Romanian Deadlift: 3x8 @ 110kg
+  Overhead Press: 3x6 @ 80kg
 ---
-date: 2026-11-26
-summary: Week 35 - Day A - Thruster
+date: 2027-11-20
+summary: Week 70 — Full
 description:
-  Week 35
+Week 70
 
   --------------------
   Warm-up (5 min):
@@ -2135,39 +4197,59 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 2x1 @ 70kg
-  Overhead Squat: 4x5 @ 53kg
-  Front Squat: 4x4 @ 84kg
-  Romanian Deadlift: 3x8 @ 87.5kg
+  Thruster: 5x4 @ 84kg
+  Overhead Squat: 4x5 @ 77kg
+  Bench Press: 3x8 @ 95kg
+  Barbell Row: 4x6 @ 89kg
+  Barbell Curl: 3x10 @ 62.5kg
 ---
-date: 2026-11-29
-summary: Week 36 - Day B - Press and Pull
+date: 2027-11-23
+summary: Week 71 — Core
 description:
-  Week 36
+Week 71
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 84kg
+  Bench Press: 3x8 @ 95kg
+---
+date: 2027-11-25
+summary: Week 71 — Power
+description:
+Week 71
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
   Hang Power Clean: 5x3 @ 87.5kg
-  Push Press: 4x5 @ 66kg
-  Overhead Press: 3x6 @ 50.5kg
-  Bench Press: 3x8 @ 72kg
-  Barbell Row: 4x6 @ 65kg
-  Pull-ups: 3 sets to failure
+  Front Squat: 4x4 @ 109kg
+  Romanian Deadlift: 3x8 @ 110kg
+  Overhead Press: 3x6 @ 80kg
 ---
-date: 2026-12-01
-summary: Week 36 - Day A - Thruster
+date: 2027-11-27
+summary: Week 71 — Full
 description:
-  Week 36
+Week 71
 
   --------------------
   Warm-up (5 min):
@@ -2176,39 +4258,59 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 2x1 @ 70kg
-  Overhead Squat: 4x5 @ 54kg
-  Front Squat: 4x4 @ 85kg
-  Romanian Deadlift: 3x8 @ 90kg
+  Thruster: 5x4 @ 84kg
+  Overhead Squat: 4x5 @ 78kg
+  Bench Press: 3x8 @ 95kg
+  Barbell Row: 4x6 @ 90kg
+  Barbell Curl: 3x10 @ 63.5kg
 ---
-date: 2026-12-03
-summary: Week 36 - Day B - Press and Pull
+date: 2027-11-30
+summary: Week 72 — Core
 description:
-  Week 36
+Week 72
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 85kg
+  Bench Press: 3x8 @ 96kg
+---
+date: 2027-12-02
+summary: Week 72 — Power
+description:
+Week 72
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 87.5kg
-  Push Press: 4x5 @ 66kg
-  Overhead Press: 3x6 @ 50.5kg
-  Bench Press: 3x8 @ 72kg
-  Barbell Row: 4x6 @ 65kg
-  Pull-ups: 3 sets to failure
+  Hang Power Clean: 5x3 @ 88.5kg
+  Front Squat: 4x4 @ 110kg
+  Romanian Deadlift: 3x8 @ 111kg
+  Overhead Press: 3x6 @ 81kg
 ---
-date: 2026-12-06
-summary: Week 37 - Day A - Thruster
+date: 2027-12-04
+summary: Week 72 — Full
 description:
-  Week 37
+Week 72
 
   --------------------
   Warm-up (5 min):
@@ -2217,39 +4319,59 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 2x1 @ 72.5kg
-  Overhead Squat: 4x5 @ 54kg
-  Front Squat: 4x4 @ 85kg
-  Romanian Deadlift: 3x8 @ 90kg
+  Thruster: 5x4 @ 85kg
+  Overhead Squat: 4x5 @ 78kg
+  Bench Press: 3x8 @ 96kg
+  Barbell Row: 4x6 @ 90kg
+  Barbell Curl: 3x10 @ 63.5kg
 ---
-date: 2026-12-08
-summary: Week 37 - Day B - Press and Pull
+date: 2027-12-07
+summary: Week 73 — Core
 description:
-  Week 37
+Week 73
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 85kg
+  Bench Press: 3x8 @ 96kg
+---
+date: 2027-12-09
+summary: Week 73 — Power
+description:
+Week 73
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 87.5kg
-  Push Press: 4x5 @ 66kg
-  Overhead Press: 3x6 @ 50.5kg
-  Bench Press: 3x8 @ 72kg
-  Barbell Row: 4x6 @ 65kg
-  Pull-ups: 3 sets to failure
+  Hang Power Clean: 5x3 @ 88.5kg
+  Front Squat: 4x4 @ 110kg
+  Romanian Deadlift: 3x8 @ 111kg
+  Overhead Press: 3x6 @ 81kg
 ---
-date: 2026-12-10
-summary: Week 37 - Day A - Thruster
+date: 2027-12-11
+summary: Week 73 — Full
 description:
-  Week 37
+Week 73
 
   --------------------
   Warm-up (5 min):
@@ -2258,39 +4380,59 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 2x1 @ 72.5kg
-  Overhead Squat: 4x5 @ 54kg
-  Front Squat: 4x4 @ 85kg
-  Romanian Deadlift: 3x8 @ 90kg
+  Thruster: 5x4 @ 85kg
+  Overhead Squat: 4x5 @ 79kg
+  Bench Press: 3x8 @ 96kg
+  Barbell Row: 4x6 @ 91kg
+  Barbell Curl: 3x10 @ 64.5kg
 ---
-date: 2026-12-13
-summary: Week 38 - Day B - Press and Pull
+date: 2027-12-14
+summary: Week 74 — Core
 description:
-  Week 38
+Week 74
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 86kg
+  Bench Press: 3x8 @ 97kg
+---
+date: 2027-12-16
+summary: Week 74 — Power
+description:
+Week 74
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 90kg
-  Push Press: 4x5 @ 67kg
-  Overhead Press: 3x6 @ 51kg
-  Bench Press: 3x8 @ 73kg
-  Barbell Row: 4x6 @ 66kg
-  Pull-ups: 3 sets to failure
+  Hang Power Clean: 5x3 @ 89.5kg
+  Front Squat: 4x4 @ 111kg
+  Romanian Deadlift: 3x8 @ 112kg
+  Overhead Press: 3x6 @ 82kg
 ---
-date: 2026-12-15
-summary: Week 38 - Day A - Thruster
+date: 2027-12-18
+summary: Week 74 — Full
 description:
-  Week 38
+Week 74
 
   --------------------
   Warm-up (5 min):
@@ -2299,39 +4441,59 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 2x1 @ 72.5kg
-  Overhead Squat: 4x5 @ 55kg
-  Front Squat: 4x4 @ 86kg
-  Romanian Deadlift: 3x8 @ 90kg
+  Thruster: 5x4 @ 86kg
+  Overhead Squat: 4x5 @ 79kg
+  Bench Press: 3x8 @ 97kg
+  Barbell Row: 4x6 @ 91kg
+  Barbell Curl: 3x10 @ 64.5kg
 ---
-date: 2026-12-17
-summary: Week 38 - Day B - Press and Pull
+date: 2027-12-21
+summary: Week 75 — Core
 description:
-  Week 38
+Week 75
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 86kg
+  Bench Press: 3x8 @ 97kg
+---
+date: 2027-12-23
+summary: Week 75 — Power
+description:
+Week 75
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
-  Hang Power Clean: 5x3 @ 90kg
-  Push Press: 4x5 @ 67kg
-  Overhead Press: 3x6 @ 51kg
-  Bench Press: 3x8 @ 73kg
-  Barbell Row: 4x6 @ 66kg
-  Pull-ups: 3 sets to failure
+  Hang Power Clean: 5x3 @ 89.5kg
+  Front Squat: 4x4 @ 111kg
+  Romanian Deadlift: 3x8 @ 112kg
+  Overhead Press: 3x6 @ 82kg
 ---
-date: 2026-12-20
-summary: Week 39 - Day A - Thruster
+date: 2027-12-25
+summary: Week 75 — Full
 description:
-  Week 39 - DELOAD WEEK
+Week 75
 
   --------------------
   Warm-up (5 min):
@@ -2340,50 +4502,51 @@ description:
     PVC/band shoulder dislocates
     Wrist circles + wrist stretches x10
     Air squats x10
+    Empty bar thruster x5
+    Empty bar overhead squat x5
   --------------------
 
-  Thruster: 1x1 @ 77.5kg [DELOAD + 1RM TEST - attempt 75kg]
-  Overhead Squat: 4x5 @ 41kg [DELOAD]
-  Front Squat: 4x4 @ 64kg [DELOAD]
-  Romanian Deadlift: 3x8 @ 70kg [DELOAD]
+  Thruster: 5x4 @ 86kg
+  Overhead Squat: 4x5 @ 80kg
+  Bench Press: 3x8 @ 97kg
+  Barbell Row: 4x6 @ 92kg
+  Barbell Curl: 3x10 @ 65.5kg
 ---
-date: 2026-12-22
-summary: Week 39 - Day B - Press and Pull
+date: 2027-12-28
+summary: Week 76 — Core
 description:
-  Week 39 - DELOAD WEEK
+Week 76
 
   --------------------
   Warm-up (5 min):
-    Arm circles + cross-body swings
-    Band pull-aparts x15
-    Wall slides x10
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Air squats x10
+    Empty bar thruster x5
+    Empty bar bench press x5
+  --------------------
+
+  Thruster: 5x4 @ 87kg
+  Bench Press: 3x8 @ 98kg
+---
+date: 2027-12-30
+summary: Week 76 — Power
+description:
+Week 76
+
+  --------------------
+  Warm-up (5 min):
+    Hip circles + leg swings
+    Ankle mobility (knee-to-wall)
+    PVC/band shoulder dislocates
+    Wrist circles + wrist stretches x10
+    Air squats x10
     Empty bar hang power clean x5
     Empty bar overhead press x5
-    Empty bar barbell row x5
   --------------------
 
-  Hang Power Clean: 3x3 @ 67.5kg [DELOAD]
-  Push Press: 4x5 @ 52.5kg [DELOAD]
-  Overhead Press: 3x6 @ 35kg [DELOAD]
-  Bench Press: 3x8 @ 50kg [DELOAD]
-  Barbell Row: 4x6 @ 51.5kg [DELOAD]
-  Pull-ups: 3 sets to failure
----
-date: 2026-12-24
-summary: Week 39 - Day A - Thruster
-description:
-  Week 39 - DELOAD WEEK
-
-  --------------------
-  Warm-up (5 min):
-    Hip circles + leg swings
-    Ankle mobility (knee-to-wall)
-    PVC/band shoulder dislocates
-    Wrist circles + wrist stretches x10
-    Air squats x10
-  --------------------
-
-  Thruster: 1x1 @ 77.5kg [DELOAD + 1RM TEST - attempt 75kg]
-  Overhead Squat: 4x5 @ 41kg [DELOAD]
-  Front Squat: 4x4 @ 64kg [DELOAD]
-  Romanian Deadlift: 3x8 @ 70kg [DELOAD]
+  Hang Power Clean: 5x3 @ 90.5kg
+  Front Squat: 4x4 @ 112kg
+  Romanian Deadlift: 3x8 @ 113kg
+  Overhead Press: 3x6 @ 83kg

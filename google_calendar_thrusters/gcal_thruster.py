@@ -19,7 +19,7 @@ Events file format (blocks separated by ---):
   date: 2026-03-31
   ...
 
-Usage examples:
+Usage examples (text file mode):
   # Generate ICS only
   python3 gcal_thruster.py thruster_events.txt
 
@@ -37,6 +37,19 @@ Usage examples:
 
   # Send email to custom address
   python3 gcal_thruster.py thruster_events.txt --email someone@example.com
+
+Usage examples (spreadsheet mode):
+  # Create the master spreadsheet
+  python3 gcal_thruster.py --create-spreadsheet
+
+  # Read events from spreadsheet, generate ICS
+  python3 gcal_thruster.py --spreadsheet-id <ID>
+
+  # Import from spreadsheet to calendar
+  python3 gcal_thruster.py --spreadsheet-id <ID> --import-events
+
+  # Full workflow from spreadsheet
+  python3 gcal_thruster.py --spreadsheet-id <ID> --delete old.ics --import-events --email
 """
 
 import argparse
@@ -51,6 +64,12 @@ from pathlib import Path
 from google.auth.transport.requests import Request
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
+
+from spreadsheet_manager import (
+    create_program_spreadsheet,
+    read_spreadsheet_events,
+    SHEET_TITLE,
+)
 
 SCOPES = [
     "https://www.googleapis.com/auth/calendar",
@@ -987,14 +1006,45 @@ def main():
     parser.add_argument("--from-date", metavar="DATE",
                         help="Limit delete/import/Drive-upload to events on or after this date (YYYY-MM-DD). "
                              "Past Drive HTML files are left untouched.")
+    parser.add_argument("--create-spreadsheet", action="store_true",
+                        help="Create/initialize the Google Sheets master spreadsheet and exit")
+    parser.add_argument("--spreadsheet-id", metavar="SHEET_ID",
+                        help="Read workout data from this Google Sheets spreadsheet ID "
+                             "(replaces events_file input)")
     args = parser.parse_args()
 
-    if not args.events_file and not args.delete:
-        parser.error("Provide an events_file and/or --delete ICS_FILE")
+    if not args.events_file and not args.delete and not args.spreadsheet_id and not args.create_spreadsheet:
+        parser.error("Provide an events_file, --spreadsheet-id, --create-spreadsheet, and/or --delete ICS_FILE")
 
-    # Parse events and generate ICS
+    # ── Spreadsheet creation ──────────────────────────────────────────────
+    if args.create_spreadsheet:
+        print("Connecting to Google APIs...")
+        creds = get_credentials(args.credentials, args.token)
+        sheets_service = build("sheets", "v4", credentials=creds)
+        spreadsheet_id = create_program_spreadsheet(sheets_service)
+        print(f"\nSpreadsheet ID: {spreadsheet_id}")
+        print(f"URL: https://docs.google.com/spreadsheets/d/{spreadsheet_id}")
+        if not args.spreadsheet_id and not args.import_events and not args.email:
+            # Just creating the sheet, nothing else
+            return
+        # If --spreadsheet-id is not set, use the newly created one
+        if not args.spreadsheet_id:
+            args.spreadsheet_id = spreadsheet_id
+
+    # ── Event source ──────────────────────────────────────────────────────
     events = []
-    if args.events_file:
+    if args.spreadsheet_id:
+        # Read from Google Sheets
+        print("Connecting to Google APIs...")
+        creds = get_credentials(args.credentials, args.token)
+        sheets_service = build("sheets", "v4", credentials=creds)
+        events = read_spreadsheet_events(
+            sheets_service, args.spreadsheet_id, from_date=args.from_date
+        )
+        print(f"Read {len(events)} events from spreadsheet")
+        if events:
+            generate_ics(events, args.output)
+    elif args.events_file:
         events = parse_events_file(args.events_file)
         print(f"Parsed {len(events)} events from {args.events_file}")
         generate_ics(events, args.output)
@@ -1005,7 +1055,7 @@ def main():
         cal_events = [ev for ev in events if ev["date"] >= args.from_date]
         print(f"Calendar operations limited to {len(cal_events)} events (from {args.from_date})")
 
-    # Connect to Google APIs if needed
+    # Connect to Google APIs if needed (may already have creds from sheets)
     service = cal_id = drive_service = None
     need_google = args.import_events or args.delete or (events and not args.no_drive)
     if need_google:
@@ -1033,12 +1083,12 @@ def main():
 
     if args.import_events:
         if not cal_events:
-            parser.error("events_file is required for --import-events")
+            parser.error("events_file or --spreadsheet-id is required for --import-events")
         import_to_calendar(service, cal_id, cal_events, progression_link=progression_link)
 
     if args.email:
         if not events:
-            parser.error("events_file is required for --email")
+            parser.error("events_file or --spreadsheet-id is required for --email")
         send_email(events, args.email)
 
 
