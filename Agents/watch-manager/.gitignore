@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.pyo
+# Runtime state is kept in ~/.local/state/watch-manager, never here.
+state.json
+cache/
