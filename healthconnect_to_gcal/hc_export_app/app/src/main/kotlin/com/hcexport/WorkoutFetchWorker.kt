@@ -23,7 +23,9 @@ class WorkoutFetchWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
 
     override suspend fun doWork(): Result {
         val report = SyncEngine.run(applicationContext, pullOnly = true)
-        return if (report.pull?.ok == true) {
+        val ok = report.pull?.ok != false && report.arbox?.ok != false &&
+            report.fitr?.ok != false && report.boost?.ok != false && report.bridge?.ok != false
+        return if (ok) {
             Result.success()
         } else if (runAttemptCount < 2) {
             Result.retry()
