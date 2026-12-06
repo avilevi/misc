@@ -1,0 +1,7 @@
+capture/
+build/
+*.epub
+__pycache__/
+
+# capture logs
+*.log
