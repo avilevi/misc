@@ -230,6 +230,79 @@ def set_screen_timeout(transport: Transport, millis: int) -> util.Result:
     return transport.shell(f"settings put system screen_off_timeout {int(millis)}", timeout=15)
 
 
+# ── display rotation ────────────────────────────────────────────────────────
+#
+# A watch should be locked at rotation 0. The Galaxy Watch Ultra uses a
+# landscape lock while it is docked and can leave it behind after coming off
+# the charger: the face and the UI sit 90° sideways. It is a persisted setting,
+# not a live charging state — the battery and dock services report off-charger
+# and the lock survives a reboot, so only `wm user-rotation lock 0` clears it.
+
+def parse_rotation(text: str) -> dict:
+    """`wm user-rotation` output: `free` or `lock N` (one line)."""
+    raw = next((line.strip() for line in (text or "").splitlines() if line.strip()), "")
+    m = re.match(r"lock\s+([0-3])$", raw, re.I)
+    if m:
+        n = int(m.group(1))
+        return {"raw": raw, "mode": "lock", "locked": True,
+                "rotation": n, "normal": n == 0}
+    if raw.lower() == "free":
+        return {"raw": raw, "mode": "free", "locked": False,
+                "rotation": None, "normal": False}
+    return {"raw": raw, "mode": "unknown", "locked": None,
+            "rotation": None, "normal": False}
+
+
+def rotation_state(transport: Transport) -> dict:
+    """The display rotation and the two Settings.System values behind it.
+
+    `wm user-rotation` is the convenient view; the settings are the state that
+    persists, so both are read and the settings are the fallback when `wm` is
+    missing or fails.
+    """
+    r = transport.shell(
+        "echo WM=$(wm user-rotation); "
+        "echo USER=$(settings get system user_rotation); "
+        "echo ACCEL=$(settings get system accelerometer_rotation)",
+        timeout=15,
+    )
+    fields = {}
+    for line in (r.stdout or "").splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            fields[key.strip()] = value.strip()
+    wm = fields.get("WM", "")
+    user = _int(fields.get("USER"))
+    accel = _int(fields.get("ACCEL"))
+    state = parse_rotation(wm)
+    if state["mode"] == "unknown" and user is not None:
+        state = {
+            "raw": wm,
+            "mode": "lock" if accel == 0 else "free",
+            "locked": accel == 0,
+            "rotation": user,
+            "normal": accel == 0 and user == 0,
+        }
+    state.update({
+        "user_rotation": user,
+        "accelerometer_rotation": accel,
+        "error": "" if r.ok else util.short(r.stderr or r.stdout, 160),
+    })
+    return state
+
+
+def set_rotation(transport: Transport, rotation: int = 0) -> util.Result:
+    """Lock the display to a rotation. 0 is the watch's normal pose.
+
+    `wm user-rotation lock` also turns the accelerometer off, so the display
+    stays where it is put instead of following gravity.
+    """
+    rotation = int(rotation)
+    if rotation not in (0, 1, 2, 3):
+        raise ValueError("rotation must be 0..3")
+    return transport.shell(f"wm user-rotation lock {rotation}", timeout=15)
+
+
 # ── adb endpoints ───────────────────────────────────────────────────────────
 
 def local_adb(args: list[str], timeout: float = 20) -> util.Result:

@@ -28,6 +28,18 @@
       "desired_settings": {
         "screen_off_timeout": 60000
       }
+    },
+    {
+      "id": "pixel-watch-5",
+      "label": "Pixel Watch 5",
+      "model": "Pixel Watch 5",
+      "characteristics": "watch",
+      "known_addresses": [
+        {
+          "address": "192.168.31.141",
+          "note": "home Wi-Fi lease seen 2026-12-06; port rotates"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "comment": "The five Wear OS projects under ~/git/misc. Keep `watch_paths` to what actually ships in the watch APK: a change elsewhere in the repo is not a reason to rebuild a watch app.",
+  "comment": "The Wear OS projects under ~/git/misc. Keep `watch_paths` to what actually ships in the watch APK: a change elsewhere in the repo is not a reason to rebuild a watch app.",
   "projects": [
     {
       "id": "parking",
@@ -96,21 +96,90 @@
       "watch_paths": ["hc_export_app/wear", "hc_export_app/shared"],
       "package": "com.hcexport",
       "activity": "com.hcexport.wear.MainActivity",
-      "apk": ["hc_export_app/wear/build/outputs/apk/release/wear-release.apk"],
-      "desired": "release",
-      "release": {
-        "repo": "avilevi/misc",
-        "tag": "latest",
-        "asset": "wear-release.apk",
-        "version_asset": "version.json",
-        "phone_asset": "app-release.apk"
+      "apk": ["/home/avil/downloads/hc-sync/wear-release.apk"],
+      "desired": "local",
+      "version_mode": "versioncode",
+      "same_signing_as_phone": true,
+      "phone_apk": "/home/avil/downloads/hc-sync/app-release.apk",
+      "phone_package": "com.hcexport",
+      "uninstall_risk": "the cached workout snapshot on the watch; the journal and settings are on the phone",
+      "notes": "Release APKs are built locally by hc_export_app/build-and-publish.sh with the local release key (CN=HC Sync, O=avilevi, C=IL) and published to /home/avil/downloads/hc-sync/: wear-release.apk + wear-version.json for the watch, app-release.apk + version.json for the phone pair (same applicationId and key). watchctl compares the APK's own versionCode; the JSON version files feed the apps' updater. The old GitHub `latest` channel (avilevi/misc, CI-signed) is retired: its wear APK carries the old CI certificate and silently isolates the Wearable Data Layer — never fetch or install it. A plain gradle build in this checkout uses versionCode 9999 and is not the release."
+    },
+    {
+      "id": "personal-assistant",
+      "name": "Personal Assistant (watch)",
+      "summary": "The assistant on the wrist: ask a question and read the latest reply.",
+      "description": "The Wear OS companion for Personal Assistant. The watch asks the phone's assistant over the Wearable Data Layer and shows the phone's cached latest exchange; conversations, settings, agent files and API keys stay on the phone.",
+      "dir": "personal-assistant",
+      "watch_paths": [
+        "android/wear",
+        "android/shared"
+      ],
+      "package": "com.avilevi.personalassistant",
+      "activity": "com.avilevi.personalassistant.wear.MainActivity",
+      "apk": [
+        "/home/avil/downloads/personal-assistant/wear-release.apk",
+        "android/wear/build/outputs/apk/release/wear-release.apk"
+      ],
+      "build": "./publish.sh",
+      "build_cwd": "android",
+      "build_env": {
+        "ANDROID_HOME": "/home/avil/android-sdk",
+        "JAVA_HOME": "/home/avil/java/jdk-17.0.19+10"
       },
       "version_mode": "versioncode",
       "same_signing_as_phone": true,
-      "phone_apk": "hc_export_app/app/build/outputs/apk/release/app-release.apk",
-      "phone_package": "com.hcexport",
+      "phone_apk": "android/app/build/outputs/apk/release/app-release.apk",
+      "phone_package": "com.avilevi.personalassistant",
+      "uninstall_risk": "the watch's cached latest exchange; conversations, settings and API keys are on the phone",
+      "notes": "The watch module shares the phone's applicationId com.avilevi.personalassistant and one signing key because the Wearable Data Layer silently drops messages otherwise — never install the watch APK on the phone, and the phone APK never on the watch. publish.sh (android/) builds signed phone + watch releases, bumps .build-number and copies both APKs plus version.json into ~/downloads/personal-assistant, served at https://downloads.nvlf.uk/personal-assistant; the first APK registered here is that published copy."
+    },
+    {
+      "id": "hc-debug",
+      "name": "HC Sync (watch, debug)",
+      "summary": "Debug build of HC Sync's Wear companion, paired with the phone's debug app.",
+      "description": "The debug variant (com.hcexport.debug) of the HC Sync watch app. It only talks to the phone's debug build over the Wearable Data Layer; the release app com.hcexport is a separate package and is not touched by installing this one.",
+      "dir": "healthconnect_to_gcal",
+      "watch_paths": ["hc_export_app/wear", "hc_export_app/shared"],
+      "package": "com.hcexport.debug",
+      "activity": "com.hcexport.wear.MainActivity",
+      "apk": ["hc_export_app/wear/build/outputs/apk/debug/wear-debug.apk"],
+      "build": "./gradlew --no-daemon :wear:assembleDebug",
+      "build_cwd": "hc_export_app",
+      "build_env": {
+        "ANDROID_HOME": "/home/avil/android-sdk",
+        "JAVA_HOME": "/home/avil/java/jdk-17.0.19+10"
+      },
+      "desired": "local",
+      "version_mode": "hash",
+      "same_signing_as_phone": true,
+      "phone_apk": "hc_export_app/app/build/outputs/apk/debug/app-debug.apk",
+      "phone_package": "com.hcexport.debug",
       "uninstall_risk": "the cached workout snapshot on the watch; the journal and settings are on the phone",
-      "notes": "Release APKs come from .github/workflows/build_hc_apk.yml (GitHub release `latest`, asset wear-release.apk); the keystore exists only in CI secrets. A local gradle build in this checkout uses versionCode 9999 and is not the release — never compare it. Push to build a release."
+      "notes": "Local debug variant only: applicationId suffix .debug, signed with the Android debug key like the phone's debug build. version_mode is hash because a debug build without BUILD_NUMBER resets versionCode to 1; the hash is the identity."
+    },
+    {
+      "id": "settings-sync",
+      "name": "Settings Sync (watch)",
+      "summary": "Do Not Disturb and Bedtime Mode, kept in step with the phone.",
+      "description": "The watch half of a two-way settings sync: it reads and writes the watch's real DND and Bedtime Mode through the Wear OS mode APIs (ModeManager) and exchanges them with the phone over the Wearable Data Layer. Sleep on either device turns DND on on both and restores the previous DND on wake.",
+      "dir": "watch-phone-settings-sync",
+      "watch_paths": ["wear", "shared"],
+      "package": "com.avilevi.settingssync",
+      "activity": "com.avilevi.settingssync.wear.MainActivity",
+      "apk": ["wear/build/outputs/apk/release/wear-release.apk"],
+      "build": "./build-watch.sh",
+      "build_cwd": ".",
+      "build_env": {
+        "ANDROID_HOME": "/home/avil/android-sdk",
+        "JAVA_HOME": "/home/avil/java/jdk-17.0.19+10"
+      },
+      "version_mode": "versioncode",
+      "same_signing_as_phone": true,
+      "phone_apk": "app/build/outputs/apk/release/app-release.apk",
+      "phone_package": "com.avilevi.settingssync",
+      "uninstall_risk": "nothing important: the watch re-reads its own DND and Bedtime Mode on first launch",
+      "notes": "Target watch is pixel-watch-5 only; ignore this project on watch-ultra. Phone and watch share applicationId com.avilevi.settingssync and the settings-sync release key; never install one on the other device. After installing the watch APK, grant the observer fallbacks over the same adb route: `cmd notification allow_listener com.avilevi.settingssync/com.avilevi.settingssync.wear.DndListenerService`, `cmd notification allow_dnd com.avilevi.settingssync`, `pm grant com.avilevi.settingssync android.permission.WRITE_SECURE_SETTINGS`. Also try `pm grant com.avilevi.settingssync com.google.wear.permission.READ_FOCUS_MODES` and the WRITE variant (the official ModeManager path) and report whether pm grant accepts them."
     }
   ]
 }

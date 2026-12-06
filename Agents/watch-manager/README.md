@@ -17,7 +17,7 @@ expected to delegate watch installation to it rather than run `adb` itself.
 ./watchctl pending           # queued installs, with what changed
 ./watchctl install --all-pending --yes
 ./watchctl doctor            # tools, routes, state, signing
-./test.sh                    # 89 tests, no device needed
+./test.sh                    # 104 tests, no device needed
 
 ./scripts/install-hook.sh    # the SessionStart offer (idempotent)
 ./watchctl timer install     # the 30-minute observe-only scan
@@ -26,7 +26,7 @@ expected to delegate watch installation to it rather than run `adb` itself.
 `watchctl install` without `--yes` prints the plan and exits 3. That is
 deliberate: installation is a person's decision, and the agent relays it.
 
-## The five projects
+## The projects
 
 | id | package | what it is | version identity |
 |---|---|---|---|
@@ -35,6 +35,7 @@ deliberate: installation is a person's decision, and the agent relays it.
 | `warden` | `com.warden` | Warden's parent watch client: children, live map, listen-in | versionCode (`.watch-build-number`) |
 | `familylink` | `com.avilevi.familylinkauth` | Family Link lock/unlock, bonus time, device state | versionCode (`.build-number`) |
 | `hc` | `com.hcexport` | HC Sync's workout/journal companion | versionCode, from the latest GitHub release |
+| `personal-assistant` | `com.avilevi.personalassistant` | Personal Assistant on the wrist: ask, and read the latest exchange from the phone | versionCode (`publish.sh` bumps `android/.build-number`) |
 
 Descriptions, APK paths, build commands, phone APKs and uninstall risks live in
 `projects.json`. The file is the source of truth for the agent; add a project
@@ -107,6 +108,23 @@ If the installed app was signed with a different key, the install fails with
 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. `--uninstall` allows recovery, but prints
 what state is lost first: Warden and FamilyLink lose their pairing tokens.
 
+## A watch stuck sideways
+
+A Galaxy Watch Ultra can come off the charger still locked to the landscape
+rotation it uses while docked: the face and the UI sit 90° sideways. It is a
+**persisted setting**, not a live charging state — the battery, wireless and
+dock services all report off-charger, and the lock survives a reboot. The
+normal pose is rotation 0.
+
+```bash
+./watchctl rotation            # lock 1 — STUCK sideways (settings user=1 accel=0)
+./watchctl rotation --fix      # wm user-rotation lock 0, then read it back
+```
+
+Do not diagnose it from a screenshot: `screencap` returns the pre-rotation
+framebuffer, so a correctly rotated watch still looks sideways in
+`watchctl shot`. Confirm with the person.
+
 ## What changed
 
 At install time the agent records the repo commit and the APK hash. `changes`
@@ -133,6 +151,7 @@ install <ids...> --yes | --all-pending --yes [--dry-run] [--uninstall] [--launch
 build <ids...>
 device [--json]
 shot [PATH]                        # retries through sleep/lock
+rotation [--fix] [--lock 0-3] [--json]  # show/fix a stuck 90° rotation
 open <id>
 routes                             # known routes, addresses and why they rotate
 brief [--hook]                     # one line for SessionStart; never connects
@@ -151,7 +170,7 @@ scan log is beside it.
 ## Not built (deliberately, for now)
 
 - **Phone app versions.** The manager uses the phone APK only to check signing;
-  it does not inventory the five phone apps. The Data Layer projects can drift
+  it does not inventory the phone apps. The Data Layer projects can drift
   (a v1.7 Warden watch against a v1.16 phone), so a `watchctl phone` that reads
   the phone's package versions over adb would be the next useful addition.
 - **A notification outside Claude.** When the timer finds the watch reachable

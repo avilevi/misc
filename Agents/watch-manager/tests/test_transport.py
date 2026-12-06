@@ -50,5 +50,17 @@ class TestPhoneTransport(unittest.TestCase):
         self.assertEqual(argv[0], "/usr/bin/adb")
 
 
+class TestRunBytes(unittest.TestCase):
+    def test_success_keeps_stdout_bytes_and_decodes_stderr(self):
+        # Regression: screencap crashed with "multiple values for argument
+        # 'stderr'" because run_bytes passed stderr twice on the success path.
+        completed = mock.Mock(returncode=0, stdout=b"\x89PNG\r\n", stderr=b"warn")
+        with mock.patch("watchman.util.subprocess.run", return_value=completed):
+            r = util.run_bytes(["adb"], timeout=5)
+        self.assertTrue(r.ok)
+        self.assertEqual(r.stdout_bytes, b"\x89PNG\r\n")
+        self.assertEqual(r.stdout, "")
+        self.assertEqual(r.stderr, "warn")
+
 if __name__ == "__main__":
     unittest.main()

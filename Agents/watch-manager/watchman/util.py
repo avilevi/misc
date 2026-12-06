@@ -60,8 +60,8 @@ def run_bytes(argv: list[str], timeout: float = 30, cwd: str | None = None) -> R
     """Like run(), but keeps stdout as bytes (screencap is binary)."""
     try:
         p = subprocess.run(argv, capture_output=True, timeout=timeout, cwd=cwd)
-        return Result(argv, p.returncode, "", "", stdout_bytes=p.stdout or b"",
-                      stderr=_decode(p.stderr))
+        return Result(argv, p.returncode, "", _decode(p.stderr),
+                      stdout_bytes=p.stdout or b"")
     except subprocess.TimeoutExpired as e:
         return Result(argv, 124, "", f"timed out after {timeout}s", timed_out=True,
                       stdout_bytes=e.stdout if isinstance(e.stdout, bytes) else b"")

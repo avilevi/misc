@@ -74,6 +74,19 @@ def _battery_text(device: dict) -> str:
     return s
 
 
+def _rotation_text(state: dict) -> str:
+    raw = state.get("raw") or "unknown"
+    detail = (f"settings user={state.get('user_rotation')} "
+              f"accel={state.get('accelerometer_rotation')}")
+    if state.get("normal"):
+        verdict = "normal"
+    elif state.get("mode") == "free":
+        verdict = "auto-rotating, not locked at 0"
+    else:
+        verdict = "STUCK sideways"
+    return f"{raw} — {verdict} ({detail})"
+
+
 def _device_line(result: "scan.ScanResult") -> str:
     d = result.device
     model = d.get("model") or result.watch.model
@@ -677,6 +690,64 @@ def cmd_shot(args) -> int:
     return EXIT_FAIL
 
 
+def cmd_rotation(args) -> int:
+    """Show, and optionally clear, a stuck display rotation.
+
+    The failure this exists for: the watch comes off the charger still locked
+    to rotation 1, so everything is 90° sideways. A screenshot cannot confirm
+    the fix — screencap returns the pre-rotation framebuffer — so the command
+    reports the setting itself and says so.
+    """
+    config = load_config()
+    data = state_mod.load()
+    watch = config.watch(args.watch)
+    discovery = _connect(config, watch, data, address=args.address)
+    state_mod.save(data)
+    if not discovery.route:
+        print(f"{watch.label} is not reachable")
+        _print_attempts(discovery)
+        return EXIT_UNREACHABLE
+    t = discovery.route.transport
+
+    before = adb.rotation_state(t)
+    changed = False
+    if args.fix or args.lock is not None:
+        wanted = 0 if args.fix else args.lock
+        r = adb.set_rotation(t, wanted)
+        if not r.ok:
+            print(f"could not set rotation: {util.short(r.stderr or r.stdout, 200)}")
+            return EXIT_FAIL
+        changed = True
+    after = adb.rotation_state(t) if changed else before
+
+    if args.json:
+        print(json.dumps({
+            "route": discovery.route.via,
+            "before": before,
+            "after": after,
+            "changed": changed,
+        }, indent=2, ensure_ascii=False))
+    else:
+        print(f"{watch.label}")
+        if changed and not before.get("normal") and after.get("normal"):
+            print(f"  rotation   {_rotation_text(before)}")
+            print(f"  fixed      {_rotation_text(after)}")
+        else:
+            print(f"  rotation   {_rotation_text(after)}")
+            if changed:
+                print(f"  note       it was {_rotation_text(before)}")
+            elif not after.get("normal"):
+                print("  fix        watchctl rotation --fix")
+        if after.get("error"):
+            print(f"  error      {after['error']}")
+
+    if after.get("error"):
+        return EXIT_FAIL
+    if args.fix and not after.get("normal"):
+        return EXIT_FAIL
+    return EXIT_OK
+
+
 def cmd_open(args) -> int:
     config = load_config()
     data = state_mod.load()
@@ -1031,6 +1102,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("path", nargs="?")
     s.add_argument("--watch")
     s.add_argument("--address")
+
+    s = add("rotation", cmd_rotation, "show or clear a stuck 90° display rotation")
+    s.add_argument("--watch")
+    s.add_argument("--address", help="ip:port to try first")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--fix", action="store_true",
+                   help="lock the display back to rotation 0 (the normal pose)")
+    g.add_argument("--lock", type=int, choices=[0, 1, 2, 3],
+                   help="set an explicit rotation lock (testing only)")
+    s.add_argument("--json", action="store_true")
 
     s = add("open", cmd_open, "open a project's watch app")
     s.add_argument("project")

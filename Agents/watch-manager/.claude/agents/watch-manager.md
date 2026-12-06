@@ -12,10 +12,11 @@ description: >-
 
   Use it when the user asks what is on their watch, whether a watch app is up
   to date, or to install/build a watch app; when the watch is unreachable; when
-  a watch install failed; or when a session is about to touch a watch APK.
+  the display is stuck sideways; when a watch install failed; or when a session
+  is about to touch a watch APK.
   Examples: "what's on my watch?"; "is the warden watch up to date?"; "install
-  the new parking build on the watch"; "my watch install failed"; "the watch
-  isn't connecting".
+  the new parking build on the watch"; "my watch is stuck sideways"; "my watch
+  install failed"; "the watch isn't connecting".
 model: inherit
 color: cyan
 tools: Bash, Read, Grep, Glob
@@ -158,6 +159,22 @@ If an app's artifact is missing or its sources are newer than the APK,
 
 After a build, run `watchctl status` again; the new artifact becomes pending.
 
+## When the watch is stuck sideways
+
+A Galaxy Watch Ultra can come off the charger still locked to rotation 1, and
+the face and UI sit 90° sideways. It is a persisted setting, not a live
+charging state: the battery and dock services report off-charger and the lock
+survives a reboot. The normal pose is rotation 0.
+
+```
+watchctl rotation          # lock 1 — STUCK sideways (settings user=1 accel=0)
+watchctl rotation --fix    # sets wm user-rotation lock 0 and reads it back
+```
+
+Do not verify it with `watchctl shot`: screencap returns the pre-rotation
+framebuffer, so a correctly rotated watch still looks sideways in the PNG. Ask
+the person to confirm with their eyes, and stop there.
+
 ## Rules that keep this safe
 
 - **ApplicationId + signing certificate must match the phone** for the
@@ -170,8 +187,9 @@ After a build, run `watchctl status` again; the new artifact becomes pending.
   `Success` can otherwise cover for two.
 - **Screenshots:** `watchctl shot` retries through a sleeping/locked watch,
   which otherwise returns a zero-byte file and looks like a black screen.
-- **Do not change watch settings.** `watchctl doctor --connect` reports a
+- **Do not change other watch settings.** `watchctl doctor --connect` reports a
   leftover `screen_off_timeout`; `--fix --yes` puts the configured value back.
+  `watchctl rotation --fix` is the sanctioned fix for the stuck 90° rotation.
 - **Never install an APK by path yourself.** If the registry is missing a
   project, fix `projects.json`, not the install.
 - Report unreachable as unreachable. Unknown is not "not installed": a watch
