@@ -178,6 +178,34 @@ class LiveSessionTest {
     }
 
     @Test
+    fun skippingAnEmomWindowStartsTheNextMovementNow() {
+        val session = session(emomPlan())
+        session.tick(42_000)
+        session.completeAndAdvance()
+        assertTrue(session.itemDone)
+
+        // Alignment: the athlete is behind the workout on the floor and cuts
+        // the rest of the window instead of waiting it out.
+        session.skipWaitingTimer()
+        assertEquals(1, session.itemIndex)
+        assertTrue(!session.itemDone)
+        assertEquals(60_000L, session.intervalRemainingMs)
+    }
+
+    @Test
+    fun skippingAnIntervalWindowStartsTheNextSetNow() {
+        val session = session(strengthPlan())
+        session.completeAndAdvance()
+        assertTrue(session.itemDone)
+        assertEquals(0, session.itemIndex)
+
+        session.skipWaitingTimer()
+        assertEquals(1, session.itemIndex)
+        assertTrue(!session.itemDone)
+        assertEquals(90_000L, session.intervalRemainingMs)
+    }
+
+    @Test
     fun amrapLoopsItsRoundAndWritesTheScoreAtTheCap() {
         val session = session(amrapPlan())
         val item = session.item!!

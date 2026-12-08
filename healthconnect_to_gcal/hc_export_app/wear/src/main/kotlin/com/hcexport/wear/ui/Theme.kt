@@ -41,6 +41,9 @@ val Coral = Color(0xFFFF7E72)
 val Danger = Color(0xFFFF6B6B)
 val Success = Color(0xFF37E0A2)
 val Warning = Color(0xFFFFC24B)
+val Sky = Color(0xFF64C8FF)
+val Lilac = Color(0xFFB49CFF)
+val Aqua = Color(0xFF5EEAD4)
 
 val Barlow = FontFamily(
     Font(R.font.barlow_light, FontWeight.Light),
@@ -83,6 +86,19 @@ fun sectionAccent(kind: String): Color = when (kind) {
     "accessory" -> Amber
     "rest" -> Periwinkle
     else -> Teal
+}
+
+/**
+ * The colours a movement can take inside a round — the phone's palette. The
+ * position in the round picks the colour (first blue, second coral, third
+ * green, then amber, lilac, aqua) and keeps it for every round of the section,
+ * so a glance tells the athlete which movement is live.
+ */
+private val RoundPalette = listOf(Sky, Coral, Success, Amber, Lilac, Aqua)
+
+fun movementAccent(item: com.hcexport.LiveItem?, fallback: Color): Color {
+    val slot = item?.let { com.hcexport.LiveColors.slotOf(it) } ?: -1
+    return if (slot >= 0) RoundPalette[slot] else fallback
 }
 
 /** The canvas: near-black ink with one soft glow behind the content. */

@@ -65,6 +65,10 @@ dependencies {
     implementation(project(":shared"))
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
+    // Ambient mode: when the screen times out during a workout the app stays
+    // on top in ambient (like a sports app) instead of dropping to the watch
+    // face.
+    implementation("androidx.wear:wear:1.3.0")
 
     implementation(platform("androidx.compose:compose-bom:2024.06.00"))
     implementation("androidx.compose.ui:ui")

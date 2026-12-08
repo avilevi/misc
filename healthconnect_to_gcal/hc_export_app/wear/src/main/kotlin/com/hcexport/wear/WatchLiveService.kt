@@ -4,9 +4,11 @@ import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
+import com.hcexport.shared.PATH_CLASS_RESULT
 import com.hcexport.shared.PATH_LIVE_REQUEST
 import com.hcexport.shared.PATH_LIVE_SESSION
 import com.hcexport.shared.LiveSessionCodec
+import com.hcexport.wear.classes.ClassBooking
 import com.hcexport.wear.live.WatchLiveSync
 import org.json.JSONObject
 
@@ -28,6 +30,10 @@ class WatchLiveService : WearableListenerService() {
     }
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
+        if (messageEvent.path == PATH_CLASS_RESULT) {
+            ClassBooking.onResult(String(messageEvent.data, Charsets.UTF_8))
+            return
+        }
         if (messageEvent.path != PATH_LIVE_REQUEST) return
         val payload = runCatching {
             JSONObject(String(messageEvent.data, Charsets.UTF_8))

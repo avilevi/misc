@@ -13,11 +13,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.wear.compose.navigation.SwipeDismissableNavHost
-import androidx.wear.compose.navigation.composable
-import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.hcexport.shared.DEVICE_PHONE
 import com.hcexport.shared.Snapshot
 import com.hcexport.wear.live.WatchLiveSync
@@ -28,15 +28,24 @@ data class WatchJoinRequest(
     val nonce: Long,
 )
 
+/**
+ * The watch app's navigation.
+ *
+ * The start destination is the four-widget pager. Entries open their own
+ * swipeable detail screens, classes open the booking screen, and the live
+ * workout keeps its full-screen route. A workout started on the phone still
+ * pulls the watch straight into the live screen.
+ */
 @Composable
 fun WatchApp(
     snapshot: Snapshot?,
     refreshing: Boolean,
     joinRequest: WatchJoinRequest?,
+    ambient: Boolean = false,
     onJoinHandled: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    val nav = rememberSwipeDismissableNavController()
+    val nav = rememberNavController()
 
     // A workout started on the phone while the watch is on screen: join it.
     val remote by WatchLiveSync.remote.collectAsState()
@@ -52,7 +61,6 @@ fun WatchApp(
             onJoinHandled()
             return@LaunchedEffect
         }
-        // The same record may also arrive through the flow; join once.
         autoJoined = current?.sessionId
         nav.navigate("live/${request.date}/${request.typeKey}?join=true")
         onJoinHandled()
@@ -74,23 +82,58 @@ fun WatchApp(
     }
 
     Box(Modifier.fillMaxSize().background(Obsidian)) {
-        SwipeDismissableNavHost(navController = nav, startDestination = "home") {
+        NavHost(navController = nav, startDestination = "home") {
             composable("home") {
                 HomeScreen(
                     snapshot = snapshot,
                     refreshing = refreshing,
                     onJournal = { nav.navigate("journal") },
-                    onEntry = { date, key -> nav.navigate("entry/$date/${Uri.encode(key)}") },
-                    onStartLive = { date, type -> nav.navigate("live/$date/$type") },
+                    onWorkouts = { nav.navigate("workouts") },
+                    onRecords = { nav.navigate("records") },
+                    onSettings = { nav.navigate("settings") },
                     onRefresh = onRefresh,
                 )
             }
 
             composable("journal") {
-                JournalListScreen(
+                JournalScreen(
                     snapshot = snapshot,
-                    onEntry = { date, key -> nav.navigate("entry/$date/${Uri.encode(key)}") },
-                    onStartLive = { date, type -> nav.navigate("live/$date/$type") },
+                    refreshing = refreshing,
+                    onBack = { nav.popBackStack() },
+                    onEntry = { date, key ->
+                        nav.navigate("entry/$date/${Uri.encode(key)}")
+                    },
+                    onRefresh = onRefresh,
+                )
+            }
+
+            composable("workouts") {
+                WorkoutsScreen(
+                    snapshot = snapshot,
+                    refreshing = refreshing,
+                    onBack = { nav.popBackStack() },
+                    onEntry = { date, key ->
+                        nav.navigate("entry/$date/${Uri.encode(key)}")
+                    },
+                    onRefresh = onRefresh,
+                )
+            }
+
+            composable("records") {
+                RecordsScreen(
+                    snapshot = snapshot,
+                    refreshing = refreshing,
+                    onBack = { nav.popBackStack() },
+                    onRefresh = onRefresh,
+                )
+            }
+
+            composable("settings") {
+                SettingsScreen(
+                    snapshot = snapshot,
+                    refreshing = refreshing,
+                    onBack = { nav.popBackStack() },
+                    onRefresh = onRefresh,
                 )
             }
 
@@ -101,31 +144,34 @@ fun WatchApp(
                     navArgument("key") { type = NavType.StringType },
                 ),
             ) { entry ->
-                EntryScreen(
+                EntryDetailScreen(
                     snapshot = snapshot,
                     date = entry.arguments?.getString("date").orEmpty(),
                     entryKey = entry.arguments?.getString("key").orEmpty(),
                     onBack = { nav.popBackStack() },
-                    onDetails = { date, key ->
-                        nav.navigate("details/$date/${Uri.encode(key)}")
+                    onClass = { date, source, classId ->
+                        nav.navigate("class/$date/$source/$classId")
                     },
-                    onStartLive = { date, type -> nav.navigate("live/$date/$type") },
+                    onStartLive = { date, typeKey ->
+                        nav.navigate("live/$date/$typeKey")
+                    },
                 )
             }
 
             composable(
-                route = "details/{date}/{key}",
+                route = "class/{date}/{source}/{id}",
                 arguments = listOf(
                     navArgument("date") { type = NavType.StringType },
-                    navArgument("key") { type = NavType.StringType },
+                    navArgument("source") { type = NavType.StringType },
+                    navArgument("id") { type = NavType.LongType },
                 ),
             ) { entry ->
-                EntryDetailsScreen(
+                ClassDetailScreen(
                     snapshot = snapshot,
                     date = entry.arguments?.getString("date").orEmpty(),
-                    entryKey = entry.arguments?.getString("key").orEmpty(),
+                    source = entry.arguments?.getString("source").orEmpty(),
+                    classId = entry.arguments?.getLong("id") ?: 0L,
                     onBack = { nav.popBackStack() },
-                    onStartLive = { date, type -> nav.navigate("live/$date/$type") },
                 )
             }
 
@@ -142,6 +188,7 @@ fun WatchApp(
                     date = entry.arguments?.getString("date").orEmpty(),
                     typeKey = entry.arguments?.getString("typeKey").orEmpty(),
                     join = entry.arguments?.getBoolean("join") ?: false,
+                    ambient = ambient,
                     onExit = { nav.popBackStack() },
                     onRefresh = onRefresh,
                 )

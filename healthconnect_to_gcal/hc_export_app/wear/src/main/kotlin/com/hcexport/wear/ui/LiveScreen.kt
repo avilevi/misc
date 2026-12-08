@@ -94,6 +94,7 @@ fun LiveScreen(
     date: String,
     typeKey: String,
     join: Boolean,
+    ambient: Boolean,
     onExit: () -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -111,6 +112,7 @@ fun LiveScreen(
         date = date,
         typeKey = typeKey,
         join = join,
+        ambient = ambient,
         onExit = onExit,
         onRefresh = onRefresh,
     )
@@ -152,6 +154,7 @@ private fun LiveRunner(
     date: String,
     typeKey: String,
     join: Boolean,
+    ambient: Boolean,
     onExit: () -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -234,7 +237,10 @@ private fun LiveRunner(
         }
     }
 
-    // The one clock.
+    // The one clock. In ambient (screen timed out mid-workout) it keeps
+    // running, at one tick a second: the ambient face only shows whole
+    // seconds, and a low-power screen should not be redrawn ten times a
+    // second.
     LaunchedEffect(
         session.phase,
         session.paused,
@@ -242,6 +248,7 @@ private fun LiveRunner(
         session.sectionIndex,
         session.itemIndex,
         session.resting,
+        ambient,
     ) {
         if (session.paused || session.reviewing) return@LaunchedEffect
         if (session.phase != LivePhase.GET_READY && session.phase != LivePhase.ACTIVE) {
@@ -249,7 +256,7 @@ private fun LiveRunner(
         }
         var last = System.currentTimeMillis()
         while (true) {
-            delay(100)
+            delay(if (ambient) 1_000L else 100L)
             val now = System.currentTimeMillis()
             session.tick((now - last).coerceAtLeast(0L))
             last = now
@@ -352,9 +359,20 @@ private fun LiveRunner(
         }
     }
 
-    val accent = sectionAccent(session.section.kind)
+    val sectionAccentColor = sectionAccent(session.section.kind)
+    // The live movement's own colour while the workout runs; the section's
+    // accent between sections.
+    val accent = when (session.phase) {
+        LivePhase.ACTIVE, LivePhase.GET_READY ->
+            movementAccent(session.item, sectionAccentColor)
+        else -> sectionAccentColor
+    }
     WatchBackground(accent = accent) {
         when {
+            // The screen timed out mid-workout: stay on top with a dim,
+            // burn-in-friendly face instead of dropping to the watch face.
+            ambient && session.phase != LivePhase.DONE -> AmbientLive(session)
+
             showMap -> LiveMap(
                 live = live,
                 session = session,
@@ -437,7 +455,7 @@ private fun LiveRunner(
             }
         }
 
-        if (session.paused && !showMap && !showEndConfirm &&
+        if (session.paused && !ambient && !showMap && !showEndConfirm &&
             session.phase != LivePhase.DONE
         ) {
             PausedOverlay(
@@ -448,9 +466,9 @@ private fun LiveRunner(
                 onSync = ::syncToPhone,
                 onSkipTimer = {
                     session.paused = false
-                    session.skipLiveTimer()
+                    session.skipWaitingTimer()
                 },
-                showSkipTimer = !session.section.emom,
+                showSkipTimer = true,
                 onEnd = { showEndConfirm = true },
             )
         }
@@ -536,6 +554,9 @@ private fun BottomActions(session: LiveSession, accent: Color) {
     val section = session.section
     val intervalSet = !section.roundTimed && section.intervalSeconds != null
     val roundFinished = section.roundTimed && (session.roundWorkDone || session.resting)
+    // Work is entered but its window still runs: the window can be cut
+    // short to line up with the workout actually happening on the floor.
+    val waiting = intervalSet && session.itemDone && !roundFinished
 
     Column(
         Modifier
@@ -549,14 +570,12 @@ private fun BottomActions(session: LiveSession, accent: Color) {
                 }
             }
 
+            // The round's work is done but its clock still runs: let it be
+            // cut short instead of waiting it out.
             roundFinished -> {
-                Text(
-                    "ROUND ${session.currentRound + 1} DONE",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = TinyLabelStyle,
-                    color = Success,
-                    textAlign = TextAlign.Center,
-                )
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    StartButton("Skip timer", Periwinkle, session::skipWaitingTimer)
+                }
             }
 
             session.resting -> {
@@ -576,12 +595,21 @@ private fun BottomActions(session: LiveSession, accent: Color) {
                         modifier = Modifier.width(120.dp),
                     )
                 }
+                if (waiting) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        SmallAction(
+                            "Skip timer",
+                            Periwinkle,
+                            Modifier.width(108.dp),
+                            session::skipWaitingTimer,
+                        )
+                    }
+                }
                 val hint = when {
                     session.reviewing -> "VIEWING A PAST SET"
                     session.previewing -> "PREVIEWING"
-                    intervalSet && session.itemDone && section.emom ->
+                    waiting && section.emom ->
                         "NEXT IN ${formatLiveClock(session.intervalRemainingMs)}"
-                    intervalSet && session.itemDone -> "WINDOW STILL RUNNING"
                     else -> ""
                 }
                 if (hint.isNotBlank()) {
@@ -605,10 +633,13 @@ private fun DoneButton(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
+    val section = session.section
+    // The wrist's Done is the movement in front of the athlete, never the
+    // whole round — only the phone app carries the Round done button.
     val enabled = session.onLiveItem && !session.resting && !session.roundWorkDone
     val completed = intervalSet && session.itemDone
     // An EMOM waits its window out: once marked there is nothing to press.
-    val waiting = completed && session.section.emom
+    val waiting = completed && section.emom
     val background = when {
         !enabled -> CardHigh
         completed -> Success
@@ -642,6 +673,73 @@ private fun DoneButton(
             color = if (enabled) Abyss else Slate,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * The ambient face of a running workout — what stays on the dimmed screen
+ * after a timeout. Plain white on black, no large bright areas, and nothing
+ * to press: the workout keeps running and the athlete only has to read the
+ * clock and the movement.
+ */
+@Composable
+private fun AmbientLive(session: LiveSession) {
+    val section = session.section
+    val item = session.item
+    val timer = computeTimer(session, section)
+    Box(
+        Modifier.fillMaxSize().background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                when {
+                    session.paused -> "PAUSED"
+                    session.phase == LivePhase.GET_READY -> "GET READY"
+                    else -> "LIVE"
+                },
+                style = TinyLabelStyle,
+                color = if (session.paused) Warning else Slate,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                when {
+                    session.paused -> "--:--"
+                    session.phase == LivePhase.GET_READY ->
+                        formatLiveClock(session.leadInRemainingMs)
+                    timer != null -> timer.time
+                    else -> formatLiveElapsed(session.sessionElapsedMs)
+                },
+                style = ClockStyle.copy(fontSize = 40.sp, lineHeight = 42.sp),
+                color = Snow,
+                maxLines = 1,
+            )
+            Text(
+                when {
+                    session.paused -> "Paused"
+                    session.phase == LivePhase.GET_READY -> item?.name ?: section.title
+                    session.resting -> "REST"
+                    session.roundWorkDone -> "ROUND DONE"
+                    section.isAmrap -> "Round ${session.roundsDone + 1}"
+                    item != null -> item.name
+                    else -> section.title
+                },
+                style = TitleSmallStyle,
+                color = Snow,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (item?.position.orEmpty().isNotBlank()) {
+                Text(
+                    item?.position.orEmpty(),
+                    style = TinyLabelStyle,
+                    color = Slate,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
@@ -923,7 +1021,7 @@ private fun ActiveStep(
                     if (showTarget) "${item?.name ?: section.title} · $target"
                     else (item?.name ?: section.title),
                     style = TitleSmallStyle.copy(fontSize = if (compact) 15.sp else 16.sp),
-                    color = Snow,
+                    color = if (item?.roundIndex != null) accent else Snow,
                     textAlign = TextAlign.Center,
                     maxLines = if (compact) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1479,6 +1577,7 @@ private fun LiveMap(
                             itemIndex == session.liveItemIndex && session.itemDone)
                     val liveItem = currentSection(session, sectionIndex) &&
                         itemIndex == session.liveItemIndex
+                    val rowAccent = movementAccent(item, sectionAccent(section.kind))
                     item(key = "i$sectionIndex:$itemIndex") {
                         Row(
                             Modifier
@@ -1498,7 +1597,7 @@ private fun LiveMap(
                                     .background(
                                         when {
                                             done -> Success
-                                            liveItem -> sectionAccent(section.kind).copy(alpha = 0.30f)
+                                            liveItem -> rowAccent.copy(alpha = 0.30f)
                                             else -> Color.Transparent
                                         }
                                     )
@@ -1506,7 +1605,7 @@ private fun LiveMap(
                                         1.dp,
                                         when {
                                             done -> Success
-                                            liveItem -> sectionAccent(section.kind)
+                                            liveItem -> rowAccent
                                             else -> Hairline
                                         },
                                         CircleShape,

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -256,5 +257,106 @@ fun EmptyMessage(title: String, message: String) {
         Text(title, style = TitleStyle, color = Snow, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(message, style = CaptionStyle, color = Slate, textAlign = TextAlign.Center)
+    }
+}
+
+/** The one big action on a screen: a filled pill. */
+@Composable
+fun StartButton(label: String, accent: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(accent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = TitleSmallStyle,
+            color = Abyss,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * The back chip. Deliberately large: on a wrist it is the main way out of a
+ * screen, and a 26 dp chip disappears under the bezel.
+ */
+@Composable
+fun BackGlyph(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(CardHigh)
+            .border(1.dp, Hairline, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("‹", style = TitleStyle, color = Snow)
+    }
+}
+
+/** The transient position line used by the entry pager. */
+@Composable
+fun PageIndicator(
+    pageCount: Int,
+    current: Int,
+    alpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.foundation.layout.Column(
+        modifier.alpha(alpha),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        repeat(pageCount) { index ->
+            val active = index == current
+            Box(
+                Modifier
+                    .size(width = 2.dp, height = if (active) 15.dp else 8.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (active) Teal else Slate.copy(alpha = 0.5f))
+            )
+        }
+    }
+}
+
+@Composable
+fun SectionLabel(text: String, color: Color = Slate) {
+    Text(
+        text,
+        modifier = Modifier.padding(start = 3.dp, top = 4.dp),
+        style = TinyLabelStyle,
+        color = color,
+    )
+}
+
+@Composable
+fun RoundAction(text: String, accent: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .background(accent.copy(alpha = 0.15f))
+            .border(1.dp, accent.copy(alpha = 0.40f), RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = TitleSmallStyle, color = accent, textAlign = TextAlign.Center)
+    }
+}
+
+fun relativeTime(ms: Long): String {
+    val diff = System.currentTimeMillis() - ms
+    return when {
+        diff < 60_000L -> "JUST NOW"
+        diff < 3_600_000L -> "${diff / 60_000L} MIN AGO"
+        diff < 24 * 3_600_000L -> "${diff / 3_600_000L} H AGO"
+        else -> "${diff / (24 * 3_600_000L)} D AGO"
     }
 }

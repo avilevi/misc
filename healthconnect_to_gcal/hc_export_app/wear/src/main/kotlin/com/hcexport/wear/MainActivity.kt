@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import androidx.wear.ambient.AmbientLifecycleObserver
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.Wearable
 import com.hcexport.shared.PATH_META
@@ -34,6 +36,35 @@ class MainActivity : ComponentActivity() {
     private var refreshing by mutableStateOf(false)
     private var joinRequest by mutableStateOf<WatchJoinRequest?>(null)
 
+    /**
+     * True while the watch shows the low-power ambient screen instead of the
+     * face. The activity stays on top there, so a running workout keeps its
+     * clock and shows a dimmed timer — the behaviour of a sports app. Only an
+     * explicit home/power press (the watch face) or another app leaves it.
+     */
+    private var ambient by mutableStateOf(false)
+
+    private val ambientObserver by lazy {
+        AmbientLifecycleObserver(
+            this,
+            object : AmbientLifecycleObserver.AmbientLifecycleCallback {
+                override fun onEnterAmbient(
+                    ambientDetails: AmbientLifecycleObserver.AmbientDetails,
+                ) {
+                    ambient = true
+                }
+
+                override fun onUpdateAmbient() {
+                    ambient = true
+                }
+
+                override fun onExitAmbient() {
+                    ambient = false
+                }
+            },
+        )
+    }
+
     private val requestNotifications = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -47,6 +78,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Attach before the first frame: from here on a screen timeout puts
+        // this activity into ambient instead of revealing the watch face.
+        // A device without the wearable shared library loses the ambient
+        // face, never the app.
+        runCatching { lifecycle.addObserver(ambientObserver) }
+            .onFailure { Log.w("HcWear", "Ambient mode unavailable", it) }
         enableEdgeToEdge()
         WatchLiveSync.init(this)
         WatchStore.loadCache(this)
@@ -56,6 +93,7 @@ class MainActivity : ComponentActivity() {
                 snapshot = snapshot,
                 refreshing = refreshing,
                 joinRequest = joinRequest,
+                ambient = ambient,
                 onJoinHandled = { joinRequest = null },
                 onRefresh = ::refresh,
             )

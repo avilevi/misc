@@ -358,7 +358,8 @@ class LiveSession(
 
     fun skipLiveTimer() {
         if (phase != LivePhase.ACTIVE || !onLiveItem || resting || roundWorkDone) return
-        // An EMOM runs on the clock: nothing may jump the window.
+        // A plain skip never jumps an EMOM window; the alignment escape
+        // hatch for a window already marked done is skipWaitingTimer().
         if (section.emom) return
         when {
             section.roundTimed -> skipRoundMovement()
@@ -367,6 +368,27 @@ class LiveSession(
                 advanceWindow(commit = false)
             }
             else -> skipLiveItem()
+        }
+    }
+
+    /**
+     * Cut a counting-down window short to line up with the workout on the
+     * floor. A round whose work is done goes straight to its rest (or the
+     * next round); a set or EMOM movement already marked done starts the next
+     * window now instead of waiting the clock out.
+     */
+    fun skipWaitingTimer() {
+        if (phase != LivePhase.ACTIVE || !onLiveItem || resting) return
+        when {
+            section.roundTimed && roundWorkDone -> {
+                cues.go()
+                endRound()
+            }
+            (section.emom || section.intervalSeconds != null) && itemDone -> {
+                itemDone = false
+                advanceWindow(commit = false)
+            }
+            else -> skipLiveTimer()
         }
     }
 
