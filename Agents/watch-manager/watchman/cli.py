@@ -467,6 +467,12 @@ def _preflight(status: "scan.ProjectStatus") -> str | None:
     artifact = status.artifact
     if artifact.info is None:
         return (artifact.warnings or ["no artifact"])[0]
+    if artifact.info.debuggable and not project.allow_debug:
+        # The watches run release APKs only. A debug build is a compile
+        # artifact, not something to put on a wrist — refuse it even when a
+        # project (or a stale queue entry) points at one.
+        return ("this is a debug (debuggable) APK — the watch runs release "
+                "APKs only. Build/publish the release and install that.")
     if artifact.info.package and artifact.info.package != project.package:
         return (f"the APK contains {artifact.info.package}, not {project.package} — "
                 "this is the wrong module or the wrong app")
@@ -545,6 +551,19 @@ def _install_one(status: "scan.ProjectStatus", transport, data: dict, watch_id: 
     rec = scan.record_install(data, watch_id, status, post)
     print(f"  verified: {post.get('versionName')} ({post.get('versionCode')}), "
           f"lastUpdateTime {post.get('lastUpdateTime')}, recorded {rec['sha256'][:12]}…")
+    # Provisioning the app needs to work on its own after this install (the
+    # HC Sync updater needs an appops grant to open the on-watch installer).
+    # The install is already recorded; a failed step is reported as an
+    # incomplete provisioning, not as a failed install.
+    for command in project.post_install:
+        r = transport.shell(command, timeout=30)
+        text = (r.stdout + "\n" + r.stderr).strip()
+        if r.ok and "Failure" not in text:
+            print(f"  post-install: {command} — ok"
+                  + (f" ({util.short(text, 80)})" if text else ""))
+        else:
+            print(f"  post-install FAILED: {command} — {util.short(text, 140)}")
+            return False
     if args.launch:
         comp = project.launch_component()
         r = transport.shell(f"am start -n {comp}", timeout=30)

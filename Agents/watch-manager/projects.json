@@ -47,7 +47,8 @@
       "phone_apk": "android/app/build/outputs/apk/debug/app-debug.apk",
       "phone_package": "com.wristterminal",
       "uninstall_risk": "the watch's local settings; the phone owns the controller token",
-      "notes": "Debug build (both APKs). The wear module hardcodes versionCode 1, so the hash is the identity."
+      "allow_debug": true,
+      "notes": "Debug build (both APKs) — the one project with no release variant, so it opts in to debug installs. Every other watch project must be a release APK. The wear module hardcodes versionCode 1, so the hash is the identity."
     },
     {
       "id": "warden",
@@ -102,8 +103,12 @@
       "same_signing_as_phone": true,
       "phone_apk": "/home/avil/downloads/hc-sync/app-release.apk",
       "phone_package": "com.hcexport",
+      "post_install": [
+        "appops set com.hcexport REQUEST_INSTALL_PACKAGES allow",
+        "appops get com.hcexport REQUEST_INSTALL_PACKAGES"
+      ],
       "uninstall_risk": "the cached workout snapshot on the watch; the journal and settings are on the phone",
-      "notes": "Release APKs are built locally by hc_export_app/build-and-publish.sh with the local release key (CN=HC Sync, O=avilevi, C=IL) and published to /home/avil/downloads/hc-sync/: wear-release.apk + wear-version.json for the watch, app-release.apk + version.json for the phone pair (same applicationId and key). watchctl compares the APK's own versionCode; the JSON version files feed the apps' updater. The old GitHub `latest` channel (avilevi/misc, CI-signed) is retired: its wear APK carries the old CI certificate and silently isolates the Wearable Data Layer — never fetch or install it. A plain gradle build in this checkout uses versionCode 9999 and is not the release."
+      "notes": "Release APKs are built locally by hc_export_app/build-and-publish.sh with the local release key (CN=HC Sync, O=avilevi, C=IL) and published to /home/avil/downloads/hc-sync/: wear-release.apk + wear-version.json for the watch, app-release.apk + version.json for the phone pair (same applicationId and key). watchctl compares the APK's own versionCode; the JSON version files feed the apps' updater. Since 1.109 the watch app updates ITSELF in-app from wear-version.json / wear-release.apk (home screen → Check for updates → system installer), so adb is only needed for the first install of a build that already contains the updater. Wear OS hides the Install-unknown-apps UI; after installing any build, grant the appop once: `adb shell appops set com.hcexport REQUEST_INSTALL_PACKAGES allow` — without it the on-device installer is blocked. The old GitHub `latest` channel (avilevi/misc, CI-signed) is retired: its wear APK carries the old CI certificate and silently isolates the Wearable Data Layer — never fetch or install it. A plain gradle build in this checkout uses versionCode 9999 and is not the release."
     },
     {
       "id": "personal-assistant",
@@ -133,30 +138,6 @@
       "phone_package": "com.avilevi.personalassistant",
       "uninstall_risk": "the watch's cached latest exchange; conversations, settings and API keys are on the phone",
       "notes": "The watch module shares the phone's applicationId com.avilevi.personalassistant and one signing key because the Wearable Data Layer silently drops messages otherwise — never install the watch APK on the phone, and the phone APK never on the watch. publish.sh (android/) builds signed phone + watch releases, bumps .build-number and copies both APKs plus version.json into ~/downloads/personal-assistant, served at https://downloads.nvlf.uk/personal-assistant; the first APK registered here is that published copy."
-    },
-    {
-      "id": "hc-debug",
-      "name": "HC Sync (watch, debug)",
-      "summary": "Debug build of HC Sync's Wear companion, paired with the phone's debug app.",
-      "description": "The debug variant (com.hcexport.debug) of the HC Sync watch app. It only talks to the phone's debug build over the Wearable Data Layer; the release app com.hcexport is a separate package and is not touched by installing this one.",
-      "dir": "healthconnect_to_gcal",
-      "watch_paths": ["hc_export_app/wear", "hc_export_app/shared"],
-      "package": "com.hcexport.debug",
-      "activity": "com.hcexport.wear.MainActivity",
-      "apk": ["hc_export_app/wear/build/outputs/apk/debug/wear-debug.apk"],
-      "build": "./gradlew --no-daemon :wear:assembleDebug",
-      "build_cwd": "hc_export_app",
-      "build_env": {
-        "ANDROID_HOME": "/home/avil/android-sdk",
-        "JAVA_HOME": "/home/avil/java/jdk-17.0.19+10"
-      },
-      "desired": "local",
-      "version_mode": "hash",
-      "same_signing_as_phone": true,
-      "phone_apk": "hc_export_app/app/build/outputs/apk/debug/app-debug.apk",
-      "phone_package": "com.hcexport.debug",
-      "uninstall_risk": "the cached workout snapshot on the watch; the journal and settings are on the phone",
-      "notes": "Local debug variant only: applicationId suffix .debug, signed with the Android debug key like the phone's debug build. version_mode is hash because a debug build without BUILD_NUMBER resets versionCode to 1; the hash is the identity."
     },
     {
       "id": "settings-sync",

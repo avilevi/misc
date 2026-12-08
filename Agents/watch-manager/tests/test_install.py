@@ -82,6 +82,32 @@ class TestInstallFlow(unittest.TestCase):
         self.assertEqual(len(t.installed), 2)
 
 
+    def test_post_install_steps_run_after_a_verified_install(self):
+        # HC Sync's appop grant: the install is not complete until the watch
+        # app may open its own installer.
+        command = "appops set com.example.demo REQUEST_INSTALL_PACKAGES allow"
+        project = make_project(version_mode="versioncode", post_install=[command])
+        status = make_status(project, make_artifact(project, version_code=8), self.installed)
+        t = FakeTransport()
+        with mock.patch("watchman.cli.adb.package_info", return_value=self.post):
+            ok = cli._install_one(status, t, self.data, "watch", args())
+        self.assertTrue(ok)
+        self.assertIn(command, t.commands)
+
+    def test_a_failed_post_install_step_is_reported_and_fails(self):
+        project = make_project(
+            version_mode="versioncode",
+            post_install=["appops set com.example.demo REQUEST_INSTALL_PACKAGES allow"],
+        )
+        status = make_status(project, make_artifact(project, version_code=8), self.installed)
+        t = FakeTransport(
+            shell_results={"appops set": util.Result(["appops"], 1, "Error: bad op")},
+        )
+        with mock.patch("watchman.cli.adb.package_info", return_value=self.post):
+            ok = cli._install_one(status, t, self.data, "watch", args())
+        self.assertFalse(ok)
+
+
 class TestPreflight(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -89,6 +115,18 @@ class TestPreflight(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_debug_build_is_refused(self):
+        # The watches run release APKs only, whatever a project points at.
+        art = make_artifact(self.project, version_code=8, debuggable=True)
+        problem = cli._preflight(make_status(self.project, art, {"versionCode": 7}))
+        self.assertIn("debug", problem)
+        self.assertIn("release", problem)
+
+    def test_debug_build_is_allowed_only_when_the_project_opts_in(self):
+        project = make_project(version_mode="hash", allow_debug=True)
+        art = make_artifact(project, version_code=1, debuggable=True)
+        self.assertIsNone(cli._preflight(make_status(project, art, None)))
 
     def test_wrong_package_is_refused(self):
         art = make_artifact(self.project, package="com.someone.else")

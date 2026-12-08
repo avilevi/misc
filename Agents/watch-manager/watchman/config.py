@@ -83,6 +83,12 @@ class Project:
     notes: str = ""
     component: str = ""                        # optional explicit am start component
     launch_args: list[str] = field(default_factory=list)
+    # Release only by default: the manager refuses a debuggable APK unless a
+    # project explicitly opts in (wrist-terminal has no release variant).
+    allow_debug: bool = False
+    # Shell commands to run on the watch after a verified install, e.g. the
+    # one-time appops grant HC Sync needs for its in-app updater.
+    post_install: list[str] = field(default_factory=list)
 
     @property
     def root(self) -> Path:
@@ -171,6 +177,8 @@ def _project_from_json(data: dict) -> Project:
         notes=data.get("notes", ""),
         component=data.get("component", ""),
         launch_args=list(data.get("launch_args", [])),
+        allow_debug=bool(data.get("allow_debug", False)),
+        post_install=list(data.get("post_install", [])),
     )
 
 

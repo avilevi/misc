@@ -82,7 +82,7 @@ def make_config(project: Project | None = None, **watch_overrides) -> Config:
 
 def make_artifact(project: Project, *, version_code=2, version_name="1.2",
                   sha="a" * 64, mtime=1_700_000_000.0, package=None,
-                  certs=None, published_at=None) -> Artifact:
+                  certs=None, published_at=None, debuggable=False) -> Artifact:
     from watchman.androidtools import ApkInfo
     info = ApkInfo(
         path=str(project.root / "demo.apk"),
@@ -93,6 +93,7 @@ def make_artifact(project: Project, *, version_code=2, version_name="1.2",
         size=1234,
         mtime=mtime,
         certs=certs or ["aa"],
+        debuggable=debuggable,
     )
     return Artifact(project, info, "local", published_at=published_at)
 

@@ -98,7 +98,18 @@ class TestApkParsing(unittest.TestCase):
         text = ("package: name='com.warden' versionCode='7' versionName='1.7' "
                 "platformBuildVersionName='16'\nminSdkVersion:'34'\n")
         info = androidtools.parse_badging(text)
-        self.assertEqual(info, {"package": "com.warden", "versionCode": 7, "versionName": "1.7"})
+        self.assertEqual(
+            info,
+            {"package": "com.warden", "versionCode": 7, "versionName": "1.7",
+             "debuggable": False},
+        )
+
+    def test_badging_flags_a_debug_build(self):
+        text = ("package: name='com.hcexport.debug' versionCode='1' versionName='1.1'\n"
+                "application-debuggable\n")
+        self.assertTrue(androidtools.parse_badging(text)["debuggable"])
+        release = ("package: name='com.hcexport' versionCode='108' versionName='1.108'\n")
+        self.assertFalse(androidtools.parse_badging(release)["debuggable"])
 
     def test_no_badging(self):
         self.assertEqual(androidtools.parse_badging("nonsense"), {})

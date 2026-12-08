@@ -83,6 +83,10 @@ def parse_badging(text: str) -> dict:
         "package": m.group("package"),
         "versionCode": _int_or_none(m.group("code")),
         "versionName": m.group("name"),
+        # aapt prints this line only for a debug build. It is what tells the
+        # installer that an APK is the debug variant even when the file name
+        # says "release", so it is read here and refused in _preflight.
+        "debuggable": "application-debuggable" in (text or ""),
     }
 
 
@@ -111,6 +115,9 @@ class ApkInfo:
     size: int
     mtime: float
     certs: list[str]
+    # A debug build. The watch (and phone) run release APKs only; the manager
+    # refuses to install one of these even if a project points at it.
+    debuggable: bool = False
 
     def to_json(self) -> dict:
         return {
@@ -122,6 +129,7 @@ class ApkInfo:
             "size": self.size,
             "mtime": self.mtime,
             "certs": self.certs,
+            "debuggable": self.debuggable,
         }
 
 
@@ -150,6 +158,7 @@ def apk_info(path: Path | str, *, with_certs: bool = True) -> ApkInfo | None:
         size=st.st_size,
         mtime=st.st_mtime,
         certs=certs,
+        debuggable=bool(badging.get("debuggable")),
     )
 
 

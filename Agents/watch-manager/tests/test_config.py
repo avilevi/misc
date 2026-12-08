@@ -11,7 +11,7 @@ class TestRegistry(unittest.TestCase):
     def test_watch_projects(self):
         self.assertEqual(
             {p.id for p in self.config.projects},
-            {"parking", "wrist", "warden", "familylink", "hc", "hc-debug",
+            {"parking", "wrist", "warden", "familylink", "hc",
              "personal-assistant", "settings-sync"},
         )
 
@@ -36,16 +36,23 @@ class TestRegistry(unittest.TestCase):
         self.assertEqual(modes["warden"], "versioncode")
         self.assertEqual(modes["familylink"], "versioncode")
         self.assertEqual(modes["hc"], "versioncode")
-        self.assertEqual(modes["hc-debug"], "hash")
         self.assertEqual(modes["personal-assistant"], "versioncode")
 
-    def test_hc_debug_is_the_debug_variant(self):
-        project = next(p for p in self.config.projects if p.id == "hc-debug")
-        self.assertEqual(project.package, "com.hcexport.debug")
-        self.assertEqual(project.phone_package, "com.hcexport.debug")
-        self.assertNotEqual(project.package, next(
-            p.package for p in self.config.projects if p.id == "hc"))
-        self.assertTrue(project.phone_apk_path().is_file(), project.phone_apk)
+    def test_debug_builds_are_not_installed(self):
+        # Release APKs only: a project may only point at a debug build when it
+        # explicitly opts in, and wrist-terminal (which has no release
+        # variant) is the only one that does.
+        for project in self.config.projects:
+            if project.allow_debug:
+                self.assertEqual(project.id, "wrist")
+                continue
+            for path in project.apk_paths:
+                self.assertNotIn("/debug/", path, project.id)
+
+    def test_hc_has_no_debug_variant(self):
+        packages = {p.package for p in self.config.projects}
+        self.assertIn("com.hcexport", packages)
+        self.assertNotIn("com.hcexport.debug", packages)
 
     def test_hc_comes_from_the_local_publish_dir(self):
         hc = self.config.project("hc")
