@@ -13,6 +13,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hcexport.LiveColors
+import com.hcexport.LiveItem
 import com.hcexport.R
 import com.hcexport.WorkoutTypes
 
@@ -43,6 +45,23 @@ val Coral = Color(0xFFFF7E72)
 val Danger = Color(0xFFFF6B6B)
 val Success = Color(0xFF37E0A2)
 val Warning = Color(0xFFFFC24B)
+val Lilac = Color(0xFFB49CFF)
+val Aqua = Color(0xFF5EEAD4)
+
+/**
+ * The colours a movement can take inside a round. Position picks the colour —
+ * first movement blue, second coral, third green, then amber, lilac, aqua — and
+ * that position keeps it for the whole section, so mid-effort the athlete can
+ * tell which movement is live without reading. All six are soft enough to read
+ * as body text on the dark canvas.
+ */
+private val RoundPalette = listOf(Sky, Coral, Success, Amber, Lilac, Aqua)
+
+/** The accent of a step: a round movement's own colour, else the section's. */
+fun movementAccent(item: LiveItem?, fallback: Color): Color {
+    val slot = item?.let { LiveColors.slotOf(it) } ?: -1
+    return if (slot >= 0) RoundPalette[slot] else fallback
+}
 
 val Barlow = FontFamily(
     Font(R.font.barlow_light, FontWeight.Light),

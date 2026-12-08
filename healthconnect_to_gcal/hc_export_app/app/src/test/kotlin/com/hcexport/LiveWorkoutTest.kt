@@ -574,6 +574,60 @@ class LiveWorkoutTest {
     }
 
     @Test
+    fun `every 2 30 on a round piece is a window per round`() {
+        val e2m30 = InteractivePlan.fromJson(
+            """
+            {"title":"E2M30","sections":[
+              {"title":"Every 2:30","kind":"metcon","notes":"Every 2:30",
+               "rounds":[
+                 {"label":"Round 1","movements":[
+                   {"name":"Power Clean","target":"3 reps","metrics":[{"key":"reps","label":"Reps","kind":"reps"}]},
+                   {"name":"Box Jump Over","target":"3 reps","metrics":[{"key":"reps","label":"Reps","kind":"reps"}]}]},
+                 {"label":"Round 2","movements":[
+                   {"name":"Power Clean","target":"3 reps","metrics":[{"key":"reps","label":"Reps","kind":"reps"}]},
+                   {"name":"Box Jump Over","target":"3 reps","metrics":[{"key":"reps","label":"Reps","kind":"reps"}]}]},
+                 {"label":"Round 3","movements":[
+                   {"name":"Power Clean","target":"3 reps","metrics":[{"key":"reps","label":"Reps","kind":"reps"}]},
+                   {"name":"Box Jump Over","target":"3 reps","metrics":[{"key":"reps","label":"Reps","kind":"reps"}]}]}
+               ]}
+            ]}
+            """.trimIndent()
+        )!!
+        val section = LiveWorkout.build(e2m30).sections.single()
+
+        // "Every 2:30" on round work is that round's window — three 2:30
+        // rounds, not one section-wide clock.
+        assertTrue(section.roundTimed)
+        assertEquals(150, section.roundSeconds)
+        assertEquals(3, section.roundCount)
+        assertNull(section.timeCapSeconds)
+        assertNull(section.intervalSeconds)
+
+        // Movement positions within a round are what the colour palette keys
+        // on: each round walks 0, 1 and keeps those colours.
+        assertEquals(
+            listOf(0, 0, 1, 1, 2, 2),
+            section.items.map { it.roundIndex },
+        )
+        assertEquals(
+            listOf(0, 1, 0, 1, 0, 1),
+            section.items.map { it.movementIndex },
+        )
+        assertEquals(
+            listOf(0, 1, 0, 1, 0, 1),
+            section.items.map { LiveColors.slotOf(it) },
+        )
+    }
+
+    @Test
+    fun `set based work has no movement colour slot`() {
+        val sets = LiveWorkout.build(plan).sections.first().items
+        assertTrue(sets.isNotEmpty())
+        assertTrue(sets.all { it.roundIndex == null })
+        assertTrue(sets.all { LiveColors.slotOf(it) == -1 })
+    }
+
+    @Test
     fun `live clock formatting rounds a countdown up and elapsed down`() {
         assertEquals("1:30", formatLiveClock(90_000))
         assertEquals("1:30", formatLiveClock(89_100))

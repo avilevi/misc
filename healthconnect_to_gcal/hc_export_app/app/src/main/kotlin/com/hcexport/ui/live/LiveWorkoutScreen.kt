@@ -146,6 +146,7 @@ import com.hcexport.ui.theme.Snow
 import com.hcexport.ui.theme.Success
 import com.hcexport.ui.theme.Teal
 import com.hcexport.ui.theme.Warning
+import com.hcexport.ui.theme.movementAccent
 import com.hcexport.ui.rememberAiWorkoutState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1597,8 +1598,8 @@ private class LiveSessionState(
      */
     fun skipLiveTimer() {
         if (phase != LivePhase.ACTIVE || !onLiveItem || resting || roundWorkDone) return
-        // An EMOM runs on the clock: the next movement starts when this
-        // window ends, and nothing may jump it.
+        // A plain skip never jumps an EMOM window; the alignment escape
+        // hatch for a window already marked done is skipWaitingTimer().
         if (section.emom) return
         when {
             section.roundTimed -> skipRoundMovement()
@@ -1607,6 +1608,27 @@ private class LiveSessionState(
                 advanceWindow(commit = false)
             }
             else -> skipLiveItem()
+        }
+    }
+
+    /**
+     * Cut a counting-down window short so the session lines up with the
+     * workout on the floor. A round whose work is done goes straight to its
+     * rest (or the next round); a set or EMOM movement already marked done
+     * starts the next window now instead of waiting the clock out.
+     */
+    fun skipWaitingTimer() {
+        if (phase != LivePhase.ACTIVE || !onLiveItem || resting) return
+        when {
+            section.roundTimed && roundWorkDone -> {
+                cues.go()
+                endRound()
+            }
+            (section.emom || section.intervalSeconds != null) && itemDone -> {
+                itemDone = false
+                advanceWindow(commit = false)
+            }
+            else -> skipLiveTimer()
         }
     }
 
@@ -2094,13 +2116,11 @@ private class LiveSessionState(
     private fun liveItemNow(): LiveItem? = section.items.getOrNull(liveItemIndex)
 
     /**
-     * The controls the live step offers, in the screen's order. This list is
-     * the single source for both the notification buttons and the band's
-     * transport controls — a new action here reaches both.
-     *
-     * Round work has three buttons; a plain set has two. The colours are
-     * carried by the labels because Android notification actions are
-     * monochrome.
+     * The controls the remote surfaces offer — the notification buttons and
+     * the band's transport controls. Outside the phone app there is only ONE
+     * Done, and it advances the movement in front of the athlete, never the
+     * whole round: the two separate Exercise done / Round done buttons exist
+     * only on the phone itself.
      */
     fun remoteActions(): List<LiveRemoteAction> = when (phase) {
         LivePhase.OVERVIEW -> listOf(LiveRemoteAction(LiveRemoteHub.ACTION_START, "Start"))
@@ -2109,22 +2129,24 @@ private class LiveSessionState(
         LivePhase.ACTIVE -> when {
             // The rest screen has one control; the work controls are gone.
             resting -> listOf(LiveRemoteAction(LiveRemoteHub.ACTION_SKIP_REST, "Skip rest"))
-            roundWorkDone -> emptyList()
-            // An EMOM has one control: mark the movement done and wait for
-            // the window to end. No skip, no jumping the round.
+            // The round's work is done but its clock still runs — and a
+            // window marked done is still waiting. Both can be cut short to
+            // line up with the workout on the floor.
+            roundWorkDone ->
+                listOf(LiveRemoteAction(LiveRemoteHub.ACTION_SKIP, "⏭ Skip timer"))
+            section.emom && itemDone ->
+                listOf(LiveRemoteAction(LiveRemoteHub.ACTION_SKIP, "⏭ Skip timer"))
+            // An EMOM has one control while its window runs: mark the
+            // movement done. The skip gesture is the same Done.
             section.emom -> listOf(
-                LiveRemoteAction(
-                    LiveRemoteHub.ACTION_SET_DONE,
-                    if (itemDone) "🟢 Done · waiting" else "🟢 Done",
-                ),
+                LiveRemoteAction(LiveRemoteHub.ACTION_SET_DONE, "🟢 Done"),
             )
             hasRounds -> listOf(
-                LiveRemoteAction(LiveRemoteHub.ACTION_ROUND_DONE, "🟢 Round done"),
-                LiveRemoteAction(LiveRemoteHub.ACTION_SET_DONE, "🟠 Set done"),
+                LiveRemoteAction(LiveRemoteHub.ACTION_SET_DONE, "🟠 Done"),
                 LiveRemoteAction(LiveRemoteHub.ACTION_SKIP, "🔴 Skip"),
             )
             else -> listOf(
-                LiveRemoteAction(LiveRemoteHub.ACTION_SET_DONE, "🟠 Set done"),
+                LiveRemoteAction(LiveRemoteHub.ACTION_SET_DONE, "🟠 Done"),
                 LiveRemoteAction(LiveRemoteHub.ACTION_SKIP, "🔴 Skip"),
             )
         }
@@ -2151,7 +2173,7 @@ private class LiveSessionState(
                 if (phase != LivePhase.ACTIVE) return
                 paused = false
                 if (!onLiveItem) resumeLive()
-                skipLiveTimer()
+                skipWaitingTimer()
             }
 
             LiveRemoteHub.ACTION_SKIP_REST -> {
@@ -2189,12 +2211,14 @@ private class LiveSessionState(
     }
 
     /**
-     * Mark the whole round done, from any movement in it. An AMRAP counts the
-     * round and starts the next; a round-timed piece ends its work and lets
-     * the round clock run out (then rest); a fixed-round piece moves to the
-     * next round, or finishes the section.
+     * Mark the whole round done, from any movement in it — the phone's Round
+     * done button. An AMRAP counts the round and starts the next; a
+     * round-timed piece ends its work and lets the round clock run out (then
+     * rest); a fixed-round piece moves to the next round, or finishes the
+     * section. No other surface has this: the notification, the watch and a
+     * band only ever advance the movement in front of the athlete.
      */
-    private fun completeRound() {
+    fun completeRound() {
         if (phase != LivePhase.ACTIVE || resting || roundWorkDone) return
         if (!hasRounds) return
         paused = false
@@ -2207,8 +2231,8 @@ private class LiveSessionState(
 
             current.isAmrap -> {
                 roundsDone += 1
-                itemIndex = 0
-                liveItemIndex = 0
+                itemIndex = LiveOrder.firstOfRound(current, 0, rotation()) ?: 0
+                liveItemIndex = itemIndex
                 itemDone = false
                 ai.replaceResults(LiveScoring.resetRoundValues(ai.results, current))
                 intervalRemainingMs = (current.intervalSeconds ?: 0) * 1000L
@@ -3284,6 +3308,7 @@ private fun GetReadyScreen(
     accent: Color,
     onSkip: () -> Unit,
 ) {
+    val stepAccent = movementAccent(item, accent)
     val seconds = ((remainingMs.coerceAtLeast(0L) + 999L) / 1000L).toInt()
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp),
@@ -3293,7 +3318,7 @@ private fun GetReadyScreen(
         Text(
             "GET READY",
             style = MaterialTheme.typography.labelLarge,
-            color = accent,
+            color = stepAccent,
         )
         Spacer(Modifier.height(18.dp))
         TimerRing(
@@ -3302,7 +3327,7 @@ private fun GetReadyScreen(
             } else {
                 0f
             },
-            color = accent,
+            color = stepAccent,
             diameter = 192.dp,
         ) {
             Text(
@@ -3353,7 +3378,7 @@ private fun GetReadyScreen(
             Text(
                 "Start now",
                 style = MaterialTheme.typography.labelLarge,
-                color = accent,
+                color = stepAccent,
             )
         }
     }
@@ -3433,6 +3458,9 @@ private fun StepPage(
 ) {
     val section = session.section
     val item = section.items.getOrNull(pageIndex)
+    // A movement in a round carries its own colour, so the screen changes hue
+    // when the movement does; set-based work keeps the section's accent.
+    val stepAccent = movementAccent(item, accent)
     val focus = LocalFocusManager.current
     val onLive = pageIndex == session.liveItemIndex
     val past = session.positionOf(pageIndex) < session.positionOf(session.liveItemIndex)
@@ -3468,7 +3496,7 @@ private fun StepPage(
                     Text(
                         position.uppercase(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = accent,
+                        color = stepAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -3484,7 +3512,7 @@ private fun StepPage(
                         },
                         lineHeight = 40.sp,
                     ),
-                    color = Snow,
+                    color = if (item?.roundIndex != null) stepAccent else Snow,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -3503,7 +3531,7 @@ private fun StepPage(
                 when {
                     past -> CompletedItemBlock(
                         detail = "Editing a completed set",
-                        accent = accent,
+                        accent = stepAccent,
                     )
 
                     future -> UpcomingBlock(paused = session.paused)
@@ -3513,7 +3541,7 @@ private fun StepPage(
                             CompletedBanner()
                             Spacer(Modifier.height(10.dp))
                         }
-                        TimerBlock(session)
+                        TimerBlock(session, stepAccent)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -3521,7 +3549,7 @@ private fun StepPage(
                     ItemFields(
                         item = item,
                         session = session,
-                        accent = accent,
+                        accent = stepAccent,
                         onDoneEditing = { focus.clearFocus() },
                     )
                 } else {
@@ -3529,7 +3557,7 @@ private fun StepPage(
                         metrics = metrics,
                         valueOf = { session.resolvedValueForSection(it) },
                         onChange = { metric, value -> session.setSectionValue(metric, value) },
-                        accent = accent,
+                        accent = stepAccent,
                         onDoneEditing = { focus.clearFocus() },
                     )
                 }
@@ -3546,13 +3574,22 @@ private fun StepPage(
                         accent = Periwinkle,
                     )
                     Spacer(Modifier.height(4.dp))
+                } else {
+                    // The work is done but the round clock still runs. Cutting
+                    // it short is how the athlete catches up with the workout
+                    // actually happening on the floor.
+                    SecondaryButton(
+                        text = "Skip timer",
+                        onClick = session::skipWaitingTimer,
+                        accent = Periwinkle,
+                    )
+                    Spacer(Modifier.height(4.dp))
                 }
             } else {
                 LiveActionsRow(
                     session = session,
                     intervalSet = intervalSet,
                     enabled = onLive,
-                    accent = accent,
                 )
                 Spacer(Modifier.height(4.dp))
             }
@@ -3593,22 +3630,67 @@ private fun StepPage(
 }
 
 /**
- * The two live controls: mark complete (toggles to not completed) and skip
- * the timer. They only act on the active set; a past or future view shows
- * them greyed and inert.
+ * The live controls.
+ *
+ * Round work has two distinct Done buttons: **Exercise done** (amber) finishes
+ * the movement in front of you, **Round done** (green) finishes the whole round
+ * from wherever you are. The separation exists only on the phone; a band, a
+ * watch or the notification has a single Done that completes the round.
+ * Set work keeps one mark-as-complete toggle.
+ *
+ * Both rows also offer a skip, and while a window is running out after its
+ * work is done the skip becomes "Skip timer" — the alignment escape hatch.
  */
 @Composable
 private fun LiveActionsRow(
     session: LiveSessionState,
     intervalSet: Boolean,
     enabled: Boolean,
-    accent: Color,
 ) {
-    val emom = session.section.emom
+    val section = session.section
+    val emom = section.emom
     val marked = intervalSet && session.itemDone
-    // An EMOM waits its window out: once the movement is marked there is
-    // nothing more to press until the clock turns over, and no skipping.
+    // An EMOM waits its window out; once the movement is marked, the only
+    // useful control left is cutting that wait short.
     val waiting = emom && marked && enabled
+    val roundWork = !emom && (section.isAmrap || section.roundCount > 0)
+
+    if (roundWork) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            LiveActionButton(
+                text = "Exercise done",
+                background = if (enabled) Amber else CardHigh,
+                textColor = if (enabled) Abyss else Slate,
+                enabled = enabled,
+                onClick = session::completeAndAdvance,
+                modifier = Modifier.weight(1f),
+            )
+            LiveActionButton(
+                text = "Round done",
+                background = if (enabled) Success else CardHigh,
+                textColor = if (enabled) Abyss else Slate,
+                enabled = enabled,
+                onClick = session::completeRound,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        TextButton(
+            onClick = session::skipWaitingTimer,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) {
+            Text(
+                "Skip this exercise",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) Slate else Hairline,
+            )
+        }
+        return
+    }
+
     val markLabel = when {
         !enabled && session.reviewing -> "Completed"
         waiting -> "Done · waiting for the window"
@@ -3639,14 +3721,14 @@ private fun LiveActionsRow(
             },
             modifier = Modifier.weight(1f),
         )
-        if (!emom) {
+        if (!emom || marked) {
             LiveActionButton(
                 text = if (intervalSet) "Skip timer" else "Skip",
                 background = CardHigh,
                 textColor = if (enabled) Snow else Slate,
                 enabled = enabled,
                 border = true,
-                onClick = session::skipLiveTimer,
+                onClick = session::skipWaitingTimer,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -3915,11 +3997,10 @@ private fun ViewBanner(
 }
 
 @Composable
-private fun TimerBlock(session: LiveSessionState) {
+private fun TimerBlock(session: LiveSessionState, accent: Color) {
     val section = session.section
     val interval = section.intervalSeconds
     val cap = section.timeCapSeconds
-    val accent = sectionAccent(section.kind)
 
     val (label, text, fraction) = when {
         section.roundTimed -> {
@@ -4677,7 +4758,7 @@ private fun WorkoutMap(
                     item(key = "s${sectionIndex}i$itemIndex") {
                         MapItemRow(
                             item = item,
-                            accent = sectionAccent(section.kind),
+                            accent = movementAccent(item, sectionAccent(section.kind)),
                             current = current,
                             viewed = viewed,
                             done = session.isDoneRow(sectionIndex, itemIndex),

@@ -529,8 +529,8 @@ class LiveWorkoutService : Service() {
             object : MediaSession.Callback() {
                 override fun onPlay() = transport(0)
                 override fun onPause() = transport(0)
-                // The band's skip gesture IS the screen's Mark complete: it is
-                // what logs an EMOM movement's split and marks the set done.
+                // The band's skip gesture is its Done: the movement in front
+                // of the athlete (an EMOM split is logged and marked).
                 override fun onSkipToNext() = markComplete()
                 override fun onSkipToPrevious() = transport(2)
             },
@@ -563,8 +563,10 @@ class LiveWorkoutService : Service() {
     }
 
     /**
-     * The band's next-track control: mark the live movement complete. A media
-     * controller can repeat one press, so a second copy this close is dropped.
+     * The band's next-track control: Done advances the movement in front of
+     * you, never the whole round — only the phone app can complete a round.
+     * A media controller can repeat one press, so a second copy this close is
+     * dropped.
      */
     private fun markComplete() {
         val now = SystemClock.elapsedRealtime()

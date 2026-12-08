@@ -28,6 +28,12 @@ data class LiveItem(
     /** The round a movement belongs to; null for a set of an exercise. */
     val roundIndex: Int? = null,
     val roundLabel: String = "",
+    /**
+     * Where this movement sits inside its round (0-based). Every round of the
+     * section walks the same positions, so the colour a position owns stays
+     * with it for the whole section. 0 for set-based work.
+     */
+    val movementIndex: Int = 0,
 )
 
 data class LiveSection(
@@ -142,8 +148,16 @@ object LiveWorkout {
         val amrap = !emom && roundsBased && roundCount == 1 &&
             (LiveTiming.isAmrap(labels) || roundLabel.contains("each round", true))
         // "4 x 5:00 rounds with 1:00 rest" is a round clock, not a section cap.
-        val roundSeconds =
-            if (roundsBased && !emom) LiveTiming.roundSeconds(labels) else null
+        // A rounds-based piece whose only stated clock is the interval —
+        // "Every 2:30", "E2M30" — runs that clock per round: each round is
+        // its own window. Without this it fell back to one section-wide
+        // clock, which is not what the workout prescribes.
+        val roundSeconds = if (roundsBased && !emom) {
+            LiveTiming.roundSeconds(labels)
+                ?: statedInterval?.takeIf { roundCount > 1 }
+        } else {
+            null
+        }
         val restSeconds =
             if (roundSeconds != null) LiveTiming.restSeconds(labels) else null
         val roundTimed = roundSeconds != null && roundCount > 0 && !amrap
@@ -200,6 +214,7 @@ object LiveWorkout {
                         position = roundPosition(roundIndex, count, round.label),
                         roundIndex = roundIndex,
                         roundLabel = round.label,
+                        movementIndex = movementIndex,
                     )
                 }
             }
@@ -210,7 +225,7 @@ object LiveWorkout {
         if (derived != null) {
             val count = derived.size
             derived.forEachIndexed { roundIndex, round ->
-                round.movements.forEach { movement ->
+                round.movements.forEachIndexed { movementIndex, movement ->
                     items += LiveItem(
                         sectionIndex = sectionIndex,
                         rowIndex = row++,
@@ -224,6 +239,7 @@ object LiveWorkout {
                         position = roundPosition(roundIndex, count, round.label),
                         roundIndex = roundIndex,
                         roundLabel = round.label,
+                        movementIndex = movementIndex,
                     )
                 }
             }
@@ -268,6 +284,27 @@ object LiveWorkout {
 
     private val MINUTE_LABEL =
         Regex("""^(?:min|minute)\s*\d{1,3}$""", RegexOption.IGNORE_CASE)
+}
+
+/**
+ * Colour assignment for round work.
+ *
+ * A round of several movements is hard to read mid-effort, so every movement
+ * position in a round owns a slot in a small palette: the first movement gets
+ * the first colour, the second the second, and so on. The slot — not the
+ * exercise — carries the colour, so a movement keeps the same colour in every
+ * round of its section, and the same exercise elsewhere in the workout may
+ * take another. Set-based work keeps the section's own accent.
+ *
+ * The palette itself lives in each UI layer (the phone and the watch share the
+ * same hues); this decides the slot only.
+ */
+object LiveColors {
+    const val PALETTE_SIZE = 6
+
+    /** The palette slot of a step, or -1 when the step is not part of a round. */
+    fun slotOf(item: LiveItem): Int =
+        if (item.roundIndex != null) item.movementIndex % PALETTE_SIZE else -1
 }
 
 /** Reads the clocks a workout's own words prescribe. */

@@ -130,7 +130,13 @@ object AiClient {
            exercises; a round groups them, it does not repeat them sequentially.
            When the reps change per round (e.g. "15-12-9-6-3 Power Snatch" plus
            squats and push-ups after each round), each round's movement carries its
-           own target ("15 reps", "12 reps", ...).
+           own target ("15 reps", "12 reps", ...). When the workout gives every
+           round a fixed window — "Every 2:30", "Every 4:00 x 6", "E2M30",
+           "5:00 rounds" — copy that phrasing, including the number of rounds,
+           into the section's `notes` exactly as the workout states it, and emit
+           one round entry per prescribed round: the live clock runs that window
+           once per round. Never collapse a fixed number of rounds into a single
+           round entry.
         3. If a round-based section has no fixed round count (AMRAP until the cap),
            use a single round labelled "Each round"; record the score as a
            section metric with kind "rounds" — the full rounds the athlete

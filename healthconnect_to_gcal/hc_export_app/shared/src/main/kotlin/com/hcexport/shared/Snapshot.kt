@@ -11,7 +11,7 @@ package com.hcexport.shared
  * the values on the phone.
  */
 
-const val SNAPSHOT_SCHEMA = 2
+const val SNAPSHOT_SCHEMA = 3
 
 /** Data Layer paths. Chunks live under an immutable generation so a write is
  *  never visible half-done: the meta item is written last. */
@@ -28,12 +28,75 @@ fun generationPrefix(generation: Long): String = "$PATH_PREFIX/generation/$gener
 fun resultsPath(date: String, typeKey: String): String = "$RESULTS_PREFIX/$date/$typeKey"
 fun isResultsPath(path: String): Boolean = path.startsWith("$RESULTS_PREFIX/")
 
+/** Watch -> phone: book or cancel a class. The phone answers on the result path. */
+const val PATH_CLASS_ACTION = "/hcexport/classes/action"
+const val PATH_CLASS_RESULT = "/hcexport/classes/result"
+
 /** How the watch should run a live session, copied from the phone's settings. */
 data class LiveSettingsDto(
     val leadInSeconds: Int = 10,
     val intervalSeconds: Int = 90,
     val sound: Boolean = true,
     val vibration: Boolean = true,
+    /** ISO day number: 1 = Monday … 7 = Sunday. The watch calendar follows it. */
+    val firstDayOfWeek: Int = 7,
+)
+
+/** One person registered to a class, as the club lists them on the watch. */
+data class ClassPersonDto(
+    val name: String,
+    val checkedIn: Boolean = false,
+)
+
+/**
+ * One class on the phone's live timetable, for the watch's class screen.
+ *
+ * This mirrors a row of `schedule.db`: the phone refreshes it from the club
+ * and republishes the snapshot, so the watch never talks to the club itself.
+ * Booking is an action back to the phone, which owns the session and the API.
+ */
+data class ClassDto(
+    val source: String,
+    val classId: Long,
+    val date: String,
+    val startTime: String,
+    val endTime: String,
+    val typeLabel: String,
+    val coach: String = "",
+    val location: String? = null,
+    val maxUsers: Int = 0,
+    val registered: Int = 0,
+    val free: Int = 0,
+    val booked: Boolean = false,
+    val onWaitlist: Boolean = false,
+    val waitlistPosition: Int? = null,
+    val price: String? = null,
+    val cancellationNote: String? = null,
+    val participants: List<ClassPersonDto> = emptyList(),
+    val standbyNames: List<String> = emptyList(),
+    val past: Boolean = false,
+)
+
+/** Best weight for one exercise at one rep maximum. */
+data class WeightRecordDto(
+    val exerciseName: String,
+    val reps: Int,
+    val weightKg: Double,
+    val achievedDate: String,
+)
+
+/** The best result for one benchmark, with how many results it has. */
+data class BenchmarkRecordDto(
+    val name: String,
+    val score: String,
+    val achievedDate: String,
+    val attempts: Int,
+)
+
+/** The phone's Records tab, condensed for a wrist. */
+data class RecordsDto(
+    val weights: List<WeightRecordDto> = emptyList(),
+    val benchmarks: List<BenchmarkRecordDto> = emptyList(),
 )
 
 /** A headline number on a journal card: "45m" / "DURATION". */
@@ -92,4 +155,7 @@ data class Snapshot(
     val days: List<JournalDayDto>,
     val plans: List<PlanDto>,
     val settings: LiveSettingsDto = LiveSettingsDto(),
+    /** Upcoming classes over the snapshot's window, both clubs. */
+    val classes: List<ClassDto> = emptyList(),
+    val records: RecordsDto = RecordsDto(),
 )

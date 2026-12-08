@@ -9,13 +9,18 @@ import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import com.hcexport.shared.JournalDayDto
 import com.hcexport.shared.JournalItemDto
+import com.hcexport.shared.BenchmarkRecordDto
+import com.hcexport.shared.ClassDto
+import com.hcexport.shared.ClassPersonDto
 import com.hcexport.shared.LiveSettingsDto
 import com.hcexport.shared.PATH_META
 import com.hcexport.shared.PlanDto
+import com.hcexport.shared.RecordsDto
 import com.hcexport.shared.SNAPSHOT_SCHEMA
 import com.hcexport.shared.Snapshot
 import com.hcexport.shared.SnapshotCodec
 import com.hcexport.shared.StatDto
+import com.hcexport.shared.WeightRecordDto
 import com.hcexport.shared.chunkPath
 import com.hcexport.shared.generationPrefix
 import kotlinx.coroutines.Dispatchers
@@ -256,6 +261,43 @@ object WearSnapshotPublisher {
             .map { (date, items) -> JournalDayDto(date = date, items = items) }
             .sortedByDescending { it.date }
 
+        // Upcoming classes for the same window, both clubs. The watch shows a
+        // workout's own day's classes on its third detail page; booking goes
+        // back to the phone as an action message.
+        val classes = runCatching {
+            listOf(ClassSource.ARBOX, ClassSource.BOOST).flatMap { source ->
+                WorkoutScheduleStore.getBetween(ctx, source, todayIso, toIso)
+            }
+                .filter { !it.pastNow() || it.booked }
+                .map { it.toDto() }
+        }.getOrDefault(emptyList())
+
+        // The phone's Records tab, condensed: the best weight at each rep max
+        // per exercise, and the best result for each benchmark.
+        val records = runCatching {
+            val weights = RecordStore.getWeights(ctx)
+                .groupBy { it.exerciseKey to it.reps }
+                .values
+                .mapNotNull { list -> list.maxByOrNull { it.weightKg } }
+                .sortedWith(compareBy({ it.exerciseName.lowercase() }, { it.reps }))
+                .map { WeightRecordDto(it.exerciseName, it.reps, it.weightKg, it.achievedDate) }
+            val benchmarks = RecordStore.getBenchmarks(ctx)
+                .groupBy { it.benchmarkKey }
+                .values
+                .mapNotNull { list ->
+                    RecordLogic.bestBenchmark(list)?.let { best ->
+                        BenchmarkRecordDto(
+                            name = best.benchmarkName,
+                            score = RecordLogic.formatScore(best),
+                            achievedDate = best.achievedDate,
+                            attempts = list.size,
+                        )
+                    }
+                }
+                .sortedBy { it.name.lowercase() }
+            RecordsDto(weights, benchmarks)
+        }.getOrDefault(RecordsDto())
+
         return Snapshot(
             schema = SNAPSHOT_SCHEMA,
             updatedAt = System.currentTimeMillis(),
@@ -266,9 +308,37 @@ object WearSnapshotPublisher {
                 intervalSeconds = Prefs.getLiveSetIntervalSeconds(ctx),
                 sound = Prefs.getLiveSound(ctx),
                 vibration = Prefs.getLiveVibration(ctx),
+                firstDayOfWeek = Prefs.getFirstDayOfWeek(ctx).value,
             ),
+            classes = classes,
+            records = records,
         )
     }
+
+    /** A class as the watch needs it: names, counts and booking state. */
+    private fun ScheduledClass.toDto(): ClassDto = ClassDto(
+        source = source,
+        classId = classId,
+        date = date,
+        startTime = startTime,
+        endTime = endTime,
+        typeLabel = typeLabel,
+        coach = coach,
+        location = location,
+        maxUsers = maxUsers,
+        registered = registered,
+        free = free,
+        booked = booked,
+        onWaitlist = onWaitlist,
+        waitlistPosition = waitlistPosition,
+        price = price,
+        cancellationNote = cancellationNote,
+        participants = participants.map {
+            ClassPersonDto(name = it.name, checkedIn = it.checkedIn)
+        },
+        standbyNames = standbyNames,
+        past = pastNow(),
+    )
 
     private fun JournalItem.toDto(
         todayIso: String,

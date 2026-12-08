@@ -57,6 +57,8 @@ object SnapshotCodec {
         put("settings", snapshot.settings.toJson())
         put("days", JSONArray(snapshot.days.map { it.toJson() }))
         put("plans", JSONArray(snapshot.plans.map { it.toJson() }))
+        put("classes", JSONArray(snapshot.classes.map { it.toJson() }))
+        put("records", snapshot.records.toJson())
     }
 
     fun fromJson(obj: JSONObject): Snapshot {
@@ -75,7 +77,12 @@ object SnapshotCodec {
                 intervalSeconds = it.optInt("interval", 90).coerceIn(10, 900),
                 sound = it.optBoolean("sound", true),
                 vibration = it.optBoolean("vibration", true),
+                firstDayOfWeek = it.optInt("firstDay", 7).coerceIn(1, 7),
             ) } ?: LiveSettingsDto(),
+            classes = obj.optJSONArray("classes")?.let { arr ->
+                (0 until arr.length()).mapNotNull { runCatching { classFromJson(arr.getJSONObject(it)) }.getOrNull() }
+            } ?: emptyList(),
+            records = obj.optJSONObject("records")?.let { recordsFromJson(it) } ?: RecordsDto(),
         )
     }
 
@@ -84,6 +91,7 @@ object SnapshotCodec {
         put("interval", intervalSeconds)
         put("sound", sound)
         put("vibration", vibration)
+        put("firstDay", firstDayOfWeek)
     }
 
     private fun JournalDayDto.toJson(): JSONObject = JSONObject().apply {
@@ -172,6 +180,114 @@ object SnapshotCodec {
         resultsJson = obj.optString("results", "{}"),
         model = obj.optString("model", ""),
         updatedAt = obj.optLong("updatedAt", 0L),
+    )
+
+    private fun ClassDto.toJson(): JSONObject = JSONObject().apply {
+        put("source", source)
+        put("classId", classId)
+        put("date", date)
+        put("start", startTime)
+        put("end", endTime)
+        put("type", typeLabel)
+        if (coach.isNotBlank()) put("coach", coach)
+        location?.let { put("location", it) }
+        put("max", maxUsers)
+        put("registered", registered)
+        put("free", free)
+        if (booked) put("booked", true)
+        if (onWaitlist) put("waitlist", true)
+        waitlistPosition?.let { put("waitlistPos", it) }
+        price?.let { put("price", it) }
+        cancellationNote?.let { put("cancelNote", it) }
+        if (participants.isNotEmpty()) {
+            put("people", JSONArray(participants.map { person ->
+                JSONObject().apply {
+                    put("name", person.name)
+                    if (person.checkedIn) put("in", true)
+                }
+            }))
+        }
+        if (standbyNames.isNotEmpty()) put("standby", JSONArray(standbyNames))
+        if (past) put("past", true)
+    }
+
+    private fun classFromJson(obj: JSONObject): ClassDto = ClassDto(
+        source = obj.optString("source", ""),
+        classId = obj.optLong("classId", 0L),
+        date = obj.optString("date", ""),
+        startTime = obj.optString("start", ""),
+        endTime = obj.optString("end", ""),
+        typeLabel = obj.optString("type", ""),
+        coach = obj.optString("coach", ""),
+        location = obj.optString("location").takeIf { it.isNotBlank() },
+        maxUsers = obj.optInt("max", 0),
+        registered = obj.optInt("registered", 0),
+        free = obj.optInt("free", 0),
+        booked = obj.optBoolean("booked", false),
+        onWaitlist = obj.optBoolean("waitlist", false),
+        waitlistPosition = obj.optInt("waitlistPos", 0).takeIf { it > 0 },
+        price = obj.optString("price").takeIf { it.isNotBlank() },
+        cancellationNote = obj.optString("cancelNote").takeIf { it.isNotBlank() },
+        participants = obj.optJSONArray("people")?.let { arr ->
+            (0 until arr.length()).mapNotNull {
+                runCatching {
+                    val p = arr.getJSONObject(it)
+                    ClassPersonDto(p.optString("name", ""), p.optBoolean("in", false))
+                }.getOrNull()
+            }
+        } ?: emptyList(),
+        standbyNames = obj.optJSONArray("standby")?.let { arr ->
+            (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { n -> n.isNotBlank() } }
+        } ?: emptyList(),
+        past = obj.optBoolean("past", false),
+    )
+
+    private fun RecordsDto.toJson(): JSONObject = JSONObject().apply {
+        put("weights", JSONArray(weights.map { w ->
+            JSONObject().apply {
+                put("exercise", w.exerciseName)
+                put("reps", w.reps)
+                put("kg", w.weightKg)
+                put("date", w.achievedDate)
+            }
+        }))
+        put("benchmarks", JSONArray(benchmarks.map { b ->
+            JSONObject().apply {
+                put("name", b.name)
+                put("score", b.score)
+                put("date", b.achievedDate)
+                put("attempts", b.attempts)
+            }
+        }))
+    }
+
+    private fun recordsFromJson(obj: JSONObject): RecordsDto = RecordsDto(
+        weights = obj.optJSONArray("weights")?.let { arr ->
+            (0 until arr.length()).mapNotNull {
+                runCatching {
+                    val w = arr.getJSONObject(it)
+                    WeightRecordDto(
+                        exerciseName = w.optString("exercise", ""),
+                        reps = w.optInt("reps", 0),
+                        weightKg = w.optDouble("kg", 0.0),
+                        achievedDate = w.optString("date", ""),
+                    )
+                }.getOrNull()
+            }
+        } ?: emptyList(),
+        benchmarks = obj.optJSONArray("benchmarks")?.let { arr ->
+            (0 until arr.length()).mapNotNull {
+                runCatching {
+                    val b = arr.getJSONObject(it)
+                    BenchmarkRecordDto(
+                        name = b.optString("name", ""),
+                        score = b.optString("score", ""),
+                        achievedDate = b.optString("date", ""),
+                        attempts = b.optInt("attempts", 0),
+                    )
+                }.getOrNull()
+            }
+        } ?: emptyList(),
     )
 
     private fun gzip(data: ByteArray): ByteArray {

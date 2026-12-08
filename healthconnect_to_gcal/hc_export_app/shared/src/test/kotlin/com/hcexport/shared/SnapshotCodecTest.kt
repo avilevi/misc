@@ -13,6 +13,7 @@ class SnapshotCodecTest {
         updatedAt = 1_760_000_000_000L,
         settings = LiveSettingsDto(
             leadInSeconds = 8, intervalSeconds = 120, sound = false, vibration = true,
+            firstDayOfWeek = 1,
         ),
         days = listOf(
             JournalDayDto(
@@ -61,6 +62,31 @@ class SnapshotCodecTest {
                 model = "DeepSeek",
                 updatedAt = 99L,
             ),
+        ),
+        classes = listOf(
+            ClassDto(
+                source = "arbox",
+                classId = 4421L,
+                date = "2026-11-12",
+                startTime = "17:00",
+                endTime = "18:00",
+                typeLabel = "HYPR",
+                coach = "ניתאי",
+                location = "הבורסה",
+                maxUsers = 20,
+                registered = 12,
+                free = 8,
+                booked = true,
+                participants = listOf(
+                    ClassPersonDto("דנה", checkedIn = true),
+                    ClassPersonDto("יואב"),
+                ),
+                standbyNames = listOf("עלמא"),
+            ),
+        ),
+        records = RecordsDto(
+            weights = listOf(WeightRecordDto("Back Squat", 1, 140.0, "2026-11-01")),
+            benchmarks = listOf(BenchmarkRecordDto("Fran", "4:12", "2026-11-02", 3)),
         ),
     )
 
