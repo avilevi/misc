@@ -75,3 +75,8 @@ hc_export_app/captures/
 # PDFs and page images (hundreds of MB, and the book is copyrighted). The
 # project is deliberately untracked; the CLAUDE.md row documents its scripts.
 /digital-book-screenshooting/
+
+# ghs-merge — its own repository (avilevi/ghs-merge, private) since 2026-12-09.
+# The merge app, its probe and its design docs live there; commit changes there,
+# not here.
+/ghs-merge/
