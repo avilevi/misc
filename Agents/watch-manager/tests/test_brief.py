@@ -92,7 +92,7 @@ class TestOfflineCommands(unittest.TestCase):
         code, out, _ = self._run(["routes"])
         self.assertEqual(code, 0)
         self.assertIn("100.74.154.110", out)
-        self.assertIn("192.168.31.236", out)
+        self.assertIn("192.168.31.141", out)
         self.assertIn("port rotates", out)
 
 

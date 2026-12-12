@@ -12,7 +12,7 @@ class TestRegistry(unittest.TestCase):
         self.assertEqual(
             {p.id for p in self.config.projects},
             {"parking", "wrist", "warden", "familylink", "hc",
-             "personal-assistant", "settings-sync"},
+             "personal-assistant", "settings-sync", "findmykids"},
         )
 
     def test_packages_are_unique(self):
@@ -73,15 +73,15 @@ class TestRegistry(unittest.TestCase):
     def test_watch_matching_uses_characteristics_substring(self):
         w = self.config.watches[0]
         self.assertTrue(config_mod.watch_matches(
-            w, {"model": "SM-L705F", "characteristics": "nosdcard,watch"}))
+            w, {"model": "Pixel Watch 5", "characteristics": "nosdcard,watch"}))
         self.assertFalse(config_mod.watch_matches(
             w, {"model": "SM-S918B", "characteristics": "default"}))
         self.assertFalse(config_mod.watch_matches(
-            w, {"model": "SM-L705F", "characteristics": "default"}))
+            w, {"model": "Galaxy Watch Ultra", "characteristics": "nosdcard,watch"}))
 
     def test_watch_selection(self):
-        self.assertEqual(self.config.watch(None).id, "watch-ultra")
-        self.assertEqual(self.config.watch("SM-L705F").id, "watch-ultra")
+        self.assertEqual(self.config.watch(None).id, "pixel-watch-5")
+        self.assertEqual(self.config.watch("Pixel Watch 5").id, "pixel-watch-5")
 
 
 if __name__ == "__main__":

@@ -11,25 +11,6 @@
   },
   "watches": [
     {
-      "id": "watch-ultra",
-      "label": "Galaxy Watch Ultra",
-      "model": "SM-L705F",
-      "characteristics": "watch",
-      "known_addresses": [
-        {
-          "address": "192.168.31.236",
-          "note": "home Wi-Fi lease seen 2026-09-30; port rotates"
-        },
-        {
-          "address": "192.168.31.234",
-          "note": "home Wi-Fi lease seen 2026-11-10; port rotates"
-        }
-      ],
-      "desired_settings": {
-        "screen_off_timeout": 60000
-      }
-    },
-    {
       "id": "pixel-watch-5",
       "label": "Pixel Watch 5",
       "model": "Pixel Watch 5",

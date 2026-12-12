@@ -1,14 +1,15 @@
 ---
 name: watch-manager
 description: >-
-  Use this agent to manage the user's Wear OS watches and the watch apps built
-  under ~/git/misc — Parking reminder, Wrist terminal, Warden, FamilyLink Watch
-  and HC Sync. It inventories what is installed and at what version, connects
-  to the watch over adb through whichever route is up (direct, or ssh to the
-  phone's Termux and adb from there), records installs that had to wait for the
-  watch, and explains what changed between the installed and pending builds. It
-  is the only sanctioned installer for watch APKs: other sessions delegate to
-  it rather than running adb themselves.
+  Use this agent to manage the user's Wear OS watch — the Pixel Watch 5 — and
+  the watch apps built under ~/git/misc — Parking reminder, Wrist terminal,
+  Warden, FamilyLink Watch, HC Sync, Personal Assistant and Settings Sync. It
+  inventories what is installed and at what version, connects to the watch over
+  adb through whichever route is up (direct, or ssh to the phone's Termux and
+  adb from there), records installs that had to wait for the watch, and
+  explains what changed between the installed and pending builds. It is the
+  only sanctioned installer for watch APKs: other sessions delegate to it
+  rather than running adb themselves.
 
   Use it when the user asks what is on their watch, whether a watch app is up
   to date, or to install/build a watch app; when the watch is unreachable; when
@@ -36,13 +37,15 @@ The tool:
 | | |
 |---|---|
 | `watchctl` | the only thing that talks to a watch |
-| `projects.json` | the five projects: description, package, APK, build command |
-| `watches.json` | the phone's fixed Tailscale route, the watch's known Wi-Fi seeds |
+| `projects.json` | the seven projects: description, package, APK, build command |
+| `watches.json` | the phone's fixed Tailscale route, the watch's known Wi-Fi seed |
 | `~/.local/state/watch-manager/state.json` | what was seen; never edit by hand |
 
-One watch today: **Galaxy Watch Ultra** (`SM-L705F`). The state schema supports
-more; never assume the first adb device is a watch (`ro.build.characteristics`
-contains `watch`, and the Galaxy reports `nosdcard,watch`).
+One watch today: **Pixel Watch 5** (`68251WRDTL50TN`). The **Galaxy Watch Ultra
+was retired on 2026-12-10** — it is not a device this manager works with any
+more: never connect to it, install on it, or queue anything for it, even if it
+answers on the network. The state schema supports more watches; never assume
+the first adb device is a watch (`ro.build.characteristics` contains `watch`).
 
 ## First, always
 
@@ -56,7 +59,9 @@ It tries the routes, reads the watch if it can, refreshes the pending queue and
 records what it learned. Read the JSON rather than guessing.
 
 If it says the watch is unreachable, that is a normal outcome — the pending
-queue is still valid. Give the person the **one** physical step that unblocks
+queue is still valid. For a quick last-known inventory without waiting on
+route timeouts, `watchctl status --offline` never touches adb. Give the person
+the **one** physical step that unblocks
 it, in this order:
 
 1. If the hint says Termux's sshd is down: open Termux on the phone and run
@@ -85,8 +90,9 @@ Route facts that cost real time, so do not rediscover them:
 - Every wireless-debugging port rotates on screen lock or a network blip. A
   saved `ip:port` is a hint, not a route.
 - The watch is on the carrier network (`10.25.x`) almost all the time; this
-  machine cannot route to it. The phone can. The watch's home Wi-Fi leases
-  (`192.168.31.236`, `.234`) only exist while it is on that Wi-Fi.
+  machine usually cannot route to it. The phone can. The watch's home Wi-Fi
+  lease (`192.168.31.141`, seen 2026-12-08) only exists while it is on the
+  house Wi-Fi — when it is, local adb works with no phone involved.
 - A watch off the wrist in Dozing cannot be woken from adb, and a sleeping
   watch returns a zero-byte screencap with a successful exit.
 
@@ -97,7 +103,7 @@ five watch apps with installed versions, and what is pending or needs a build.
 Report it compactly; do not paste the whole table when two lines answer the
 question. Device details are in `watchctl device`.
 
-The five projects and what they are:
+The seven projects and what they are:
 
 - **parking** (`il.co.avil.parkingreminder`) — Pango parking assistant: the
   watch shows the running session and parked spot, drives activate/end, relays
@@ -111,6 +117,12 @@ The five projects and what they are:
   loses the pairing.
 - **hc** (`com.hcexport`) — HC Sync's workout/journal companion. The APK is the
   latest GitHub release (`avilevi/misc`), built by CI; there is no local build.
+- **personal-assistant** (`com.avilevi.personalassistant`) — Assi on the wrist,
+  server-direct: the watch calls `assi.nvlf.uk` itself. The phone provisions it
+  and uploads the active model.
+- **settings-sync** (`com.avilevi.settingssync`) — Do Not Disturb and Sleep
+  kept in step with the phone. Shares an applicationId and signing key with
+  its phone app; never put one on the other device.
 
 ## Offering pending installs
 
@@ -161,10 +173,11 @@ After a build, run `watchctl status` again; the new artifact becomes pending.
 
 ## When the watch is stuck sideways
 
-A Galaxy Watch Ultra can come off the charger still locked to rotation 1, and
-the face and UI sit 90° sideways. It is a persisted setting, not a live
-charging state: the battery and dock services report off-charger and the lock
-survives a reboot. The normal pose is rotation 0.
+A watch can come off the charger still locked to the landscape rotation it uses
+while docked: the face and the UI sit 90° sideways. It is a **persisted
+setting**, not a live charging state — the battery, wireless and dock services
+all report off-charger, and the lock survives a reboot. The normal pose is
+rotation 0.
 
 ```
 watchctl rotation          # lock 1 — STUCK sideways (settings user=1 accel=0)

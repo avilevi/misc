@@ -6,6 +6,12 @@ what version, and what is waiting to be installed when the watch was away. It
 owns the adb routes, including the phone-Termux-to-watch route that is the only
 one that usually works.
 
+**The Galaxy Watch Ultra was retired on 2026-12-10.** The **Pixel Watch 5** is
+the only watch this manager works with; the Ultra's registry entry and pending
+queue were removed. To retire a watch: remove it from `watches.json` **and**
+drop its record and `pending` bucket from state — `pending` is read from state,
+so the registry alone does not forget it.
+
 The agent is registered at `~/.claude/agents/watch-manager.md` (a symlink to
 `.claude/agents/watch-manager.md` in this directory). Every other session is
 expected to delegate watch installation to it rather than run `adb` itself.
@@ -14,10 +20,11 @@ expected to delegate watch installation to it rather than run `adb` itself.
 
 ```bash
 ./watchctl status            # connect if possible; inventory + pending
+./watchctl status --offline  # last-known inventory; never touches adb
 ./watchctl pending           # queued installs, with what changed
 ./watchctl install --all-pending --yes
 ./watchctl doctor            # tools, routes, state, signing
-./test.sh                    # 104 tests, no device needed
+./test.sh                    # 110 tests, no device needed
 
 ./scripts/install-hook.sh    # the SessionStart offer (idempotent)
 ./watchctl timer install     # the 30-minute observe-only scan
@@ -62,8 +69,8 @@ What is known:
 
 - phone: `u0_a412@100.74.154.110:8022` over Tailscale (the SSH username is the
   Android uid, not `avil`; it changes if Termux is reinstalled)
-- watch Wi-Fi seeds: `192.168.31.236` and `192.168.31.234` (leases, ports
-  rotate; they are hints, not routes)
+- watch Wi-Fi seed: `192.168.31.141` (a lease, ports rotate; it is a hint, not
+  a route)
 - watch carrier IP: learned from the watch's own interfaces on a successful
   connection and kept in state
 - the wireless-debugging **port rotates**; mDNS or the watch's Wireless
@@ -110,11 +117,11 @@ what state is lost first: Warden and FamilyLink lose their pairing tokens.
 
 ## A watch stuck sideways
 
-A Galaxy Watch Ultra can come off the charger still locked to the landscape
-rotation it uses while docked: the face and the UI sit 90° sideways. It is a
-**persisted setting**, not a live charging state — the battery, wireless and
-dock services all report off-charger, and the lock survives a reboot. The
-normal pose is rotation 0.
+A watch can come off the charger still locked to the landscape rotation it uses
+while docked: the face and the UI sit 90° sideways. It is a **persisted
+setting**, not a live charging state — the battery, wireless and dock services
+all report off-charger, and the lock survives a reboot. The normal pose is
+rotation 0.
 
 ```bash
 ./watchctl rotation            # lock 1 — STUCK sideways (settings user=1 accel=0)

@@ -160,7 +160,30 @@
       "phone_apk": "app/build/outputs/apk/release/app-release.apk",
       "phone_package": "com.avilevi.settingssync",
       "uninstall_risk": "nothing important: the watch re-reads its own DND and Bedtime Mode on first launch",
-      "notes": "Target watch is pixel-watch-5 only; ignore this project on watch-ultra. Phone and watch share applicationId com.avilevi.settingssync and the settings-sync release key; never install one on the other device. After installing the watch APK, grant the observer fallbacks over the same adb route: `cmd notification allow_listener com.avilevi.settingssync/com.avilevi.settingssync.wear.DndListenerService`, `cmd notification allow_dnd com.avilevi.settingssync`, `pm grant com.avilevi.settingssync android.permission.WRITE_SECURE_SETTINGS`. Also try `pm grant com.avilevi.settingssync com.google.wear.permission.READ_FOCUS_MODES` and the WRITE variant (the official ModeManager path) and report whether pm grant accepts them."
+      "notes": "Target watch is pixel-watch-5 only. Phone and watch share applicationId com.avilevi.settingssync and the settings-sync release key; never install one on the other device. After installing the watch APK, grant the observer fallbacks over the same adb route: `cmd notification allow_listener com.avilevi.settingssync/com.avilevi.settingssync.wear.DndListenerService`, `cmd notification allow_dnd com.avilevi.settingssync`, `pm grant com.avilevi.settingssync android.permission.WRITE_SECURE_SETTINGS`. Also try `pm grant com.avilevi.settingssync com.google.wear.permission.READ_FOCUS_MODES` and the WRITE variant (the official ModeManager path) and report whether pm grant accepts them."
+    },
+    {
+      "id": "findmykids",
+      "name": "Find My Kids",
+      "summary": "The children's last fix, battery and an OSM map on the wrist; the phone signs in to the owner's Find My Kids account and pushes a snapshot over the Data Layer.",
+      "description": "Companion for the owner's own Find My Kids account (api.findmykids.org). The phone app signs in with the account email and emailed code, exchanges the legacy token for an OAuth access token, pulls every child's last fix (latitude/longitude, accuracy, battery, warnings) and publishes one snapshot DataItem. The watch lists the children and shows a 3x3 OpenStreetMap tile map per child; its Refresh asks the phone to re-pull. Sound Around is not part of this build.",
+      "dir": "find-my-kids",
+      "watch_paths": ["wear"],
+      "package": "com.avilevi.findmykids",
+      "activity": "com.avilevi.findmykids.wear.MainActivity",
+      "apk": ["wear/build/outputs/apk/release/wear-release.apk"],
+      "build": "./gradlew --no-daemon :wear:assembleRelease",
+      "build_cwd": ".",
+      "build_env": {
+        "ANDROID_HOME": "/home/avil/android-sdk",
+        "JAVA_HOME": "/home/avil/java/jdk-17.0.19+10"
+      },
+      "version_mode": "versioncode",
+      "same_signing_as_phone": true,
+      "phone_apk": "app/build/outputs/apk/release/app-release.apk",
+      "phone_package": "com.avilevi.findmykids",
+      "uninstall_risk": "the phone's stored account session (Keystore-sealed tokens); the watch keeps only the last snapshot",
+      "notes": "Both APKs share applicationId com.avilevi.findmykids and the find-my-kids-release key — the Wearable Data Layer requires both. Location only; Sound Around is deliberately absent (the account holds no entitlement and the client does not defeat the server's gate)."
     }
   ]
 }
