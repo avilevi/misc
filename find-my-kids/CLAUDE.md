@@ -14,6 +14,14 @@ Sound Around questions.
 - **No gate-defeating code.** Sound Around is paywalled on the server; the client only
   uses what the account holds. `getLiveMinutes` currently answers 400 for this account
   (licence expired 2023) — that is the server's answer, not a client bug to work around.
+- **One session per account, account-wide — verified 2026-12-12.** Signing the
+  companion in (even with the phone's own `deviceUid` `g62n3dhe0f`) revokes the
+  original app's session. The phone app here is therefore **deliberately left signed
+  out**: the original app is the one in use. The supported coexistence route — a
+  second parent — is a **paid feature**. Do not "test" a login on the live account
+  without expecting the original app to be logged out.
+- **Do not copy or re-sign the original APK.** It ships Firebase App Check and Play
+  Integrity, re-signing breaks them, and it is tampering with someone else's app.
 - **Location only what the account owns.** The API is unofficial; keep requests to the
   same endpoints the app itself calls.
 

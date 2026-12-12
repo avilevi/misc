@@ -92,7 +92,7 @@ silence — **check the child's app version before diagnosing a silent session**
 capture is still unproven on the device; update the child, tap Restore listening, enable
 the accessibility service, then test.
 
-## Wear OS watch app (built 2026-11-09, not yet on the watch)
+## Wear OS watch app (built 2026-11-09, installed on the Pixel Watch 5, v1.10)
 
 A second parent client: the family's children → one child → live map or listen-in, and
 nothing else. After a one-time hand-off it talks to the server directly over the watch's
@@ -298,10 +298,24 @@ gives the mic to a call, and exposes no third-party call-recording API. See the
   `set -euo pipefail` style scripts must be invoked explicitly.
 - The tuned **ping interval is not cosmetic** — idle sockets through OkHttp/cloudflared
   die at ~15–20s of silence. Don't raise `wsPingIntervalMs` without measuring.
-- **osmdroid must have its cache pointed at app-private storage** in `WardenApp.onCreate`.
-  Left to auto-detect it writes to shared external storage, which scoped storage blocks
-  on API 29+, and the map dies with "Unable to start the sqlite tile writer". This is the
-  single most common osmdroid deployment failure.
+- **Maps need the Google key, and the key has two APIs behind it.** Both modules read
+  `MAPS_API_KEY` from the gitignored `local.properties` (phone: manifest placeholder;
+  wear: `buildConfigField` in namespace `com.warden.wear`). The **Maps SDK for Android**
+  draws the two phone maps; there is **no Maps SDK for Wear OS**, so the watch requests
+  a **Static Maps** image (640 px, Night style rules re-expressed as `style=` params,
+  trail as `path=`, avatar pin drawn by Compose on top, Nominatim street label). Static
+  Maps is billed per request and its API must be enabled separately — an enabled Maps
+  SDK alone still answers `403 "This API is not activated"` (plain text, which the watch
+  maps to a friendly bubble). The REST call sends `X-Android-Package`/`X-Android-Cert`
+  (runtime signing SHA-1) so an Android-app key restriction matches it.
+- **Both apps follow the system dark mode, like the reference app.** Colours are a
+  `WardenPalette` in a `staticCompositionLocalOf`; token names are `@Composable get()`
+  properties (do not use them inside `LaunchedEffect`/`remember` bodies — capture the
+  colour first). Phone maps load `res/raw/map_night.json` or the empty `map_light.json`.
+  XML: `values/themes.xml` light, `values-night/themes.xml` dark.
+- **osmdroid is gone from both modules** (its keyless dark tiles disappeared — CARTO
+  began serving API-key watermarks, and Esri's dark raster is grey and capped at zoom
+  16). Do not reintroduce it without solving both.
 - **`LocalLifecycleOwner` is at `androidx.compose.ui.platform`, not
   `androidx.lifecycle.compose`.** The latter only exists from lifecycle 2.8; this app
   pins 2.7.0 to stay on the Kotlin 1.9.23 / Compose 1.5.11 pairing.
