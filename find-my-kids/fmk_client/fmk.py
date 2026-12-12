@@ -18,8 +18,10 @@ from datetime import datetime
 
 BASE = "https://api.findmykids.org"
 UA = "okhttp/4.12.0"
-STATE_DIR = os.path.expanduser("~/.local/state/find-my-kids")
-STATE_PATH = os.path.join(STATE_DIR, "state.json")
+# FMK_STATE keeps separate accounts apart, e.g. the family's second-parent account.
+STATE_PATH = os.environ.get("FMK_STATE") or os.path.expanduser(
+    "~/.local/state/find-my-kids/state.json")
+STATE_DIR = os.path.dirname(STATE_PATH)
 UID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"  # the app's own deviceUid alphabet
 
 
@@ -144,6 +146,57 @@ def need_token(st):
     return ensure_access(st)
 
 
+def circle_children(token):
+    """Children of the account's family circles.
+
+    A second parent's account has no rows in `getChildren`; the children it may
+    watch are members of its family circle (`/v2/user/circles`). A child
+    member's `user_id` is the same childId the geo APIs take, and the response's
+    `users` array carries the name and device type."""
+    res = call("/v2/user/circles", token=token).get("result") or {}
+    profiles = {str(u.get("user_id")): u for u in res.get("users") or []}
+    children = {}
+    for circle in res.get("circles_info") or []:
+        for member in circle.get("members") or []:
+            if member.get("role") != "Child":
+                continue
+            status = member.get("status")
+            if status and status != "Active":
+                continue
+            cid = str(member.get("user_id") or "")
+            if not cid:
+                continue
+            profile = profiles.get(cid) or {}
+            settings = profile.get("settings") or {}
+            children[cid] = {
+                "childId": cid,
+                "name": settings.get("name") or "",
+                "deviceType": profile.get("device_type") or "",
+            }
+    return children
+
+
+def fetch_children(token):
+    """The account's children: its own (getChildren) plus its circles' children.
+
+    `getChildren` is empty for a second-parent account, so both sources are
+    merged, keyed by the real childId the geo APIs use."""
+    result = call("/user/getChildren", token=token).get("result") or {}
+    children = {}
+    for relation_id, child in result.items():
+        real = str(child.get("childId") or relation_id)
+        children[real] = dict(child, childId=real)
+    try:
+        extra = circle_children(token)
+    except ApiError:
+        if not children:  # circles is the only source for a second-parent account
+            raise
+        extra = {}  # enrichment failed; the account's own children still stand
+    for cid, child in extra.items():
+        children.setdefault(cid, child)
+    return children
+
+
 def pick_child(children, want):
     """Match by name / relation key / childId; return the DTO's real childId.
 
@@ -202,7 +255,7 @@ def cmd_login(args, st):
 
 def cmd_children(args, st):
     tok = need_token(st)
-    children = call("/user/getChildren", token=tok).get("result") or {}
+    children = fetch_children(tok)
     if not children:
         print("no children on this account")
         return
@@ -213,7 +266,7 @@ def cmd_children(args, st):
 
 def cmd_where(args, st):
     tok = need_token(st)
-    children = call("/user/getChildren", token=tok).get("result") or {}
+    children = fetch_children(tok)
     cid, ch = pick_child(children, args.child)
     if not args.all:
         # last fix + battery + warnings, one call

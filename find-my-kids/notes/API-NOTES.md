@@ -134,6 +134,31 @@ error"}` — server-side, for an account whose login payload says
 `licenseTo=2023-07-22, isTrial=1`. Not a token or client-parameter problem
 (probed with/without deviceUid, childId, appVersion, POST, both token types).
 
+## Children: `getChildren` vs the family circle (2026-12-12)
+
+`getChildren` lists only the account's **own** children. A **second parent**
+(an adult added to the family circle, e.g. `avi.levi99@gmail.com`, role
+`Admin`) gets an **empty** `getChildren` map and its children appear only in
+`GET /v2/user/circles`:
+
+```json
+{"error":0,"result":{
+  "circles_info":[{"circle_id":43827901,"name":"Family","members":[
+    {"user_id":142755137,"role":"Child","status":"Active", ...},
+    {"user_id":89137850,"role":"Adult","permission_role":"Owner", ...},
+    {"user_id":173802747,"role":"Adult","permission_role":"Admin", ...}]}],
+  "users":[{"user_id":142755137,"device_type":"android",
+            "settings":{"name":"Gal", ...}}, ...]}}
+```
+
+A child member's `user_id` **is** the `childId` the geo APIs take (it matches
+the DTO `childId` from the owner's `getChildren`; the owner's map *keys* are
+the relation ids). The `users` array carries each user's `settings.name` and
+`device_type`. `getChildCoordAndWarnings?childId=<circle user_id>` and the geo
+history endpoints answer normally for a circle-admin account. Both the Python
+client (`fetch_children`) and the phone app merge `getChildren` with the
+circle's child members, keyed by the real `childId`.
+
 ## Child ids
 
 `getChildren` returns a map keyed by **relation id** (e.g. Gal 140735763);

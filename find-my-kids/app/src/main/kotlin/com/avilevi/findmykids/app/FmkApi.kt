@@ -2,6 +2,7 @@ package com.avilevi.findmykids.app
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -125,19 +126,70 @@ class FmkApi(private val store: SecretStore) {
         return session.access!!
     }
 
-    /** Children keyed by relation id in the answer; the geo APIs want the DTO's childId. */
+    /**
+     * The account's children: its own (`getChildren`) plus its family circles'
+     * children. A second parent's account has no `getChildren` rows — the
+     * children it watches are members of its family circle (`/v2/user/circles`),
+     * whose child member `user_id` is the same childId the geo APIs take.
+     */
     suspend fun children(): List<Child> {
         val session = session()
-        val result = authedGet("/user/getChildren", emptyMap(), session).optJSONObject("result")
-            ?: return emptyList()
-        return result.keys().asSequence().mapNotNull { relationId ->
-            val child = result.optJSONObject(relationId) ?: return@mapNotNull null
-            Child(
-                childId = child.optString("childId").ifEmpty { relationId },
+        val own = authedGet("/user/getChildren", emptyMap(), session).optJSONObject("result")
+        val children = LinkedHashMap<String, Child>()
+        // Children keyed by relation id in the answer; the geo APIs want the DTO's childId.
+        own?.keys()?.asSequence()?.forEach { relationId ->
+            val child = own.optJSONObject(relationId) ?: return@forEach
+            val id = child.optString("childId").ifEmpty { relationId }
+            children[id] = Child(
+                childId = id,
                 name = child.optString("name"),
                 deviceType = child.optString("deviceType"),
             )
-        }.toList()
+        }
+        val shared = if (children.isEmpty()) {
+            // The only source for a second-parent account: surface its failure.
+            circleChildren(session)
+        } else {
+            // Enrichment for a mixed account; the own children stand if it fails.
+            try {
+                circleChildren(session)
+            } catch (e: IOException) {
+                emptyList()
+            }
+        }
+        shared.forEach { children.putIfAbsent(it.childId, it) }
+        return children.values.toList()
+    }
+
+    private suspend fun circleChildren(session: Session): List<Child> {
+        val result = authedGet("/v2/user/circles", emptyMap(), session).optJSONObject("result")
+            ?: return emptyList()
+        val users = result.optJSONArray("users") ?: JSONArray()
+        val profiles = (0 until users.length()).mapNotNull { users.optJSONObject(it) }
+            .associateBy { it.optString("user_id") }
+        val circles = result.optJSONArray("circles_info") ?: JSONArray()
+        val children = LinkedHashMap<String, Child>()
+        for (i in 0 until circles.length()) {
+            val members = circles.optJSONObject(i)?.optJSONArray("members") ?: continue
+            for (j in 0 until members.length()) {
+                val member = members.optJSONObject(j) ?: continue
+                if (member.optString("role") != "Child") continue
+                val status = member.optString("status")
+                if (status.isNotEmpty() && status != "Active") continue
+                val id = member.optString("user_id")
+                if (id.isEmpty()) continue
+                val profile = profiles[id]
+                children.putIfAbsent(
+                    id,
+                    Child(
+                        childId = id,
+                        name = profile?.optJSONObject("settings")?.optString("name").orEmpty(),
+                        deviceType = profile?.optString("device_type").orEmpty(),
+                    ),
+                )
+            }
+        }
+        return children.values.toList()
     }
 
     /** Last fix + battery + warnings, one call per child. */

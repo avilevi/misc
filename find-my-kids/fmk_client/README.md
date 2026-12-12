@@ -12,9 +12,18 @@ python3 fmk.py login --email you@example.com       # asks for the code
 ```
 
 Tokens are stored in `~/.local/state/find-my-kids/state.json` (0600), together
-with the generated 10-char `deviceUid`. The legacy token is then exchanged
-(`POST /auth/v1/session/exchange-legacy`) for a 1-hour OAuth access token; the
-CLI re-exchanges automatically when it expires or a call answers 401.
+with the generated 10-char `deviceUid`. Set `FMK_STATE=/path/to/state.json` to
+keep another account's session separately (e.g. the family's second parent).
+The legacy token is then exchanged (`POST /auth/v1/session/exchange-legacy`) for
+a 1-hour OAuth access token; the CLI re-exchanges automatically when it expires
+or a call answers 401.
+
+## Children
+
+`children` / `where` merge the account's own children (`user/getChildren`) with
+its family circles (`/v2/user/circles`). A second-parent account has no
+`getChildren` rows at all — its children exist only as circle members, and a
+child member's `user_id` is the `childId` the geo APIs take.
 
 ## Queries
 
