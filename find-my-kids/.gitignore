@@ -1,0 +1,8 @@
+apk/
+decompiled/
+.gradle/
+build/
+local.properties
+dist/
+*.iml
+.kotlin/
