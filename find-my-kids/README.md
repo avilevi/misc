@@ -11,11 +11,16 @@ otherwise.
 
 - **Phone** (`app/`): signs in with the account email + emailed code, exchanges the
   legacy token for a 1-hour OAuth token (`/auth/v1/session/exchange-legacy`), pulls
-  `user/getChildren` and `user/getChildCoordAndWarnings` per child, and publishes one
-  snapshot DataItem (`/fmk/snapshot`). Tokens are sealed with an Android Keystore key.
-- **Watch** (`wear/`): children list with battery, accuracy and last-seen; a 3×3
-  OpenStreetMap raster-tile map per child; **Refresh** writes `/fmk/refresh`, which the
-  phone answers even when its app is closed.
+  `user/getChildren` plus the family circle (`/v2/user/circles`) — a second-parent
+  account has no `getChildren` rows, its children are circle members — and
+  `user/getChildCoordAndWarnings` per child, then publishes one snapshot DataItem
+  (`/fmk/snapshot`). Tokens are sealed with an Android Keystore key.
+- **Watch** (`wear/`): children list with battery, accuracy and last-seen; a Google
+  **Static Maps** image per child — Warden's night style in dark mode, Google's light
+  cartography otherwise — with the child's avatar pin and a reverse-geocoded street
+  label; the map zooms (11–20, default 16) with the rotating crown or an on-screen
+  +/− pill; **Refresh** writes `/fmk/refresh`, which the phone answers even when its
+  app is closed.
 
 ## Boundary
 

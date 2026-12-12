@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// The Google Maps key for the Static Maps image, shared with Warden's watch. There is
+// no Maps SDK for Wear OS, so the watch requests a styled static image instead. Read
+// from the gitignored local.properties at the repo root, like every other project.
+val mapsApiKey: String = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}.getProperty("MAPS_API_KEY") ?: ""
 
 // The watch app.
 //
@@ -15,6 +25,7 @@ android {
     compileSdk = 36
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     composeOptions {
@@ -32,6 +43,8 @@ android {
         val buildNum = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 1
         versionCode = buildNum
         versionName = "1.$buildNum"
+        buildConfigField("String", "VERSION_NAME", "\"$versionName\"")
+        buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
     }
 
     signingConfigs {
@@ -93,6 +106,8 @@ dependencies {
 
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
 
-    // The map is the OpenStreetMap raster tile grid.
-    implementation("io.coil-kt:coil-compose:2.6.0")
+    // The map is a Google Static Maps image (BitmapFactory on the response; no extra
+    // dependency) with the avatar pin and street label drawn in Compose on top.
+
+    testImplementation("junit:junit:4.13.2")
 }
