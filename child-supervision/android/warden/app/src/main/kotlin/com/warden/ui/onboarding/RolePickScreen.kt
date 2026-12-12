@@ -23,7 +23,7 @@ import com.warden.ui.components.VSpace
 import com.warden.ui.hebrew
 import com.warden.ui.theme.Dimens
 import com.warden.ui.theme.WardenSurface
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 
@@ -49,7 +49,7 @@ fun RolePickScreen(
     ) {
         Text(
             "Warden",
-            color = WardenTeal,
+            color = WardenAccent,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -114,7 +114,7 @@ private fun RoleCard(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(RoundedCornerShape(5.dp))
-                    .background(WardenTeal),
+                    .background(WardenAccent),
             )
             Column(modifier = Modifier.padding(start = 14.dp)) {
                 Text(title, color = WardenTextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)

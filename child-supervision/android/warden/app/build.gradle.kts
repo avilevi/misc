@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -6,6 +8,13 @@ plugins {
 // The server the app talks to. Overridable at runtime in Settings so the same APK can
 // point at a local instance during development.
 val defaultServerUrl = "https://child.nvlf.uk"
+
+// The Google Maps SDK key lives in local.properties (gitignored), never in git. It must
+// be restricted to this package and the release signing certificate; see README.
+val mapsApiKey: String = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}.getProperty("MAPS_API_KEY") ?: ""
 
 android {
     namespace = "com.warden"
@@ -36,6 +45,7 @@ android {
         versionName = "$major.$buildNum"
         buildConfigField("String", "VERSION_NAME", "\"$versionName\"")
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$defaultServerUrl\"")
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     signingConfigs {
@@ -137,10 +147,11 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     // ── Map ───────────────────────────────────────────────────────────────────
-    // OpenStreetMap via osmdroid rather than Google Maps: no API key, no GCP project,
-    // no Play Services dependency — which is what keeps the location path free of
-    // Google entirely.
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Google Maps with the Night style, matching the reference app. This replaced
+    // osmdroid: every keyless dark provider was monochrome, and the Esri dark raster
+    // stopped at zoom 16 (placeholder tiles deeper), so the map was grey and pixelated
+    // when zoomed. The key is injected from local.properties (MAPS_API_KEY).
+    implementation("com.google.android.gms:play-services-maps:19.0.0")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
 

@@ -1,5 +1,6 @@
 package com.warden.ui.parent
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,37 +20,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.MapView as GoogleMapView
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.gms.maps.model.PolylineOptions
+import com.warden.R
 import com.warden.ui.components.Card
 import com.warden.ui.components.VSpace
 import com.warden.ui.components.WarningBanner
 import com.warden.ui.hebrew
 import com.warden.ui.theme.Dimens
-import com.warden.ui.theme.WardenSurface
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.viewmodel.MapViewModel
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polyline
 
 /**
- * Live position and recent trail, on OpenStreetMap tiles.
- *
- * osmdroid rather than Google Maps deliberately: no API key, no GCP project, and no
- * Play Services — which is what keeps this app's location path free of Google
- * entirely. The cost is no satellite imagery; for "where is my child" a street map is
- * the right default anyway.
+ * Live position and recent trail, on Google Maps with the Night style — the same
+ * cartography as the reference app. The Night style JSON lives in res/raw/map_night.json; light mode loads an empty style, i.e. Google's own light cartography, matching the reference app's two modes.
  */
 @Composable
 fun MapScreen(
@@ -59,64 +61,78 @@ fun MapScreen(
 ) {
     val vm: MapViewModel = viewModel()
     val state by vm.state.collectAsState()
+    val dark = isSystemInDarkTheme()
 
     LaunchedEffect(deviceId) { vm.bind(deviceId) }
 
-    // osmdroid needs the Activity lifecycle forwarded or tiles never load and the map
-    // silently renders blank.
+    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var mapView by remember { mutableStateOf<MapView?>(null) }
+    var mapView by remember { mutableStateOf<GoogleMapView?>(null) }
+    var googleMap by remember { mutableStateOf<GoogleMap?>(null) }
+    var didCenter by remember { mutableStateOf(false) }
 
+    // MapView carries its own lifecycle; skipping any of these leaves the map blank or
+    // leaks its renderer.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
+                Lifecycle.Event.ON_START -> mapView?.onStart()
                 Lifecycle.Event.ON_RESUME -> mapView?.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView?.onPause()
+                Lifecycle.Event.ON_STOP -> mapView?.onStop()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView?.onDetach()
+            mapView?.onPause()
+            mapView?.onStop()
+            mapView?.onDestroy()
             mapView = null
+            googleMap = null
         }
     }
 
     val device = state.device
-    val current = device?.takeIf { it.hasFix }?.let { GeoPoint(it.lastLat!!, it.lastLon!!) }
+    val current = device?.takeIf { it.hasFix }?.let { LatLng(it.lastLat!!, it.lastLon!!) }
+    // Read outside the effect: the palette is composition state, the trail colour is not.
+    val trailColor = WardenAccent.toArgb()
 
-    // Redraw whenever either the live fix or the trail changes. osmdroid overlays are
-    // imperative, so this is the bridge from Compose state to the map.
-    LaunchedEffect(current, state.trail) {
-        val map = mapView ?: return@LaunchedEffect
-
-        map.overlays.clear()
+    LaunchedEffect(current, state.trail, googleMap, state.follow) {
+        val map = googleMap ?: return@LaunchedEffect
+        map.clear()
 
         if (state.trail.size >= 2) {
-            val line = Polyline(map).apply {
-                setPoints(state.trail.map { GeoPoint(it.lat, it.lon) })
-                outlinePaint.color = 0xFF00D4C3.toInt()
-                outlinePaint.strokeWidth = 6f
-            }
-            map.overlays.add(line)
+            map.addPolyline(
+                PolylineOptions()
+                    .addAll(state.trail.map { LatLng(it.lat, it.lon) })
+                    .color(trailColor)
+                    .width(10f),
+            )
         }
 
-        if (current != null) {
-            val marker = Marker(map).apply {
-                position = current
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                title = device.label
-                snippet = device.lastLocAt?.let { "עודכן: ${stamp(it)}" } ?: ""
-            }
-            map.overlays.add(marker)
-
-            if (state.follow) {
-                map.controller.animateTo(current)
+        val d = device
+        if (current != null && d != null) {
+            map.addMarker(
+                MarkerOptions()
+                    .position(current)
+                    .icon(
+                        BitmapDescriptorFactory.fromBitmap(
+                            childPinBitmap(context, d.deviceId, d.label, false),
+                        ),
+                    )
+                    .anchor(0.5f, 1f)
+                    .title(d.label),
+            )
+            if (state.follow || !didCenter) {
+                map.animateCamera(
+                    if (!didCenter) CameraUpdateFactory.newLatLngZoom(current, 16f)
+                    else CameraUpdateFactory.newLatLng(current),
+                )
+                didCenter = true
             }
         }
-
-        map.invalidate()
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -145,7 +161,7 @@ fun MapScreen(
                 TextButton(onClick = { vm.setFollow(!state.follow) }) {
                     Text(
                         if (state.follow) hebrew("עקוב ✓", "Follow ✓") else hebrew("עקוב", "Follow"),
-                        color = WardenTeal,
+                        color = WardenAccent,
                         fontSize = 13.sp,
                     )
                 }
@@ -182,15 +198,27 @@ fun MapScreen(
         Box(modifier = Modifier.fillMaxSize().padding(top = 4.dp)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
-                factory = { context ->
-                    MapView(context).apply {
-                        setTileSource(TileSourceFactory.MAPNIK)
-                        setMultiTouchControls(true)
-                        // Below this the trail is unreadable; above it, a device with no
-                        // fix would show an arbitrary patch of ocean.
-                        controller.setZoom(16.0)
-                        controller.setCenter(current ?: GeoPoint(DEFAULT_LAT, DEFAULT_LON))
+                factory = { ctx ->
+                    GoogleMapView(ctx).apply {
+                        onCreate(null)
                         mapView = this
+                        getMapAsync { map ->
+                            map.setMapStyle(
+                        MapStyleOptions.loadRawResourceStyle(
+                            ctx, if (dark) R.raw.map_night else R.raw.map_light,
+                        ),
+                    )
+                            map.uiSettings.isZoomControlsEnabled = false
+                            map.uiSettings.isCompassEnabled = false
+                            map.uiSettings.isMapToolbarEnabled = false
+                            map.moveCamera(
+                                CameraUpdateFactory.newLatLngZoom(
+                                    current ?: LatLng(DEFAULT_LAT, DEFAULT_LON),
+                                    16f,
+                                ),
+                            )
+                            googleMap = map
+                        }
                     }
                 },
             )

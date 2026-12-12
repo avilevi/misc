@@ -32,7 +32,7 @@ import com.warden.ui.components.VSpace
 import com.warden.ui.hebrew
 import com.warden.ui.theme.Dimens
 import com.warden.ui.theme.WardenOnline
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.ui.theme.WardenWarning
@@ -97,7 +97,7 @@ fun ParentPairScreen(
                 VSpace(10)
                 Text(
                     text = state.code ?: "• • • •  • • • •",
-                    color = WardenTeal,
+                    color = WardenAccent,
                     fontSize = 40.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,

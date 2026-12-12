@@ -33,7 +33,7 @@ import com.warden.ui.components.WarningBanner
 import com.warden.ui.hebrew
 import com.warden.ui.theme.Dimens
 import com.warden.ui.theme.WardenOnline
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.viewmodel.ChildStatusViewModel

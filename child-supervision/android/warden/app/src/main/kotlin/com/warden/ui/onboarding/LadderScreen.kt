@@ -47,7 +47,7 @@ import com.warden.ui.theme.Dimens
 import com.warden.ui.theme.WardenBg
 import com.warden.ui.theme.WardenOnline
 import com.warden.ui.theme.WardenSurfaceAlt
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.ui.theme.WardenWarning
@@ -197,7 +197,7 @@ private fun StepCard(
     busy: Boolean,
     onClick: () -> Unit,
 ) {
-    val background = if (isFinalStep && !satisfied) WardenTeal.copy(alpha = 0.14f) else WardenSurfaceAlt
+    val background = if (isFinalStep && !satisfied) WardenAccent.copy(alpha = 0.14f) else WardenSurfaceAlt
 
     Box(
         modifier = Modifier

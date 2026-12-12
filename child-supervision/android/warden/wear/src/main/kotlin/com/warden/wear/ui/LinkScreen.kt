@@ -42,7 +42,7 @@ fun LinkScreen() {
             is WatchLinker.State.Linking -> {
                 Text(
                     tr("מקשר…", "Linking…"),
-                    color = WearTeal,
+                    color = WearAccent,
                     style = MaterialTheme.typography.body1,
                     textAlign = TextAlign.Center,
                 )

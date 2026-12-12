@@ -2,12 +2,15 @@
 <resources>
     <!-- Platform theme rather than Material Components: the UI is entirely Compose, so
          this only needs to get the window background and system bars right before the
-         first frame. Matching NovaLife. -->
-    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:colorBackground">#FF0B1121</item>
-        <item name="android:statusBarColor">#FF0B1121</item>
-        <item name="android:navigationBarColor">#FF0B1121</item>
-        <item name="android:windowBackground">#FF0B1121</item>
+         first frame. Light mode follows the reference app: white pages. The dark values
+         live in values-night. Matching NovaLife. -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorBackground">#FFF2F2F7</item>
+        <item name="android:statusBarColor">#FFF2F2F7</item>
+        <item name="android:navigationBarColor">#FFF2F2F7</item>
+        <item name="android:windowBackground">#FFF2F2F7</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <!-- RearmActivity: no UI at all. It exists only to give the microphone re-arm a

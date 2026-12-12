@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 import com.warden.BuildConfig
 import com.warden.models.VersionInfo
 import com.warden.ui.hebrew
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.updater.UpdateChecker
 
@@ -132,7 +132,7 @@ fun UpdatePrompt(
                     downloading -> Unit // nothing to press while it is running
 
                     else -> TextButton(onClick = { downloading = true }) {
-                        Text(hebrew("התקן", "Install"), color = WardenTeal)
+                        Text(hebrew("התקן", "Install"), color = WardenAccent)
                     }
                 }
             },
@@ -161,7 +161,7 @@ fun UpdatePrompt(
             },
             confirmButton = {
                 TextButton(onClick = { upToDate = false }) {
-                    Text(hebrew("אישור", "OK"), color = WardenTeal)
+                    Text(hebrew("אישור", "OK"), color = WardenAccent)
                 }
             },
         )

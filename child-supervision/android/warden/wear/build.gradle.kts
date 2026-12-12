@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// The Google Maps key for the Static Maps image. Same gitignored local.properties the
+// phone build reads; there is no Maps SDK for Wear OS, so the watch requests a static
+// map instead.
+val wearMapsApiKey: String = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}.getProperty("MAPS_API_KEY") ?: ""
 
 // The watch app.
 //
@@ -37,6 +47,7 @@ android {
         versionName = "1.$buildNum"
         buildConfigField("String", "VERSION_NAME", "\"$versionName\"")
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://child.nvlf.uk\"")
+        buildConfigField("String", "MAPS_API_KEY", "\"$wearMapsApiKey\"")
     }
 
     signingConfigs {
@@ -53,8 +64,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
-            // Same trade as the phone: osmdroid and Moshi need keep rules, and a broken
-            // R8 pass on a parent's only remote view is not worth the size saving.
+            // Moshi needs keep rules, and a broken R8 pass on a parent's only remote
+            // view is not worth the size saving.
             isMinifyEnabled = false
         }
         debug {
@@ -117,9 +128,9 @@ dependencies {
     // them by applicationId + signing certificate.
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
 
-    // The map. osmdroid rather than Google Maps for the same reason as the phone: no
-    // API key and no Play Services dependency in the location path.
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // The map. There is no Maps SDK for Wear OS, so the watch asks the Static Maps REST
+    // API for a Night-styled image around the fix (BitmapFactory + this URI builder; no
+    // extra dependency) and overlays the avatar pin itself.
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
 

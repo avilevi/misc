@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -315,7 +315,7 @@ fun SettingsScreen(
                         }
                     },
                 ) {
-                    Text(hebrew("שמור", "Save"), color = WardenTeal)
+                    Text(hebrew("שמור", "Save"), color = WardenAccent)
                 }
             },
             dismissButton = {

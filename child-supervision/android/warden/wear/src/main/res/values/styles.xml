@@ -3,9 +3,9 @@
     <!-- The UI is entirely Compose; this only has to get the window background right
          before the first frame. Watch surfaces are always dark. -->
     <style name="WearTheme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:colorBackground">#FF0B1121</item>
-        <item name="android:windowBackground">#FF0B1121</item>
-        <item name="android:statusBarColor">#FF0B1121</item>
-        <item name="android:navigationBarColor">#FF0B1121</item>
+        <item name="android:colorBackground">#FF000000</item>
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:statusBarColor">#FF000000</item>
+        <item name="android:navigationBarColor">#FF000000</item>
     </style>
 </resources>

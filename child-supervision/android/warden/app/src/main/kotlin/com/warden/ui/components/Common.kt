@@ -30,7 +30,7 @@ import com.warden.ui.theme.WardenBg
 import com.warden.ui.theme.WardenDanger
 import com.warden.ui.theme.WardenOnline
 import com.warden.ui.theme.WardenSurface
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.ui.theme.WardenWarning
@@ -59,12 +59,12 @@ fun PrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().height(Dimens.buttonHeight),
         enabled = enabled && !loading,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(Dimens.buttonRadius),
         colors = ButtonDefaults.buttonColors(
-            containerColor = WardenTeal,
-            contentColor = WardenBg,
+            containerColor = WardenAccent,
+            contentColor = Color.White,
             disabledContainerColor = WardenSurface,
             disabledContentColor = WardenTextSecondary,
         ),
@@ -72,7 +72,7 @@ fun PrimaryButton(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = WardenBg,
+                color = Color.White,
                 strokeWidth = 2.dp,
             )
         } else {
@@ -90,9 +90,9 @@ fun SecondaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().height(52.dp),
         enabled = enabled,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = WardenSurface,
             contentColor = WardenTextPrimary,
@@ -188,7 +188,7 @@ fun HSpace(width: Int) = Spacer(Modifier.width(width.dp))
 @Composable
 fun LoadingBox(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = WardenTeal, strokeWidth = 2.dp)
+        CircularProgressIndicator(color = WardenAccent, strokeWidth = 2.dp)
     }
 }
 

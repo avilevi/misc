@@ -31,7 +31,7 @@ import com.warden.ui.hebrew
 import com.warden.ui.theme.Dimens
 import com.warden.ui.theme.WardenBg
 import com.warden.ui.theme.WardenSurface
-import com.warden.ui.theme.WardenTeal
+import com.warden.ui.theme.WardenAccent
 import com.warden.ui.theme.WardenTextPrimary
 import com.warden.ui.theme.WardenTextSecondary
 import com.warden.viewmodel.LoginViewModel
@@ -121,7 +121,7 @@ fun LoginScreen(
                 } else {
                     hebrew("אין לי חשבון — יצירת אחד", "No account — create one")
                 },
-                color = WardenTeal,
+                color = WardenAccent,
                 fontSize = 14.sp,
             )
         }
@@ -156,10 +156,10 @@ fun WardenField(
             unfocusedContainerColor = WardenSurface,
             focusedTextColor = WardenTextPrimary,
             unfocusedTextColor = WardenTextPrimary,
-            focusedLabelColor = WardenTeal,
+            focusedLabelColor = WardenAccent,
             unfocusedLabelColor = WardenTextSecondary,
-            cursorColor = WardenTeal,
-            focusedIndicatorColor = WardenTeal,
+            cursorColor = WardenAccent,
+            focusedIndicatorColor = WardenAccent,
             unfocusedIndicatorColor = WardenBg,
         ),
     )

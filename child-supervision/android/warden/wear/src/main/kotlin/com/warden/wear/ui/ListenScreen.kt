@@ -108,7 +108,7 @@ fun ListenScreen(deviceId: String, onBack: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(
                         backgroundColor = when (action) {
                             ListenAction.Stop -> WearDanger
-                            ListenAction.Listen -> WearTeal
+                            ListenAction.Listen -> WearAccent
                             else -> WearSurfaceAlt
                         },
                         contentColor = when (action) {

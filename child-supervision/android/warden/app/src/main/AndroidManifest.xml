@@ -107,6 +107,13 @@
         android:theme="@style/AppTheme"
         tools:targetApi="34">
 
+        <!-- Google Maps SDK key: injected at build time from local.properties
+             (MAPS_API_KEY), which is gitignored. The key is restricted to this package
+             and the release signing certificate. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

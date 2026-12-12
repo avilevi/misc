@@ -140,7 +140,6 @@ fun NavGraph(
         composable(Routes.PARENT_DEVICES) {
             DeviceListScreen(
                 onOpenDevice = { id -> navController.navigate(Routes.device(id)) },
-                onOpenMap = { id -> navController.navigate(Routes.map(id)) },
                 onAddDevice = { navController.navigate(Routes.PARENT_PAIR) },
                 onOpenSettings = { navController.navigate(Routes.PARENT_SETTINGS) },
                 onSignOut = {
