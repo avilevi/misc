@@ -38,7 +38,11 @@ Sound Around questions.
   direction is trusted) or the +/− pill at the screen edge; the image fetch is
   debounced 250 ms so a spin lands on one zoom instead of firing every step. The key is `MAPS_API_KEY` in the gitignored root
   `local.properties` (**the same key Warden's watch uses**); a build without it shows
-  a message on the map rather than blank tiles.
+  a message on the map rather than blank tiles. The crown cannot be driven over adb
+  (SELinux refuses `sendevent`, no root), so verify it with the user turning it while
+  reading `adb logcat -d -s FmkMap` — the map logs `focus=` and `rotary <px> at
+  zoom <n>`. The watch reports Night mode `no` today, so the light map is the
+  expected default; the Night styles are checked by fetching the same URL off-device.
 
 ## Protocol traps
 
